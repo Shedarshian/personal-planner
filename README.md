@@ -10,9 +10,11 @@
 
 ## 在本机打开
 
-Windows 已安装 Python 3 时，在项目目录打开 PowerShell，运行：
+Windows 已安装 Git 和 Python 3 时，打开 PowerShell，克隆项目并运行脚本：
 
 ```powershell
+git clone https://github.com/Shedarshian/personal-planner.git
+cd personal-planner
 .\setup-tailscale.ps1
 ```
 
@@ -33,6 +35,16 @@ Windows 已安装 Python 3 时，在项目目录打开 PowerShell，运行：
 首次连接时，如果本机内容和当前家中存档不同，本机内容会另存为新的家中存档。合并会生成第三份存档，并允许选择同 ID 冲突时保留哪个版本。快捷指令使用 `.planner-local\reminders.key` 中独立的只读密钥。
 
 勾选同步的家中日程通过提醒接口提供给 iPhone。iPhone 上需要配置快捷指令自动化。Apple 日历持续订阅同样使用家中服务，它的刷新取决于日历客户端能否访问链接。日历导入支持 `.ics` 文件和允许跨域访问的订阅。Eventernote 用户订阅可通过最新版家中服务添加和刷新。本机会话可把日历源另存为 `.ics` 后导入。自然语言栏首版支持几个常见中文命令及改期预览。
+
+时刻行动只记录一个时间。不定时行动排在当天最上方，设定具体时刻后可同步定时提醒。导入和导出 `.ics` 时，不定时行动使用仅日期条目，Personal Planner 导回时可恢复它的类型和持续分钟数。更新家中服务后重启即可让订阅接口识别这些日程。
+
+## 通过家中服务接入 AI
+
+当前自然语言栏使用内置命令。接入模型时可在家中服务增加一个需要应用访问密钥的接口。家中服务使用 `OPENAI_API_KEY` 调用 OpenAI Responses API，或使用 `ANTHROPIC_API_KEY` 调用 Claude Messages API。模型凭据配置在家中服务的进程环境中。浏览器继续使用 Personal Planner 的访问密钥。
+
+请求只带上用户指令和相关日程的必要字段。模型返回待验证的改动，网页先展示预览，再通过现有存档接口保存用户确认的操作。API 用量按供应商的 API 计费规则结算。
+
+[OpenAI API 快速开始](https://developers.openai.com/api/docs/quickstart) · [Claude API 快速开始](https://platform.claude.com/docs/en/get-started)
 
 ## 从 GitHub Pages 发布
 

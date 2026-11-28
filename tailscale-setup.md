@@ -4,11 +4,15 @@
 
 ## 1 在家中电脑启动服务
 
-安装 Python 3 后，在项目目录的 PowerShell 运行：
+安装 Git 和 Python 3 后，在保存项目的上一级目录打开 PowerShell，克隆项目并执行脚本：
 
 ```powershell
+git clone https://github.com/Shedarshian/personal-planner.git
+cd personal-planner
 .\setup-tailscale.ps1
 ```
+
+已有项目时，可在原项目目录运行 `git pull` 更新，执行 `.\setup-tailscale.ps1 -Stop` 后再启动脚本。原项目的 `.planner-local/` 会继续使用。
 
 脚本在 `.planner-local/` 生成连接配置、密钥、日志及独立的 Python 环境，并启动后台服务。该目录被 Git 忽略。直接在电脑上打开 `http://127.0.0.1:8787/`。在「设置 → 家中连接」填 `127.0.0.1:8787`，从 `.planner-local\access.key` 复制访问密钥，点击「保存连接设置」再刷新同一标签页。界面右上方显示「家中」即表示在使用服务端存档。
 

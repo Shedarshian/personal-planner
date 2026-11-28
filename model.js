@@ -34,21 +34,31 @@ export function normalize(input) {
   return result;
 }
 
+export function isPoint(event) {
+  return event.point ?? (!event.allDay && !event.flexible && !!event.start && event.start===event.end && event.endDate===event.date);
+}
+
+export function eventEndDate(event) {
+  if (event.flexible) return shiftDay(event.date,1);
+  if (isPoint(event)) return event.date;
+  return event.endDate || (event.allDay || event.end <= event.start ? shiftDay(event.date,1) : event.date);
+}
+
 export function eventMoments(event) {
-  const start = new Date(event.date + "T" + (event.allDay ? "00:00" : event.start));
-  const endDate = event.endDate || (event.allDay || event.end <= event.start ? shiftDay(event.date, 1) : event.date);
-  const end = new Date(endDate + "T" + (event.allDay ? "00:00" : event.end));
+  const dayOnly=event.allDay||event.flexible;
+  const start = new Date(event.date + "T" + (dayOnly ? "00:00" : event.start));
+  const end = new Date(eventEndDate(event) + "T" + (dayOnly ? "00:00" : isPoint(event) ? event.start : event.end));
   return {start, end};
 }
 
 export function eventsOn(events, day) {
+  const key = item => item.flexible?"0":item.allDay?"1":"2"+(item.date<day?"00:00":item.start);
   return events.filter(item => item.date <= day && (item.date === day || eventMoments(item).end > new Date(day + "T00:00")))
-    .sort((a,b) => (a.allDay ? "00:00" : a.date < day ? "00:01" : a.start).localeCompare(
-      b.allDay ? "00:00" : b.date < day ? "00:01" : b.start));
+    .sort((a,b) => key(a).localeCompare(key(b)));
 }
 
 export function dayIntervals(events, day, except) {
-  return eventsOn(events, day).filter(event => !event.allDay && event.id !== except).map(event => {
+  return eventsOn(events, day).filter(event => !event.allDay && !event.flexible && !isPoint(event) && event.id !== except).map(event => {
     const {start, end}=eventMoments(event);
     const minute = value => value.getHours()*60+value.getMinutes();
     return {event, start:dateKey(start)<day?0:minute(start), end:dateKey(end)>day?1440:minute(end)};
@@ -105,9 +115,16 @@ export function writeIcs(events) {
     if (!Number.isFinite(+start) || !Number.isFinite(+end)) continue;
     lines.push("BEGIN:VEVENT", "UID:"+escapeIcs(event.externalUid || event.id+"@personal-planner"),
       "DTSTAMP:"+stamp(new Date()),"SUMMARY:"+escapeIcs(event.title));
-    if (event.allDay) {
+    if (event.allDay || event.flexible) {
       lines.push("DTSTART;VALUE=DATE:"+event.date.replaceAll("-",""),"DTEND;VALUE=DATE:"+dateKey(end).replaceAll("-",""));
-    } else lines.push("DTSTART:"+stamp(start),"DTEND:"+stamp(end));
+      if (event.flexible&&isPoint(event)) lines.push("X-PERSONAL-PLANNER-FLEXIBLE:POINT");
+      else if (event.flexible&&Number.isInteger(event.durationMinutes)&&event.durationMinutes>=1&&event.durationMinutes<=1440) {
+        lines.push("X-PERSONAL-PLANNER-FLEXIBLE:"+event.durationMinutes);
+      }
+    } else {
+      lines.push("DTSTART:"+stamp(start));
+      if (!isPoint(event)) lines.push("DTEND:"+stamp(end));
+    }
     if (event.memo) lines.push("DESCRIPTION:"+escapeIcs(event.memo));
     lines.push("END:VEVENT");
   }
@@ -131,10 +148,15 @@ export function fromIcs(ICAL, text, source) {
     if (!Number.isFinite(+start) || !Number.isFinite(+end)) return;
     const time = d => clock(d.getHours()*60+d.getMinutes());
     const uid = item.uid || item.summary || first.toString();
+    const flexValue=String(item.component.getFirstPropertyValue("x-personal-planner-flexible")??"");
+    const minutes=Number(flexValue);
+    const flexible=first.isDate&&(flexValue==="POINT"||(/^\d{1,4}$/.test(flexValue)&&minutes>=1&&minutes<=1440));
+    const point=flexible?flexValue==="POINT":!first.isDate&&+start===+end;
     events.push({id:source+"|"+uid+"|"+(recurrence || ""),externalUid:recurrence ? undefined : uid,
       title:item.summary || "未命名日程", date:first.isDate ? first.toString() : dateKey(start),
-      endDate:last.isDate ? last.toString() : dateKey(end), start:first.isDate ? "00:00":time(start),
-      end:last.isDate ? "00:00":time(end),allDay:first.isDate,tag:"",tags:[],notes:[],
+      endDate:last.isDate ? last.toString() : dateKey(end), start:flexible?"":first.isDate?"00:00":time(start),
+      end:flexible?"":last.isDate?"00:00":time(end),allDay:first.isDate&&!flexible,point,flexible,
+      ...(flexible&&!point?{durationMinutes:minutes}:{}),tag:"",tags:[],notes:[],
       memo:item.description || "",source});
   };
   for (const item of all.filter(item => !item.isRecurrenceException())) {

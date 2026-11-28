@@ -1,9 +1,9 @@
-import {id, dateKey, localDate, shiftDay, hm, clock, eventMoments, eventsOn,
-  availableSlots, dayIntervals, canonicalJSON, mergeArchives, newData, normalize, writeIcs, fromIcs, overlap} from "./model.js?v=0.8";
+import {id, dateKey, localDate, shiftDay, hm, clock, isPoint, eventEndDate, eventMoments, eventsOn,
+  availableSlots, dayIntervals, canonicalJSON, mergeArchives, newData, normalize, writeIcs, fromIcs, overlap} from "./model.js?v=0.9";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.8").then(response => response.json()),
-  fetch("./tailscale-setup.md?v=0.8").then(response => response.text()),
+  fetch("./ui-layout.json?v=0.9").then(response => response.json()),
+  fetch("./tailscale-setup.md?v=0.9").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
 const icons = new Set(iconGroups.flatMap(group=>Object.keys(group.icons)));
@@ -12,10 +12,10 @@ const app = $("#app"), editor = $("#editor");
 const mobile = matchMedia("(max-width:"+ (layout.responsive.breakpointPx-1) +"px)");
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const saveLocal = (key, value) => localStorage.setItem(key, JSON.stringify(value));
-const prefs = {...{theme:"iris",address:"",monthMode:"compact",timing:"end",localSlot:"local-main",homeSlot:"main"},...read("pp.settings",{})};
+const prefs = {...{theme:"iris",address:"",calendarMode:"week",monthMode:"compact",timing:"end",localSlot:"local-main",homeSlot:"main"},...read("pp.settings",{})};
 const savePrefs = () => saveLocal("pp.settings",prefs);
 let data = newData(), mode = "local", revision = 0, secret = "", homeAddress = "", page = "today", module = "planner";
-let day = dateKey(), monthDate = day, calendarMode = "week", planFilter = "", planSort = "manual";
+let day = dateKey(), monthDate = day, calendarMode = prefs.calendarMode, monthMode = prefs.monthMode, planFilter = "", planSort = "manual";
 let settingsPage = "connection", planDrag = null, planPick = null, feedHelp = null;
 let moduleMenu = false, saving = false, noteDraft = null, templateDraft = null, options = new Map();
 let slots = [], activeSlot = "local-main", booting = false;
@@ -219,31 +219,48 @@ function shell(content) {
     '<nav class="nav mobile-nav" aria-label="当前模块">'+nav()+'</nav></div>';
 }
 const dayControl = (key,action) => button("‹",action,"-1")+ '<strong>'+esc(shortDay(key))+'</strong>'+button("›",action,"1");
-function agenda(events, {date=day,compact=false,draft=false,source=events}={}) {
+const clocked = item => !item.allDay&&!item.flexible;
+const planDue = (due,finished=false) => '<time datetime="'+esc(due)+'" class="due-date '+(!finished&&due<dateKey()?"overdue":"")+'">'+esc(due)+'</time>';
+function eventMeta(item) {
+  const plan=get("plans",item.planId);
+  const value=Object.hasOwn(item,"priority")?item.priority:plan?plan.priority??50:null;
+  return {priority:value==null||value===""?null:Number(value),
+    due:Object.hasOwn(item,"due")?item.due:plan?.due||""};
+}
+function agenda(events, {date=day,compact=false,draft=false,source=events,showDeadlines=false}={}) {
   if (!events.length) return '<p class="empty">这一天还没有日程。</p>';
   const now = +new Date();
   const current = date === dateKey() && !compact && !draft;
-  const active = current && events.some(item=>!item.allDay && +eventMoments(item).start<=now && now<+eventMoments(item).end);
-  const nextIndex = current && !active ? events.findIndex(item=>!item.allDay && now<+eventMoments(item).start) : -1;
-  const lastTimed = events.findLastIndex(item=>!item.allDay);
+  const activeItems = new Set(current?events.filter(item=>{
+    if (!clocked(item)) return false;
+    const {start,end}=eventMoments(item);
+    return +start<=now && now<+end+(isPoint(item)?60000:0);
+  }).map(item=>item.id):[]);
+  const nextIndex = current && !activeItems.size ? events.findIndex(item=>clocked(item) && now<+eventMoments(item).start) : -1;
+  const lastTimed = events.findLastIndex(clocked);
   const intervals=new Map(dayIntervals(source,date).map(item=>[item.event.id,item]));
   return '<div class="agenda">'+events.map((item,i)=>{
-    const {start,end}=eventMoments(item);
-    const activeItem=active && !item.allDay && +start<=now && now<+end;
-    const time=item.allDay?"全天":item.date<date?"延续":item.start+"–"+item.end;
+    const point=isPoint(item), activeItem=activeItems.has(item.id);
+    const time=item.flexible?(point?"时刻待定":"不定时"):item.allDay?"全天":item.date<date?"延续":point?item.start:item.start+"–"+item.end;
+    const shape=item.flexible?"circle":point?"octagon":"";
+    const meta=eventMeta(item);
     const thisSlot=intervals.get(item.id), previous=intervals.get(events[i-1]?.id);
     const collisions=thisSlot?[...intervals.values()].filter(other=>other!==thisSlot && overlap(other,thisSlot)):[];
     const warning=!item.ignoreConflict && collisions.some(other=>!other.event.ignoreConflict);
     const adjacent=warning && previous && !previous.event.ignoreConflict && overlap(thisSlot,previous);
-    return '<article data-event-id="'+esc(item.id)+'" class="event-row '+(activeItem?"now-active":i===nextIndex?"now-between":current&&!active&&nextIndex===-1&&i===lastTimed?"now-after":"")+'">'+
-      '<div class="event-time '+(collisions.length?"time-conflict":"")+'">'+
+    return '<article data-event-id="'+esc(item.id)+'" class="event-row '+(activeItem?"now-active":i===nextIndex?"now-between":current&&!activeItems.size&&nextIndex===-1&&i===lastTimed?"now-after":"")+'">'+
+      '<div class="event-time '+(collisions.length?"time-conflict ":"")+(shape?'shape-edge event-time-shaped" data-shape="'+shape:'')+'">'+
       (adjacent?'<span class="overlap-marker" role="img" aria-label="与上一条日程时间冲突"></span>':"")+
-      '<span class="mobile-only inline">'+esc(item.allDay||item.date<date?time:item.start)+'</span>'+
-      '<span class="plan-meta">'+esc(time)+'</span>'+(warning?'<span class="time-warning" title="时间冲突，可在日程编辑中忽略提示" aria-label="时间冲突">!</span>':"")+
+      (shape?'<span>'+esc(time)+'</span>':('<span class="mobile-only inline">'+esc(item.allDay||item.date<date?time:item.start)+'</span>'+
+        '<span class="plan-meta">'+esc(time)+'</span>'))+
+      (item.flexible&&!point?'<small>'+esc(item.durationMinutes)+' 分钟</small>':"")+
+      (warning?'<span class="time-warning" title="时间冲突，可在日程编辑中忽略提示" aria-label="时间冲突">!</span>':"")+
       '</div><div class="event-body '+(draft?"draft-event":"")+'" style="'+tagStyle(item.tag)+'">'+
       (draft?"":'<input data-complete="'+esc(item.id)+'" type="checkbox" aria-label="完成 '+esc(item.title)+'"'+check(item.completedAt)+'>')+
       '<button type="button" class="plain" data-action="'+(draft?"edit-template-block":"edit-event")+'" data-id="'+esc(item.id)+'">'+icon(item.icon)+esc(item.title)+'</button><span class="event-badges">'+
-      (item.reminder?.enabled?'<span title="同步到 Apple 提醒事项" class="chip">提醒</span>':"")+
+      (item.reminder?.enabled&&!item.flexible?'<span title="同步到 Apple 提醒事项" class="chip">提醒</span>':"")+
+      (Number.isFinite(meta.priority)?priority(meta.priority):"")+
+      (showDeadlines&&item.showDue&&meta.due?'<span class="chip event-due">截止 '+planDue(meta.due,item.completedAt)+'</span>':"")+
       tagChip(item.tag)+(item.source && !item.tag?'<span class="chip">外部</span>':"")+
       (draft?button("移除","remove-template-block",item.id,"danger"):"")+'</span></div></article>';
   }).join("")+'</div>';
@@ -253,7 +270,7 @@ function filterMenu(key, label, choices) {
   const active=filters[key];
   return '<details class="filter-menu" data-filter-menu="'+key+'"><summary>'+label+'：'+(active.size?active.size+" 项":"全部")+'</summary>'+
     '<div class="filter-options"><button type="button" class="quiet" data-action="clear-filter" data-id="'+key+'">显示全部</button>'+
-    choices.map(([value,name,style])=>'<label class="tag-choice'+(key==="kinds"?' plan-outline kind-choice" data-shape="'+style:'')+'" '+
+    choices.map(([value,name,style])=>'<label class="tag-choice'+(key==="kinds"?' shape-edge plan-outline kind-choice" data-shape="'+style:'')+'" '+
       (style===true?'style="'+tagStyle(value)+'"':"")+'><input type="checkbox" data-filter="'+key+'" value="'+esc(value)+'"'+
       check(active.has(value))+'>'+esc(name)+'</label>').join("")+'</div></details>';
 }
@@ -276,8 +293,8 @@ function today() {
   const pending = sortedPlans(data.plans.filter(item=>!item.done && !planned.has(item.id)));
   return title("今日")+'<div class="toolbar">'+dayControl(day,"day")+button("今天","today-date")+tagSelect("today")+
     button("日模板","page","templates","quiet")+button("每日回顾","page","review","quiet")+button("＋ 新建日程","edit-event","","primary")+
-    '</div><div class="cols"><section><h2>当天时间表</h2>'+agenda(events,{source:full})+'</section><section><h2>待排任务</h2>'+
-    (pending.length?'<div class="pending-row plan-header"><span>计划</span>'+priorityHeading()+'<span></span></div><div class="small-stack">'+pending.map(item=>planRow(item,true)).join("")+'</div>':
+    '</div><div class="cols"><section><h2>当天时间表</h2>'+agenda(events,{source:full,showDeadlines:true})+'</section><section><h2>待排任务</h2>'+
+    (pending.length?'<div class="pending-row plan-header"><span class="plan-header-actions">'+sortHeading("manual","计划")+sortHeading("due","截止日")+'</span>'+sortHeading("priority","优先级")+'<span></span></div><div class="small-stack">'+pending.map(item=>planRow(item,true)).join("")+'</div>':
       '<p class="empty">在计划列表添加待办后，可以从这里安排它。</p>')+
     '<div class="toolbar">'+button("＋ 新建计划","edit-plan","","quiet")+'</div></section></div>';
 }
@@ -288,14 +305,16 @@ function priority(value) {
 }
 const priorityTone = number => number>=75?"high":number>=50?"medium":"low";
 function sortedPlans(items) {
-  if (planSort==="due") return items.sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999"));
   if (planSort==="manual") return items;
-  const direction=planSort==="priority-up"?1:-1;
+  const direction=planSort.endsWith("-up")?1:-1;
+  if (planSort.startsWith("due-")) return items.sort((a,b)=>a.due&&b.due?direction*a.due.localeCompare(b.due):Number(!a.due)-Number(!b.due));
   return items.sort((a,b)=>direction*(Number(a.priority??50)-Number(b.priority??50)));
 }
-function priorityHeading() {
-  const arrow=planSort==="priority-down"?" ↓":planSort==="priority-up"?" ↑":" ↕";
-  return button("优先级"+arrow,"sort-priority","","sort-heading").replace('data-id=""','aria-label="按优先级排序'+arrow+'"');
+function sortHeading(key,label) {
+  const active=planSort==="manual"?key==="manual":planSort.startsWith(key+"-");
+  const arrow=key==="manual"?"":active?(planSort.endsWith("-up")?" ↑":" ↓"):" ↕";
+  return '<button type="button" data-action="sort-plans" data-id="'+key+'" class="sort-heading" aria-pressed="'+active+
+    '" aria-label="'+(key==="manual"?"恢复手动顺序":"按"+label+"排序"+arrow)+'">'+label+arrow+'</button>';
 }
 function planRow(item,pending=false) {
   const key=esc(item.id), label=esc(item.title), picked=planPick===item.id;
@@ -303,13 +322,14 @@ function planRow(item,pending=false) {
   const handle='<button class="drag-handle" type="button" draggable="true" data-action="choose-plan-order" data-id="'+key+
     '" aria-pressed="'+picked+'" aria-label="调整 '+label+' 的顺序" title="拖动排序，也可按方向键或依次点击两个手柄">⠿</button>';
   const mainTag=tagChip(item.tag);
-  return '<article class="'+(pending?"pending-row":"plan-row")+' plan-outline" data-plan-row="'+key+'" data-kind="'+kind+'" data-shape="'+shape+
+  const deadline=item.due?planDue(item.due,item.done):"";
+  const subtitle=mainTag+(deadline?'<small>截止 '+deadline+'</small>':"")+'<small class="muted">'+esc(item.minutes||30)+' 分钟</small>';
+  return '<article class="'+(pending?"pending-row":"plan-row")+' shape-edge plan-outline" data-plan-row="'+key+'" data-kind="'+kind+'" data-shape="'+shape+
     '" style="'+tagStyle(item.tag)+'"><div class="plan-title"><span class="visually-hidden">'+kindName+'</span>'+
     (planSort==="manual"?handle:"")+'<input data-plan-done="'+key+'" type="checkbox" aria-label="完成 '+label+'"'+check(item.done)+'>'+
     '<div class="plan-name"><button type="button" class="plain" data-action="edit-plan" data-id="'+key+'">'+icon(item.icon)+label+'</button>'+
-    (pending?'<div class="plan-subtitle">'+mainTag+'<small class="muted">'+esc(item.minutes||30)+' 分钟</small></div>':
-      '<div class="mobile-only plan-subtitle">'+mainTag+'<small class="muted">'+esc([item.due,(item.minutes||30)+" 分钟"].filter(Boolean).join(" · "))+'</small></div>')+
-    '</div></div>'+(pending?"":'<span class="plan-meta plan-labels">'+mainTag+'</span><span class="plan-meta muted">'+esc(item.due||"无截止日")+
+    '<div class="'+(pending?"":"mobile-only ")+'plan-subtitle">'+subtitle+'</div>'+
+    '</div></div>'+(pending?"":'<span class="plan-meta plan-labels">'+mainTag+'</span><span class="plan-meta muted">'+(deadline||"无截止日")+
       '</span><span class="plan-meta muted">'+esc(item.minutes||30)+' 分钟</span>')+priority(item.priority)+button("安排","schedule-plan",item.id)+'</article>';
 }
 function focusPlanHandle(key) {
@@ -330,12 +350,11 @@ function plans() {
   const scheduled = new Set(data.events.map(item=>item.planId));
   const visible = sortedPlans(data.plans.filter(item=>(!filters.kinds.size || filters.kinds.has(item.kind||"task")) && matchesTags(item,"plans") &&
     (!planFilter || (planFilter==="overdue"&&!item.done&&item.due&&item.due<dateKey()) || (planFilter==="pending"&&!item.done&&!scheduled.has(item.id)))));
-  const sortOptions=[["manual","手动顺序"],["priority-down","优先级从高到低"],["priority-up","优先级从低到高"],["due","按截止日"]];
   return title("计划")+'<div class="toolbar">'+filterMenu("kinds","类型",planKinds)+
     tagSelect("plans")+'<select aria-label="状态筛选" data-change="plan-filter">'+[["","全部状态"],["overdue","已逾期／延期"],["pending","未安排"]].map(([key,label])=>
-    '<option value="'+key+'"'+selected(key===planFilter)+'>'+label+'</option>').join("")+'</select><select aria-label="排序" data-change="plan-sort">'+
-    sortOptions.map(([key,label])=>'<option value="'+key+'"'+selected(planSort===key)+'>'+label+'</option>').join("")+'</select>'+button("＋ 新建","edit-plan","","primary")+'</div>'+
-    '<div class="plan-row plan-header"><span>计划</span><span class="plan-meta">标签</span><span class="plan-meta">截止日</span><span class="plan-meta">预计</span>'+priorityHeading()+'<span></span></div><div class="small-stack">'+
+    '<option value="'+key+'"'+selected(key===planFilter)+'>'+label+'</option>').join("")+'</select>'+button("＋ 新建","edit-plan","","primary")+'</div>'+
+    '<div class="plan-row plan-header"><span class="plan-header-actions">'+sortHeading("manual","计划")+'<span class="mobile-only">'+sortHeading("due","截止日")+'</span></span>'+
+    '<span class="plan-meta">标签</span><span class="plan-meta">'+sortHeading("due","截止日")+'</span><span class="plan-meta">预计</span>'+sortHeading("priority","优先级")+'<span></span></div><div class="small-stack">'+
     (visible.map(item=>planRow(item)).join("")||'<p class="empty">没有符合筛选条件的计划。</p>')+'</div>';
 }
 
@@ -351,20 +370,20 @@ function calendar() {
     button("›","calendar-date","1")+button("↶ 今天","calendar-today","","calendar-jump")+
     '<div class="calendar-segment" role="group" aria-label="日历显示方式">'+[["week","周列表"],["month","月列表"]].map(([key,label])=>
       '<button type="button" data-action="cal-mode" data-id="'+key+'" aria-pressed="'+(calendarMode===key)+'">'+label+'</button>').join("")+'</div>'+
-    (calendarMode==="month"?button("简洁","month-mode","compact",prefs.monthMode==="compact"?"quiet":"")+button("详情","month-mode","detailed",prefs.monthMode==="detailed"?"quiet":""):"")+
+    (calendarMode==="month"?button("简洁","month-mode","compact",monthMode==="compact"?"quiet":"")+button("详情","month-mode","detailed",monthMode==="detailed"?"quiet":""):"")+
     tagSelect("calendar")+button("导入","page","sources")+button("导出","page","export","quiet")+'</div>';
   const today=dateKey();
   const daySection=(value,items)=>'<section data-calendar-day="'+value+'" tabindex="-1" class="calendar-day '+(value===today?"calendar-today":"")+'"><h2>'+
     esc(shortDay(value))+(value===today?' <span class="chip">今天</span>':"")+'</h2>'+agenda(items,{date:value,compact:true,source:eventsOn(data.events,value)})+'</section>';
   if (calendarMode==="week") {
-    return title("周列表")+tools+'<div class="calendar-list">'+Array.from({length:7},(_,i)=>shiftDay(weekStart,i)).map(value=>{
+    return title("周列表")+tools+'<div class="calendar-list week-list">'+Array.from({length:7},(_,i)=>shiftDay(weekStart,i)).map(value=>{
       const items=calEvents(value);
       return items.length||value===today||value===monthDate?daySection(value,items):"";
     }).join("")+'</div>';
   }
   const cells=Array.from({length:42},(_,i)=>shiftDay(gridStart,i)).map(value=>{
     const items=calEvents(value), month=monthDate.slice(0,7);
-    const displays=prefs.monthMode==="compact" ? '<span class="dots">'+items.slice(0,5).map(item=>'<i style="'+tagStyle(item.tag)+'"></i>').join("")+'</span>' :
+    const displays=monthMode==="compact" ? '<span class="dots">'+items.slice(0,5).map(item=>'<i style="'+tagStyle(item.tag)+'"></i>').join("")+'</span>' :
       items.slice(0,2).map(item=>'<span class="cal-item" style="'+tagStyle(item.tag)+'">'+esc(item.title)+'</span>').join("")+
       (items.length>2?'<small>+'+(items.length-2)+'</small>':"");
     return '<button type="button" class="month-day '+(value.startsWith(month)?"":"outside")+'" data-action="select-day" data-id="'+value+
@@ -447,9 +466,15 @@ function settings() {
     '<label>从 JSON 恢复<input type="file" accept=".json,application/json" id="restore"></label></div></section>';
   const schedule='<section class="panel stack"><h2>日程编辑</h2><label>默认输入方式 <select data-change="timing-default"><option value="end"'+selected(prefs.timing==="end")+
     '>输入结束时间</option><option value="duration"'+selected(prefs.timing==="duration")+'>输入持续时长</option></select></label></section>'+
+    '<section class="panel stack"><h2>日历显示</h2><div class="form-grid"><label>默认日历视图<select data-change="calendar-default"><option value="week"'+selected(prefs.calendarMode==="week")+
+    '>周列表</option><option value="month"'+selected(prefs.calendarMode==="month")+'>月列表</option></select></label><label>默认月历密度<select data-change="month-default"><option value="compact"'+
+    selected(prefs.monthMode==="compact")+'>简洁</option><option value="detailed"'+selected(prefs.monthMode==="detailed")+'>详情</option></select></label></div></section>'+
     '<section class="panel stack"><h2>Apple 提醒事项</h2>'+onlyHome+'<p><a href="./reminders-setup.md" target="_blank" rel="noopener">查看 iPhone 快捷指令配置</a></p></section>';
   const appearance='<section class="panel stack"><h2>主题颜色</h2><div class="theme-options">'+themeOptions+'</div></section>';
-  const sections={connection,archives,schedule,appearance};
+  const about='<section class="panel stack"><h2>关于 Personal Planner</h2><p>用于整理日程、长期计划和备忘录。</p><p>软件版本 <strong>v'+esc(layout.revision)+
+    '</strong></p><div class="row"><a href="'+esc(layout.about.authorUrl)+'" target="_blank" rel="noopener noreferrer">作者 GitHub</a><a href="'+
+    esc(layout.about.issuesUrl)+'" target="_blank" rel="noopener noreferrer">反馈问题</a></div></section>';
+  const sections={connection,archives,schedule,appearance,about};
   return '<div class="stack">'+title("设置")+'<div class="settings-layout"><nav class="settings-nav" aria-label="设置分类">'+
     settingsPages.map(([key,label])=>'<button type="button" data-action="settings-page" data-id="'+key+'"'+
       (settingsPage===key?' aria-current="page"':'')+'>'+label+'</button>').join("")+
@@ -500,8 +525,9 @@ function showExportCount() {
 function review() {
   const now=+new Date(), events=eventsOn(data.events,day).filter(e=>!e.source);
   const completed=events.filter(e=>e.completedAt);
-  const late=completed.filter(e=>+new Date(e.completedAt)>+eventMoments(e).end).length;
-  const missed=events.filter(e=>!e.completedAt&&+eventMoments(e).end<now).length;
+  const effectiveEnd=item=>+eventMoments(item).end+(clocked(item)&&isPoint(item)?60000:0);
+  const late=completed.filter(e=>+new Date(e.completedAt)>effectiveEnd(e)).length;
+  const missed=events.filter(e=>!e.completedAt&&effectiveEnd(e)<now).length;
   const rate=events.length?Math.round(100*completed.length/events.length):0;
   return '<div class="stack">'+heading("每日回顾")+'<div class="row">'+dayControl(day,"day")+'</div><div class="panel stack"><h2>今日完成率 '+rate+'%</h2><progress value="'+rate+'" max="100"></progress><p>'+
     completed.length+' / '+events.length+' 项完成 · '+(completed.length-late)+' 项按时完成</p></div><div class="panel"><h2>未按计划 '+(late+missed)+' 项</h2><p>晚完成 '+late+' 项 · 已过时段 '+missed+' 项 · 仍可安排 '+(events.length-completed.length-missed)+' 项</p></div></div>';
@@ -568,6 +594,10 @@ function iconField(item) {
     '</div><div class="icon-picker" role="group" aria-label="'+esc(group.label)+'图标">'+iconGallery(group,selectedIcon)+
     '</div><input type="hidden" name="icon" value="'+esc(selectedIcon)+'"></details>';
 }
+function priorityEditor(value=50) {
+  return '<div class="priority-control"><label class="priority-input '+priorityTone(value)+'">数字优先级<input name="priority" type="number" step="any" required value="'+esc(value)+'"></label>'+
+    '<div class="row">'+button("高","preset-priority","75","priority high")+button("中","preset-priority","50","priority medium")+button("低","preset-priority","25","priority low")+'</div></div>';
+}
 function planEditor(item=null) {
   item ||= {id:id(),title:"",kind:"task",priority:50,minutes:30};
   options.set("plan",item);
@@ -575,8 +605,7 @@ function planEditor(item=null) {
     field("title","名称",item.title,"text","required maxlength=200")+
     '<div class="form-grid">'+select("kind","类型",planKinds,item.kind||"task")+
     field("due","截止日",item.due||"","date")+field("minutes","预计分钟数",item.minutes??30,"number","min=1 max=1440 required")+'</div>'+
-    '<div class="priority-control"><label class="priority-input '+priorityTone(item.priority??50)+'">数字优先级<input name="priority" type="number" step="any" required value="'+esc(item.priority??50)+'"></label>'+
-    '<div class="row">'+button("高","preset-priority","75","priority high")+button("中","preset-priority","50","priority medium")+button("低","preset-priority","25","priority low")+'</div></div>'+
+    priorityEditor(item.priority??50)+
     tagFields(item)+iconField(item)+linksField(item)+'<details><summary>高级设置</summary>'+
     '<label>备注<textarea name="memo">'+esc(item.memo)+'</textarea></label>'+field("parentId","所属目标",item.parentId||"","hidden").replace("<label>所属目标","<label>")+
     (item.kind==="goal"?'<div class="row">'+button("新建下一步","goal-step",item.id)+'</div>':"")+'</details>'+
@@ -588,41 +617,59 @@ function eventEditor(item=null, context={}) {
   item ||= {id:id(),title:"",date:day,start:"09:00",end:"09:30",tags:[],notes:[]};
   options.set("event",{item,context});
   const linked=get("plans",item.planId);
+  const existing=get("events",item.id)&&!context.template;
+  const meta=eventMeta(item), point=isPoint(item);
   const transition = context.proposal ? '<div class="panel"><strong>自然语言变更预览</strong><p>'+esc(context.proposal)+'</p></div>' : "";
-  const showIgnore=!!get("events",item.id) && !context.template;
-  const reminder = '<div class="small-stack"><label class="checkbox"><input name="reminder" type="checkbox"'+check(item.reminder?.enabled)+
-    '>同步到 Apple 提醒事项</label><div class="form-grid" data-reminder-options>'+select("reminderKind","提醒方式",[["normal","普通"],["urgent","紧急"]],item.reminder?.urgent?"urgent":"normal")+
+  const reminder = '<div class="form-grid" data-event-fields="reminder">'+select("reminderKind","提醒方式",[["normal","普通"],["urgent","紧急"]],item.reminder?.urgent?"urgent":"normal")+
     field("reminderBefore","提前分钟",item.reminder?.minutes??10,"number","min=0 max=10080")+'</div>'+
-    (mode==="local"?'<p class="muted" data-reminder-options>本机保留勾选。自动同步使用家中会话的数据。</p>':"")+'</div>';
+    (mode==="local"?'<p class="muted" data-event-fields="reminder">本机保留勾选。自动同步使用家中会话的数据。</p>':"");
+  const metadata='<div class="row"><label class="checkbox"><input name="usePriority" type="checkbox"'+check(Number.isFinite(meta.priority))+'>优先级</label>'+
+    '<label class="checkbox"><input name="useDue" type="checkbox"'+check(meta.due)+'>截止日</label></div>'+
+    '<div data-event-fields="priority">'+priorityEditor(meta.priority??50)+'</div><div class="row event-deadline" data-event-fields="due">'+
+    field("due","截止日期",meta.due,"date","required")+'<label class="checkbox"><input name="showDue" type="checkbox"'+check(item.showDue)+'>在今日显示截止日</label></div>';
   const timing = (item.timing || prefs.timing) === "duration";
-  const duration = (hm(item.end)-hm(item.start)+1440)%1440 || 30;
-  dialog(dialogForm("event",context.template?"编辑模板时间块":get("events",item.id)?"编辑日程":"新建日程",
+  const start=item.start||"09:00";
+  const duration=item.durationMinutes||((hm(item.end||"")-hm(start)+1440)%1440)||(item.endDate>item.date&&item.start===item.end&&!item.allDay&&!item.flexible?1440:30);
+  const end=point||!item.end?clock(hm(start)+duration):item.end;
+  dialog(dialogForm("event",context.template?"编辑模板时间块":existing?"编辑日程":"新建日程",
     '<div class="event-editor-grid">'+(!context.template?'<aside id="day-occupancy" class="panel"><div data-axis></div><div id="slots" class="slot-list" aria-live="polite" hidden></div></aside>':"")+
     '<div class="editor-fields">'+(linked?'<p class="muted">来自计划 · '+esc(linked.title)+'</p>':"")+
     field("title","标题",item.title,"text","required maxlength=200")+
     '<div class="form-grid">'+(!context.template?field("date","日期",item.date,"date","required"):'<input type="hidden" name="date" value="'+esc(item.date)+'">')+
-    '<div class="time-input" data-time-field>'+field("start","开始",item.start,"time","required")+'</div>'+
-    '<div data-time-field><div class="field-top"><label id="ends-label" for="time-end">'+(timing?"持续分钟":"结束")+'</label>'+
+    '<div class="time-input" data-event-fields="start"><label><span data-start-label>开始</span><input type="time" name="start" value="'+esc(start)+'" required></label></div>'+
+    '<div data-event-fields="range"><div class="field-top"><label id="ends-label" for="time-end">'+(timing?"持续分钟":"结束")+'</label>'+
     button(timing?"改用结束":"改用时长","timing-mode")+'</div><input id="time-end" name="timeEnd" type="'+(timing?"number":"time")+'" value="'+
-    esc(timing?duration:item.end)+'" '+(timing?"min=1 max=1440":"")+' required><input type="hidden" name="timing" value="'+(timing?"duration":"end")+'"></div></div>'+
-    '<label class="checkbox"><input name="allDay" type="checkbox"'+check(item.allDay)+'>全天</label>'+
-    (showIgnore?'<label class="checkbox" data-time-field><input name="ignoreConflict" type="checkbox"'+check(item.ignoreConflict)+'>忽略冲突图标</label>':"")+
-    (!context.template?'<div data-time-field class="row"><button type="button" data-action="find-slot" aria-controls="slots">找空档</button></div>':"")+
-    (context.template?"":reminder)+tagFields(item)+iconField(item)+linksField(item)+
+    esc(timing?duration:end)+'" '+(timing?"min=1 max=1440":"")+' required></div><input type="hidden" name="timing" value="'+(timing?"duration":"end")+'">'+
+    '<div data-event-fields="float-duration">'+field("floatMinutes","持续分钟",duration,"number","min=1 max=1440 required")+'</div></div>'+
+    '<div class="event-options"><label class="checkbox"><input name="allDay" type="checkbox"'+check(item.allDay)+'>全天</label>'+
+    '<label class="checkbox"><input name="point" type="checkbox"'+check(point)+'>时刻</label>'+
+    '<label class="checkbox"><input name="flexible" type="checkbox"'+check(item.flexible)+'>不定时</label>'+
+    (!context.template?'<button type="button" data-action="find-slot" aria-controls="slots">找空档</button>'+
+      '<label class="checkbox" data-reminder-label><input name="reminder" aria-label="同步到 Apple 提醒事项" type="checkbox"'+check(item.reminder?.enabled)+
+      '><span class="desktop-only">同步到 Apple 提醒事项</span><span class="mobile-only">Apple 提醒</span></label>':"")+'</div>'+
+    (context.template?"":reminder)+(existing?'<label class="checkbox" data-event-fields="conflicts"><input name="ignoreConflict" type="checkbox"'+check(item.ignoreConflict)+'>忽略冲突图标</label>':"")+
+    metadata+tagFields(item)+iconField(item)+linksField(item)+
     '<details><summary>高级设置</summary><label>备注<textarea name="memo">'+esc(item.memo)+'</textarea></label></details>'+transition+'</div></div>',
-    get("events",item.id) && !context.template ? button("删除","delete-event",item.id,"danger"):""),!context.template);
+    (existing&&linked?button("退回待排","return-to-plan",item.id,"quiet"):"")+(existing?button("删除","delete-event",item.id,"danger"):"")),!context.template);
   adjustEventForm(editor.querySelector("form"));
 }
-function adjustEventForm(form) {
-  const disabled=form.elements.allDay.checked;
-  for (const field of form.querySelectorAll("[data-time-field]")) field.hidden=disabled;
-  form.elements.start.disabled=disabled;
-  form.elements.timeEnd.disabled=disabled;
-  if (form.elements.reminder) {
-    const hidden=!form.elements.reminder.checked;
-    for (const field of form.querySelectorAll("[data-reminder-options]")) field.hidden=hidden;
-    form.elements.reminderKind.disabled=hidden;
-    form.elements.reminderBefore.disabled=hidden;
+function adjustEventForm(form,changed="") {
+  const {allDay,point,flexible,reminder,usePriority,useDue}=form.elements;
+  if (changed==="allDay"&&allDay.checked) point.checked=flexible.checked=false;
+  if ((changed==="point"&&point.checked)||(changed==="flexible"&&flexible.checked)) allDay.checked=false;
+  const hasStart=!allDay.checked&&!flexible.checked, hasRange=hasStart&&!point.checked;
+  form.querySelector("[data-start-label]").textContent=point.checked?"时刻":"开始";
+  const visible={start:hasStart,range:hasRange,"float-duration":flexible.checked&&!point.checked,conflicts:hasRange,
+    reminder:reminder?.checked&&!flexible.checked, priority:usePriority.checked,due:useDue.checked};
+  for (const field of form.querySelectorAll("[data-event-fields]")) {
+    field.hidden=!visible[field.dataset.eventFields];
+    for (const input of field.querySelectorAll("input,select,button")) input.disabled=field.hidden;
+  }
+  const find=form.querySelector('[data-action="find-slot"]');
+  if (find) find.disabled=!hasStart;
+  if (reminder) {
+    reminder.disabled=flexible.checked;
+    form.querySelector("[data-reminder-label]").title=flexible.checked?"定下具体时刻后可同步提醒":"";
   }
   renderOccupancy(form);
 }
@@ -641,8 +688,9 @@ function renderOccupancy(form) {
   });
   const block=(start,end,style,extra,label) => '<span class="axis-block '+extra+'" style="'+style+
     ';--at:'+start/14.4+'%;--length:'+(end-start)/14.4+'%" title="'+esc(label)+'" aria-label="'+esc(label)+'"></span>';
-  const proposed=form.elements.allDay.checked||!form.elements.start.value?"":
-    block(hm(form.elements.start.value),Math.min(1440,hm(form.elements.start.value)+durationFrom(form)),"","axis-draft","正在编辑的时间");
+  const proposed=form.elements.start.disabled||!form.elements.start.value?"":
+    block(hm(form.elements.start.value),Math.min(1440,hm(form.elements.start.value)+(form.elements.point.checked?0:durationFrom(form))),
+      "",form.elements.point.checked?"axis-draft axis-point":"axis-draft","正在编辑的时间");
   const suggestions=slotSuggestions.get(form);
   const preview=suggestions?.preview && suggestions.preview!==form.elements.start.value ?
     block(hm(suggestions.preview),hm(suggestions.preview)+suggestions.duration,"","axis-preview","预览空档") : "";
@@ -677,15 +725,15 @@ function clearSlotSuggestions(form) {
 }
 function showSlotSuggestions(form) {
   const list=form.querySelector("#slots");
-  if (!list || form.elements.allDay.checked || slotSuggestions.has(form)) return;
-  const duration=durationFrom(form), start=form.elements.start.value;
+  if (!list || form.elements.start.disabled || slotSuggestions.has(form)) return;
+  const point=form.elements.point.checked, duration=point?1:durationFrom(form), start=form.elements.start.value;
   const current=options.get("event").item;
   const choices=availableSlots(data.events,form.elements.date.value,duration,current.id,start?hm(start):540).filter(key=>key!==start);
   slotSuggestions.set(form,{duration,choices,applied:null,preview:null,original:null});
   list.innerHTML=choices.length?'<h3>可用空档</h3><div class="row">'+choices.map(key=>{
     const end=hm(key)+duration;
     return '<button type="button" data-action="select-slot" data-id="'+key+'" aria-pressed="false" title="点击套用，再点一次还原">'+
-      key+'–'+(end===1440?'24:00':clock(end))+'</button>';
+      key+(point?'':'–'+(end===1440?'24:00':clock(end)))+'</button>';
   }).join("")+'</div>':'<p class="muted">这一天没有可替换的空档。</p>';
   list.hidden=false;
 }
@@ -701,7 +749,7 @@ function applySlotSuggestion(form,start) {
   } else {
     state.original ||= {start:startInput.value,end:endInput.value};
     startInput.value=start;
-    if (timing.value==="end") endInput.value=clock(hm(start)+state.duration);
+    if (!form.elements.point.checked&&timing.value==="end") endInput.value=clock(hm(start)+state.duration);
     state.applied=start;
   }
   for (const choice of form.querySelectorAll('[data-action="select-slot"]')) {
@@ -749,7 +797,9 @@ async function updateIcs(text,source,feed) {
     const nextEvents=imported.map(e=>{
       const old=current.get(e.id);
       return old ? {...e,tag:old.tag,tags:old.tags,notes:old.notes,icon:old.icon,completedAt:old.completedAt,reminder:old.reminder,ignoreConflict:old.ignoreConflict,
-        ...(old.override?{title:old.title,date:old.date,endDate:old.endDate,start:old.start,end:old.end,allDay:old.allDay,override:true}:{})}:e;
+        priority:old.priority,due:old.due,showDue:old.showDue,
+        ...(old.override?{title:old.title,date:old.date,endDate:old.endDate,start:old.start,end:old.end,allDay:old.allDay,
+          point:isPoint(old),flexible:old.flexible,durationMinutes:old.durationMinutes,timing:old.timing,override:true}:{})}:e;
     });
     next.events=next.events.filter(e=>e.source!==source).concat(nextEvents);
     if (feed) saveRecord(next,"feeds",feed);
@@ -817,18 +867,19 @@ function command(query) {
     }
   }
   if (/回顾|完成率/.test(query)) {if (/昨天/.test(query)) day=shiftDay(dateKey(),-1);return goto("review");}
-  if (/月历/.test(query)) {calendarMode="month";if (/详情/.test(query)) prefs.monthMode="detailed";return goto("calendar");}
+  if (/月历/.test(query)) {calendarMode="month";if (/详情/.test(query)) monthMode="detailed";return goto("calendar");}
   if (/模板/.test(query)) return goto("templates");
   if (/计划/.test(query)&&/打开|切换/.test(query)) return goto("plans");
   if (/今日|时间表/.test(query)&&/打开|切换/.test(query)) return goto("today");
   const change=query.match(/(推迟|提前)(?:\s*)(\d+|一|两|二|三)(?:\s*)(小时|分钟)/);
   if (change) {
-    const possible=eventsOn(data.events,day).filter(e=>!e.allDay && query.includes(e.title));
+    const possible=eventsOn(data.events,day).filter(e=>clocked(e) && query.includes(e.title));
     if (possible.length===1) {
       const e=possible[0], n=Number(change[2])||{一:1,两:2,二:2,三:3}[change[2]], delta=n*(change[3]==="小时"?60:1)*(change[1]==="推迟"?1:-1);
-      const first=hm(e.start)+delta, last=hm(e.end)+delta;
-      if (first<0||last>=1440||last<=first) return notice("这次修改跨日，请打开日程手动选择日期。");
-      return eventEditor({...e,start:clock(first),end:clock(last)},{proposal:e.start+"–"+e.end+" → "+clock(first)+"–"+clock(last)});
+      const point=isPoint(e), first=hm(e.start)+delta, last=point?first:hm(e.end)+delta;
+      if (first<0||last>=1440||(!point&&last<=first)) return notice("这次修改跨日，请打开日程手动选择日期。");
+      const format=(start,end)=>point?start:start+"–"+end;
+      return eventEditor({...e,start:clock(first),end:clock(last),point},{proposal:format(e.start,e.end)+" → "+format(clock(first),clock(last))});
     }
   }
   notice("可试「只看已延期任务」「打开备忘录」或「把完整日程标题推迟 30 分钟」。");
@@ -887,10 +938,12 @@ const clicks = {
   page:goto,
   back:goto,
   "settings-page":key=>{settingsPage=key;render();app.querySelector('.settings-nav [aria-current="page"]')?.focus();},
-  "sort-priority":()=>{
+  "sort-plans":(key,target)=>{
     planPick=null;
-    planSort=planSort==="priority-down"?"priority-up":planSort==="priority-up"?"manual":"priority-down";
-    render();app.querySelector(".sort-heading")?.focus();
+    const first=key==="due"?"-up":"-down", second=key==="due"?"-down":"-up";
+    const withinMobile=!!target.closest(".mobile-only");
+    planSort=key==="manual"||planSort===key+second?"manual":planSort===key+first?key+second:key+first;
+    render();[...app.querySelectorAll('[data-action="sort-plans"][data-id="'+key+'"]')].find(node=>!!node.closest(".mobile-only")===withinMobile)?.focus();
   },
   "choose-plan-order":async key=>{
     if (planPick && planPick!==key) {
@@ -917,14 +970,18 @@ const clicks = {
   "select-day":value=>{monthDate=value;focusCalendarDay(value);},
   "clear-filter":key=>{filters[key].clear();updateFilter(key);},
   "cal-mode":value=>{calendarMode=value;render();},
-  "month-mode":value=>{prefs.monthMode=value;savePrefs();render();},
+  "month-mode":value=>{monthMode=value;render();},
   theme:value=>{prefs.theme=value;savePrefs();setTheme();render();},
   "edit-plan":key=>planEditor(get("plans",key)),
   "edit-event":key=>eventEditor(get("events",key)),
   "schedule-plan":key=>{
     const plan=get("plans",key);
-    if (plan) eventEditor({id:id(),title:plan.title,date:day,start:"09:00",end:clock(540+(plan.minutes||30)),
-      tag:plan.tag,tags:plan.tags,notes:plan.notes,icon:plan.icon,planId:plan.id});
+    if (plan) {
+      const duration=Number(plan.minutes)||30, end=clock(540+duration);
+      eventEditor({id:id(),title:plan.title,date:day,start:"09:00",end,endDate:end<="09:00"?shiftDay(day,1):day,
+        timing:duration===1440?"duration":undefined,tag:plan.tag,tags:plan.tags,notes:plan.notes,icon:plan.icon,planId:plan.id,
+        priority:plan.priority??50,due:plan.due||""});
+    }
   },
   "goal-step":key=>planEditor({id:id(),title:"",kind:"task",priority:get("plans",key)?.priority??50,minutes:30,parentId:key}),
   "preset-priority":value=>{const input=editor.querySelector('[name="priority"]');input.value=value;setPriorityColour(input);},
@@ -952,6 +1009,17 @@ const clicks = {
     if (mobile.matches) target.form.querySelector("#slots")?.scrollIntoView({block:"nearest"});
   },
   "select-slot":(start,target)=>applySlotSuggestion(target.form,start),
+  "return-to-plan":async key=>{
+    const entry=get("events",key), plan=get("plans",entry?.planId);
+    if (!plan || !confirm("退回这条日程？原计划的截止日和优先级会保留。")) return;
+    const otherScheduled=data.events.some(event=>event.id!==key&&event.planId===plan.id);
+    await commit(next=>{
+      next.events=next.events.filter(event=>event.id!==key);
+      if (!otherScheduled) saveRecord(next,"plans",{...plan,done:false});
+    });
+    editor.close();render();
+    notice(otherScheduled?"已移除此安排。这项计划还有其他已排日程。":"原计划已退回待排任务");
+  },
   "delete-event":async key=>{if(confirm("删除这条日程？")){await remove("events",key);editor.close();render();}},
   "delete-plan":async key=>{if(confirm("删除这条计划？")){await remove("plans",key);editor.close();render();}},
   "remove-note":async key=>{
@@ -1102,15 +1170,16 @@ document.addEventListener("change",async event=>{
       if (target.checked) filters[key].add(target.value); else filters[key].delete(target.value);
       updateFilter(key,target.value);
     }
-    else if (action==="plan-sort") {planSort=target.value;planPick=null;render();app.querySelector('[data-change="plan-sort"]')?.focus();}
     else if (action==="plan-filter") {planFilter=target.value;planPick=null;render();}
     else if (action==="timing-default") {prefs.timing=target.value;savePrefs();}
+    else if (action==="calendar-default") {calendarMode=prefs.calendarMode=target.value;savePrefs();}
+    else if (action==="month-default") {monthMode=prefs.monthMode=target.value;savePrefs();}
     else if (action==="slot") {await openArchive(target.value);render();}
     else if (action==="note-color") formatNote("foreColor",target.value);
     else if (action==="note-size" && /^[235]$/.test(target.value)) formatNote("fontSize",target.value);
-    else if (target.form?.dataset.form==="event"&&["allDay","reminder","start","timeEnd","date"].includes(target.name)) {
-      if (target.name!=="reminder") clearSlotSuggestions(target.form);
-      adjustEventForm(target.form);
+    else if (target.form?.dataset.form==="event"&&["allDay","point","flexible","reminder","useDue","usePriority","start","timeEnd","date"].includes(target.name)) {
+      if (["allDay","point","flexible","start","timeEnd","date"].includes(target.name)) clearSlotSuggestions(target.form);
+      adjustEventForm(target.form,target.name);
     } else if (target.form?.dataset.form==="template"&&target.name==="date"&&target.value) {
       readTemplateForm();render();
     } else if (target.id==="import-ics"&&target.files[0]) {
@@ -1156,15 +1225,18 @@ async function saveForm(form, fields, value) {
       notes:fields.getAll("notes"),memo:value.memo,parentId:value.parentId});
   }
   if (kind==="event") {
-    const {item,context}=options.get("event"), allDay=fields.has("allDay");
-    const start=allDay?"00:00":value.start;
-    const end=allDay?"00:00":value.timing==="duration"?clock(hm(start)+Number(value.timeEnd)):value.timeEnd;
-    if (!allDay && value.timing==="end" && start===end) throw new Error("开始和结束不能相同");
-    const endDate=allDay || end<=start ? shiftDay(value.date,1):value.date;
-    const entry={...item,title:value.title.trim(),date:value.date,start,end,endDate,allDay,timing:value.timing,
+    const {item,context}=options.get("event"), allDay=fields.has("allDay"), point=fields.has("point"), flexible=fields.has("flexible");
+    const start=flexible?"":allDay?"00:00":value.start;
+    const end=allDay||flexible||point?start:value.timing==="duration"?clock(hm(start)+Number(value.timeEnd)):value.timeEnd;
+    if (!allDay&&!flexible&&!point&&value.timing==="end"&&start===end) throw new Error("开始和结束不能相同");
+    const schedule={date:value.date,start,end,allDay,point,flexible};
+    const entry={...item,...schedule,endDate:eventEndDate(schedule),title:value.title.trim(),timing:value.timing,
+      durationMinutes:flexible&&!point?Number(value.floatMinutes):undefined,
+      priority:fields.has("usePriority")?Number(value.priority):null,due:fields.has("useDue")?value.due:"",showDue:fields.has("showDue"),
       tag:value.tag,tags:selectedTags(fields),notes:fields.getAll("notes"),icon:value.icon,planId:item.planId,
-      memo:value.memo,override:!!item.source,ignoreConflict:fields.has("ignoreConflict"),
-      reminder:{enabled:fields.has("reminder"),urgent:value.reminderKind==="urgent",minutes:Number(value.reminderBefore??10)}};
+      memo:value.memo,override:!!item.source,ignoreConflict:form.elements.ignoreConflict?.checked??false,
+      reminder:{enabled:form.elements.reminder?.checked??false,urgent:value.reminderKind?value.reminderKind==="urgent":!!item.reminder?.urgent,
+        minutes:Number(value.reminderBefore??item.reminder?.minutes??10)}};
     if (context.template) {
       templateDraft.blocks[context.index]=entry;editor.close();render();return;
     }
@@ -1176,8 +1248,8 @@ async function saveForm(form, fields, value) {
     if (!templateDraft.blocks.length) throw new Error("请添加至少一个时间块");
     if (templateDraft.apply) {
       const date=templateDraft.date;
-      const pending=templateDraft.blocks.map(({source,externalUid,...block})=>({...block,id:id(),date,
-        endDate:block.allDay||block.end<=block.start?shiftDay(date,1):date,completedAt:null,ignoreConflict:false}));
+      const pending=templateDraft.blocks.map(({source,externalUid,endDate,...block})=>({...block,id:id(),date,
+        endDate:eventEndDate({...block,date}),completedAt:null,ignoreConflict:false}));
       await commit(next=>next.events.push(...pending));day=date;goto("today");
     } else {
       await setItem("templates",{id:templateDraft.id,title:templateDraft.title,blocks:templateDraft.blocks});goto("templates");

@@ -65,8 +65,21 @@ def parse_zone(name):
         raise ValueError("未知时区。Windows 可安装 tzdata 后重试。") from error
 
 
+def is_point(item):
+    explicit = item.get("point")
+    if explicit is not None:
+        return bool(explicit)
+    return (not item.get("allDay") and not item.get("flexible") and bool(item.get("start"))
+            and item.get("start") == item.get("end") and item.get("date") == item.get("endDate"))
+
+
 def event_window(item, zone):
     day = date.fromisoformat(item["date"])
+    if item.get("flexible"):
+        return datetime.combine(day, time.min, tzinfo=zone), datetime.combine(day + timedelta(days=1), time.min, tzinfo=zone)
+    if is_point(item):
+        start = datetime.combine(day, time.fromisoformat(item["start"]), tzinfo=zone)
+        return start, start
     if item.get("allDay"):
         start_time = end_time = time.min
     else:
@@ -109,10 +122,18 @@ def ics_text(items, zone):
             continue
         lines += ["BEGIN:VEVENT", f"UID:{escape(item['id'])}@personal-planner", f"DTSTAMP:{now}",
                   "SUMMARY:" + escape(item.get("title", ""))]
-        if item.get("allDay"):
+        if item.get("allDay") or item.get("flexible"):
             lines += ["DTSTART;VALUE=DATE:" + start.strftime("%Y%m%d"), "DTEND;VALUE=DATE:" + end.strftime("%Y%m%d")]
+            if item.get("flexible"):
+                value = item.get("durationMinutes")
+                if is_point(item):
+                    lines.append("X-PERSONAL-PLANNER-FLEXIBLE:POINT")
+                elif type(value) is int and 1 <= value <= 1440:
+                    lines.append(f"X-PERSONAL-PLANNER-FLEXIBLE:{value}")
         else:
-            lines += ["DTSTART:" + stamp(start), "DTEND:" + stamp(end)]
+            lines.append("DTSTART:" + stamp(start))
+            if not is_point(item):
+                lines.append("DTEND:" + stamp(end))
         lines += ["END:VEVENT"]
     return "\r\n".join(lines + ["END:VCALENDAR", ""])
 
@@ -121,7 +142,7 @@ def reminders_for(state, zone, now):
     items = []
     for item in state["events"]:
         reminder = item.get("reminder")
-        if not isinstance(reminder, dict) or not reminder.get("enabled") or item.get("completedAt"):
+        if not isinstance(reminder, dict) or not reminder.get("enabled") or item.get("completedAt") or item.get("flexible"):
             continue
         try:
             start, _ = event_window(item, zone)
