@@ -72,6 +72,7 @@ pre{overflow:auto;padding:.7rem;background:var(--surfaceMuted);border-radius:8px
 .note-row p{overflow-wrap:anywhere}
 .command-bar{display:flex;gap:.45rem;border-top:1px solid var(--border);padding:.58rem .75rem;background:var(--surface);position:sticky;bottom:0;border-radius:0 0 14px 14px;z-index:2}
 .command-bar input{background:var(--accentSoft);min-width:0}
+.command-bar button{flex:0 0 auto;white-space:nowrap}
 .mobile-nav{display:none}
 .month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .month-label{text-align:center;font-size:.85rem;color:var(--muted)}
