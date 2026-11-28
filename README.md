@@ -10,17 +10,27 @@
 
 ## 在本机打开
 
-在项目目录使用 Python 3 运行：
+Windows 已安装 Python 3 时，在项目目录打开 PowerShell，运行：
 
 ```powershell
-py -3 -m http.server 8788 --bind 127.0.0.1
+.\setup-tailscale.ps1
 ```
 
-打开 `http://127.0.0.1:8788/`，默认进入本机存档。可在设置新增、切换存档，或导出 JSON 并在其他设备恢复。
+脚本会启动仅监听本机的后台服务，默认页面为 `http://127.0.0.1:8787/`。网页首次打开使用浏览器存档。若要用家中服务的 SQLite 存档，进入「设置 → 家中连接」，地址填 `127.0.0.1:8787`，访问密钥从 `.planner-local\access.key` 复制，再保存并刷新同一标签页。
+
+项目中的 `.planner-local/` 已被 Git 忽略。脚本会在其中生成连接参数、两份独立密钥、本地 Python 环境、日志及新建的 SQLite 数据库。如果项目根目录已有 `personal-planner.sqlite3`，脚本会继续使用旧数据库。需要停止本机服务时运行 `.\setup-tailscale.ps1 -Stop`。只生成配置可用 `-InitializeOnly`，本机端口可用 `-Port` 指定。
 
 ## 使用家中服务
 
-按 [Tailscale 教程](./tailscale-setup.md) 运行最新版 `server.py`。在设置填写地址和访问密钥，保存后刷新同一标签页。首次连接时，如果本机内容和当前家中存档不同，本机内容会另存为新的家中存档。合并会生成第三份存档，并允许选择同 ID 冲突时保留哪个版本。旧 SQLite 的默认档会在服务启动时迁移。快捷指令使用另一把只读密钥。
+手机和其他电脑先加入同一 tailnet，并在 Tailscale 管理后台启用 MagicDNS 和 HTTPS 证书。然后在家中电脑的管理员 PowerShell 中运行：
+
+```powershell
+.\setup-tailscale.ps1 -Share
+```
+
+脚本用 Tailscale Serve 将本机服务映射到 tailnet，默认 HTTPS 端口为 `8443`。如果该端口已有其他用途，用 `-HttpsPort` 另选端口。复制脚本输出或 `.planner-local\tailnet-url.txt` 中的完整 HTTPS 地址，在手机浏览器打开，或填入 GitHub Pages 版的「设置 → 家中连接」。访问密钥仍使用家中电脑生成的 `.planner-local\access.key`。如果浏览器请求本地网络权限，可允许该请求，或直接打开 Serve 地址。详见 [Tailscale 连接教程](./tailscale-setup.md)。
+
+首次连接时，如果本机内容和当前家中存档不同，本机内容会另存为新的家中存档。合并会生成第三份存档，并允许选择同 ID 冲突时保留哪个版本。快捷指令使用 `.planner-local\reminders.key` 中独立的只读密钥。
 
 勾选同步的家中日程通过提醒接口提供给 iPhone。iPhone 上需要配置快捷指令自动化。Apple 日历持续订阅同样使用家中服务，它的刷新取决于日历客户端能否访问链接。日历导入支持 `.ics` 文件和允许跨域访问的订阅。Eventernote 用户订阅可通过最新版家中服务添加和刷新。本机会话可把日历源另存为 `.ics` 后导入。自然语言栏首版支持几个常见中文命令及改期预览。
 
@@ -32,4 +42,4 @@ py -3 -m http.server 8788 --bind 127.0.0.1
 
 `ui-layout.json` 是排版规范。网页直接读取其中的主题、标签和响应式断点。用 Python 安装 Pillow 后，可以运行 `python render_wireframes.py` 重新生成图片。如电脑没有微软雅黑，可用 `--font` 和 `--bold-font` 指定中文字体。
 
-图标取自 [Lucide](https://lucide.dev/)，日历解析采用 [ical.js](https://github.com/kewisch/ical.js)。第三方许可存放在 `assets/`。
+日程和计划的 276 个图标来自 [Lucide Static 1.83.0](https://www.npmjs.com/package/lucide-static/v/1.83.0)。类别及中文名称列在 `assets/icon-catalog.json`，运行时随排版规范载入。日历解析采用 [ical.js](https://github.com/kewisch/ical.js)。第三方许可存放在 `assets/`。

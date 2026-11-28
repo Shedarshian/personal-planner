@@ -37,7 +37,7 @@ def validate_layout(layout):
                         x, y, w, h = node["bounds"]
                         if not (0 <= x <= x+w <= width and 0 <= y <= y+h <= height):
                             raise ValueError(f"Rectangle outside viewport: {screen['id']}/{key}/{name}")
-                    elif node["type"] in {"text", "line"}:
+                    elif node["type"] in {"text", "line", "polygon"}:
                         points = [node["position"]] if node["type"] == "text" else node["points"]
                         if any(not (0 <= x <= width and 0 <= y <= height) for x, y in points):
                             raise ValueError(f"Position outside viewport: {screen['id']}/{key}/{name}")
@@ -78,6 +78,8 @@ def render(layout, output, regular_font, bold_font):
             elif node["type"] == "line":
                 draw.line([(left+x, top+y) for x, y in node["points"]],
                           fill=color(node["color"]), width=node["strokeWidth"], joint="curve")
+            elif node["type"] == "polygon":
+                draw.polygon([(left+x, top+y) for x, y in node["points"]], fill=color(node["fill"]))
 
     overview = canvas["overview"]
     columns = overview["columns"]

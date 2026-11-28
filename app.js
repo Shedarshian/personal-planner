@@ -1,24 +1,12 @@
-import {id, dateKey, localDate, shiftDay, hm, clock, eventMoments, eventsOn, defaultNames,
-  availableSlots, dayIntervals, canonicalJSON, mergeArchives, newData, normalize, writeIcs, fromIcs, overlap} from "./model.js?v=0.7";
+import {id, dateKey, localDate, shiftDay, hm, clock, eventMoments, eventsOn,
+  availableSlots, dayIntervals, canonicalJSON, mergeArchives, newData, normalize, writeIcs, fromIcs, overlap} from "./model.js?v=0.8";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.7").then(response => response.json()),
-  fetch("./tailscale-setup.md").then(response => response.text()),
+  fetch("./ui-layout.json?v=0.8").then(response => response.json()),
+  fetch("./tailscale-setup.md?v=0.8").then(response => response.text()),
 ]);
-const icons = {
-  "book-open-text":"阅读","briefcase-business":"工作","calculator":"计算","dumbbell":"运动",
-  "shopping-basket":"采买","stethoscope":"健康","utensils":"用餐","train-front":"通勤",
-  "laptop":"电脑","coffee":"休息","music":"音乐","house":"居家","plane":"旅行",
-  "shopping-cart":"购物","gamepad-2":"游戏","languages":"外语","target":"目标",
-  "file-text":"文件","calendar-clock":"预约","circle-check":"完成",
-  "alarm-clock":"提醒","backpack":"背包","badge-dollar-sign":"费用","bike":"骑车","briefcase-medical":"医疗",
-  "brush":"绘画","bus":"巴士","camera":"摄影","car":"开车","chef-hat":"做饭","clapperboard":"电影",
-  "cloud":"云端","code":"编程","compass":"探索","earth":"地球","flower-2":"园艺","gift":"礼物",
-  "graduation-cap":"学业","headphones":"耳机","heart":"喜爱","key-round":"钥匙","landmark":"机构",
-  "mail":"邮件","map-pin":"地点","mic":"录音","monitor":"显示器","mountain":"徒步","package":"包裹",
-  "pencil":"写作","phone":"电话","pill":"用药","rocket":"启动","scissors":"剪裁","shopping-bag":"采购",
-  "sparkles":"创意","timer":"计时","umbrella":"雨伞","users":"小组","wallet":"账单","wrench":"维修",
-};
+const iconGroups = layout.iconGroups;
+const icons = new Set(iconGroups.flatMap(group=>Object.keys(group.icons)));
 const $ = selector => document.querySelector(selector);
 const app = $("#app"), editor = $("#editor");
 const mobile = matchMedia("(max-width:"+ (layout.responsive.breakpointPx-1) +"px)");
@@ -31,6 +19,7 @@ let day = dateKey(), monthDate = day, calendarMode = "week", planFilter = "", pl
 let settingsPage = "connection", planDrag = null, planPick = null, feedHelp = null;
 let moduleMenu = false, saving = false, noteDraft = null, templateDraft = null, options = new Map();
 let slots = [], activeSlot = "local-main", booting = false;
+const slotSuggestions = new WeakMap();
 const filters = {today:new Set(),plans:new Set(),calendar:new Set(),kinds:new Set()};
 const planKinds = layout.planKinds;
 const settingsPages = layout.navigation.settings;
@@ -45,7 +34,7 @@ const field = (name,label,value="",type="text",extra="") =>
   '<label>'+esc(label)+'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+extra+'></label>';
 const select = (name,label,choices,value) => '<label>'+esc(label)+'<select name="'+name+'">'+choices.map(([key,text])=>
   '<option value="'+esc(key)+'"'+selected(key===value)+'>'+esc(text)+'</option>').join("")+"</select></label>";
-const icon = name => icons[name] ? '<img class="icon" src="./assets/icons/'+name+'.svg" alt="">' : "";
+const icon = name => icons.has(name) ? '<img class="icon" src="./assets/icons/'+name+'.svg" alt="">' : "";
 const shortDay = value => new Intl.DateTimeFormat("zh-CN",{month:"numeric",day:"numeric",weekday:"short"}).format(localDate(value));
 const get = (kind, key) => data[kind].find(item=>item.id===key);
 const untagged = {name:"",tone:"external"};
@@ -53,7 +42,7 @@ const tag = key => get("tags",key) || untagged;
 const hex = value => /^#[\da-f]{6}$/i.test(value) ? value : "";
 const rgb = color => [1,3,5].map(offset=>parseInt(color.slice(offset,offset+2),16));
 const customColour = (color, target, ratio) => `rgb(${rgb(color).map(channel=>Math.round(channel*(1-ratio)+target*ratio)).join(",")})`;
-const tagPresets = Object.entries(layout.tokens.tags).filter(([tone])=>tone!=="external");
+const tagPresets = layout.tokens.tagPresets;
 
 function tagStyle(key) {
   const value = tag(key), tone = layout.tokens.tags[value.tone] || layout.tokens.tags.external;
@@ -91,7 +80,9 @@ for (const [part,color] of Object.entries(layout.tokens.conflict)) {
 }
 
 function endpoint(path, address=homeAddress || prefs.address) {
-  const url = new URL(address || location.origin);
+  const value=address.trim();
+  const loopback=/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\/?$/i;
+  const url = new URL(loopback.test(value)?"http://"+value:value || location.origin);
   if (url.protocol !== "https:" && !(url.protocol==="http:" && ["localhost","127.0.0.1","[::1]"].includes(url.hostname))) {
     throw new Error("请使用 Tailscale HTTPS 地址，或本机 http://127.0.0.1 地址");
   }
@@ -257,17 +248,14 @@ function agenda(events, {date=day,compact=false,draft=false,source=events}={}) {
       (draft?button("移除","remove-template-block",item.id,"danger"):"")+'</span></div></article>';
   }).join("")+'</div>';
 }
-function planShape(kind,decorative=false) {
-  const [key,name,shape]=planKinds.find(([key])=>key===kind)||planKinds[0];
-  const description=decorative?' aria-hidden="true"':' title="'+name+'" role="img" aria-label="'+name+'"';
-  return '<span class="plan-shape" data-kind="'+key+'" data-shape="'+shape+'"'+description+'></span>';
-}
+const planKind = kind => planKinds.find(([key])=>key===kind)||planKinds[0];
 function filterMenu(key, label, choices) {
   const active=filters[key];
   return '<details class="filter-menu" data-filter-menu="'+key+'"><summary>'+label+'：'+(active.size?active.size+" 项":"全部")+'</summary>'+
     '<div class="filter-options"><button type="button" class="quiet" data-action="clear-filter" data-id="'+key+'">显示全部</button>'+
-    choices.map(([value,name,tone])=>'<label class="tag-choice" '+(tone===true?'style="'+tagStyle(value)+'"':"")+
-      '>'+(key==="kinds"?planShape(value,true):"")+'<input type="checkbox" data-filter="'+key+'" value="'+esc(value)+'"'+check(active.has(value))+'>'+esc(name)+'</label>').join("")+'</div></details>';
+    choices.map(([value,name,style])=>'<label class="tag-choice'+(key==="kinds"?' plan-outline kind-choice" data-shape="'+style:'')+'" '+
+      (style===true?'style="'+tagStyle(value)+'"':"")+'><input type="checkbox" data-filter="'+key+'" value="'+esc(value)+'"'+
+      check(active.has(value))+'>'+esc(name)+'</label>').join("")+'</div></details>';
 }
 const tagSelect = key => filterMenu(key,"标签",data.tags.map(item=>[item.id,item.name,true]));
 const matchesTags = (item, key) => !filters[key].size || [item.tag,...(item.tags||[])].some(t=>filters[key].has(t));
@@ -311,11 +299,13 @@ function priorityHeading() {
 }
 function planRow(item,pending=false) {
   const key=esc(item.id), label=esc(item.title), picked=planPick===item.id;
+  const [kind,kindName,shape]=planKind(item.kind);
   const handle='<button class="drag-handle" type="button" draggable="true" data-action="choose-plan-order" data-id="'+key+
     '" aria-pressed="'+picked+'" aria-label="调整 '+label+' 的顺序" title="拖动排序，也可按方向键或依次点击两个手柄">⠿</button>';
   const mainTag=tagChip(item.tag);
-  return '<article class="'+(pending?"pending-row":"plan-row")+'" data-plan-row="'+key+'" style="'+tagStyle(item.tag)+'"><div class="plan-title">'+
-    (planSort==="manual"?handle:"")+planShape(item.kind)+'<input data-plan-done="'+key+'" type="checkbox" aria-label="完成 '+label+'"'+check(item.done)+'>'+
+  return '<article class="'+(pending?"pending-row":"plan-row")+' plan-outline" data-plan-row="'+key+'" data-kind="'+kind+'" data-shape="'+shape+
+    '" style="'+tagStyle(item.tag)+'"><div class="plan-title"><span class="visually-hidden">'+kindName+'</span>'+
+    (planSort==="manual"?handle:"")+'<input data-plan-done="'+key+'" type="checkbox" aria-label="完成 '+label+'"'+check(item.done)+'>'+
     '<div class="plan-name"><button type="button" class="plain" data-action="edit-plan" data-id="'+key+'">'+icon(item.icon)+label+'</button>'+
     (pending?'<div class="plan-subtitle">'+mainTag+'<small class="muted">'+esc(item.minutes||30)+' 分钟</small></div>':
       '<div class="mobile-only plan-subtitle">'+mainTag+'<small class="muted">'+esc([item.due,(item.minutes||30)+" 分钟"].filter(Boolean).join(" · "))+'</small></div>')+
@@ -444,7 +434,7 @@ function settings() {
     '<p><code>'+esc(endpoint(archivePath("/api/reminders")))+'</code></p>':'<p class="muted">家中会话可以把勾选的日程交给 iPhone 快捷指令同步。</p>';
   const records=mode==="home"?slots:localSlots();
   const connection='<section class="panel stack"><h2>家中连接</h2><form id="connection-form" class="stack">'+
-    field("address","Tailscale HTTPS 地址",prefs.address,"url")+field("key","访问密钥","","password",'autocomplete="off"')+
+    field("address","本机或 Tailscale 地址",prefs.address,"text",'inputmode="url" placeholder="127.0.0.1:8787"')+field("key","访问密钥","","password",'autocomplete="off"')+
     '<p class="muted">首次打开直接进入本机。保存地址和密钥后，刷新本标签页才连接家中服务。密钥保留在当前标签页的会话中。</p>'+
     '<div class="row"><button name="intent" value="save" class="primary">保存连接设置</button><button name="intent" value="test">测试连接</button>'+
     button("刷新并应用","apply-connection")+(prefs.address?button("刷新并使用本机","use-local"):"")+'</div></form>'+
@@ -541,8 +531,8 @@ function dialog(content,wide=false) {
 function tagColourField(item) {
   const color=(hex(item.color)||layout.tokens.tags[item.tone]?.accent||layout.tokens.tags.study.accent).toLowerCase();
   return '<fieldset class="tag-field stack"><legend>标签颜色</legend><div class="tag-palette" aria-label="预设颜色">'+
-    tagPresets.map(([tone,preset])=>'<button type="button" class="tag-swatch" style="--sample:'+preset.accent+'" title="'+defaultNames[tone]+
-      '" aria-label="'+defaultNames[tone]+'" aria-pressed="'+(color===preset.accent)+'" data-action="tag-preset" data-id="'+preset.accent+'"></button>').join("")+
+    tagPresets.map(preset=>'<button type="button" class="tag-swatch" style="--sample:'+preset.color+'" title="'+esc(preset.label)+
+      '" aria-label="'+esc(preset.label)+'" aria-pressed="'+(color===preset.color)+'" data-action="tag-preset" data-id="'+preset.color+'"></button>').join("")+
     '</div><div class="tag-rgb"><label>调色盘<input type="color" name="color" value="'+color+'"></label>'+
     rgb(color).map((value,index)=>field("rgb"+index,"RGB"[index],value,"number","min=0 max=255 required")).join("")+'</div></fieldset>';
 }
@@ -564,12 +554,19 @@ function linksField(item) {
     (data.notes.length ? data.notes.map(note=>'<label class="checkbox"><input name="notes" type="checkbox" value="'+esc(note.id)+'"'+check(item.notes?.includes(note.id))+'>'+esc(noteName(note))+'</label>').join("") :
       '<p class="muted">可从左上角切换到备忘录，新建后回来关联。</p>')+'</details>';
 }
-function iconField(item) {
+function iconGallery(group,selectedIcon) {
   const iconButton=(key,label,content) => '<button type="button" data-action="choose-icon" data-id="'+key+'" title="'+esc(label)+
-    '" aria-label="'+esc(label)+'" aria-pressed="'+((item.icon||"")===key)+'">'+content+'</button>';
-  return '<details><summary>图标 '+icon(item.icon)+'</summary><div class="icon-picker">'+
-    iconButton("","无图标",'<span aria-hidden="true">∅</span>')+Object.entries(icons).map(([key,label])=>iconButton(key,label,icon(key))).join("")+
-    '</div><input type="hidden" name="icon" value="'+esc(item.icon||"")+'"></details>';
+    '" aria-label="'+esc(label)+'" aria-pressed="'+(selectedIcon===key)+'">'+content+'</button>';
+  return iconButton("","无图标",'<span aria-hidden="true">∅</span>')+
+    Object.entries(group.icons).map(([key,label])=>iconButton(key,label,icon(key))).join("");
+}
+function iconField(item) {
+  const selectedIcon=item.icon||"";
+  const group=iconGroups.find(group=>Object.hasOwn(group.icons,selectedIcon))||iconGroups[0];
+  return '<details class="icon-field"><summary>图标 <span data-icon-selection>'+icon(item.icon)+'</span></summary><div class="icon-categories" role="group" aria-label="图标分类">'+
+    iconGroups.map(entry=>'<button type="button" data-action="icon-group" data-id="'+entry.id+'" aria-pressed="'+(group===entry)+'">'+esc(entry.label)+'</button>').join("")+
+    '</div><div class="icon-picker" role="group" aria-label="'+esc(group.label)+'图标">'+iconGallery(group,selectedIcon)+
+    '</div><input type="hidden" name="icon" value="'+esc(selectedIcon)+'"></details>';
 }
 function planEditor(item=null) {
   item ||= {id:id(),title:"",kind:"task",priority:50,minutes:30};
@@ -600,7 +597,7 @@ function eventEditor(item=null, context={}) {
   const timing = (item.timing || prefs.timing) === "duration";
   const duration = (hm(item.end)-hm(item.start)+1440)%1440 || 30;
   dialog(dialogForm("event",context.template?"编辑模板时间块":get("events",item.id)?"编辑日程":"新建日程",
-    '<div class="event-editor-grid">'+(!context.template?'<aside id="day-occupancy" class="panel"></aside>':"")+
+    '<div class="event-editor-grid">'+(!context.template?'<aside id="day-occupancy" class="panel"><div data-axis></div><div id="slots" class="slot-list" aria-live="polite" hidden></div></aside>':"")+
     '<div class="editor-fields">'+(linked?'<p class="muted">来自计划 · '+esc(linked.title)+'</p>':"")+
     field("title","标题",item.title,"text","required maxlength=200")+
     '<div class="form-grid">'+(!context.template?field("date","日期",item.date,"date","required"):'<input type="hidden" name="date" value="'+esc(item.date)+'">')+
@@ -610,7 +607,7 @@ function eventEditor(item=null, context={}) {
     esc(timing?duration:item.end)+'" '+(timing?"min=1 max=1440":"")+' required><input type="hidden" name="timing" value="'+(timing?"duration":"end")+'"></div></div>'+
     '<label class="checkbox"><input name="allDay" type="checkbox"'+check(item.allDay)+'>全天</label>'+
     (showIgnore?'<label class="checkbox" data-time-field><input name="ignoreConflict" type="checkbox"'+check(item.ignoreConflict)+'>忽略冲突图标</label>':"")+
-    (!context.template?'<div data-time-field class="row">'+button("找空档","find-slot")+'<div id="slots" class="row" aria-live="polite"></div></div>':"")+
+    (!context.template?'<div data-time-field class="row"><button type="button" data-action="find-slot" aria-controls="slots">找空档</button></div>':"")+
     (context.template?"":reminder)+tagFields(item)+iconField(item)+linksField(item)+
     '<details><summary>高级设置</summary><label>备注<textarea name="memo">'+esc(item.memo)+'</textarea></label></details>'+transition+'</div></div>',
     get("events",item.id) && !context.template ? button("删除","delete-event",item.id,"danger"):""),!context.template);
@@ -630,7 +627,7 @@ function adjustEventForm(form) {
   renderOccupancy(form);
 }
 function renderOccupancy(form) {
-  const panel=form.querySelector("#day-occupancy");
+  const panel=form.querySelector("[data-axis]");
   if (!panel) return;
   const date=form.elements.date.value;
   const intervals=dayIntervals(data.events,date,options.get("event").item.id);
@@ -646,12 +643,15 @@ function renderOccupancy(form) {
     ';--at:'+start/14.4+'%;--length:'+(end-start)/14.4+'%" title="'+esc(label)+'" aria-label="'+esc(label)+'"></span>';
   const proposed=form.elements.allDay.checked||!form.elements.start.value?"":
     block(hm(form.elements.start.value),Math.min(1440,hm(form.elements.start.value)+durationFrom(form)),"","axis-draft","正在编辑的时间");
+  const suggestions=slotSuggestions.get(form);
+  const preview=suggestions?.preview && suggestions.preview!==form.elements.start.value ?
+    block(hm(suggestions.preview),hm(suggestions.preview)+suggestions.duration,"","axis-preview","预览空档") : "";
   panel.innerHTML='<h2>当日占用</h2><p class="muted">'+(date?esc(shortDay(date)):"选择日期")+
     ' · 虚线框为当前编辑时段</p><div class="axis">'+marks.join("")+blocks.map(slot=>{
       const width=100/Math.max(1,laneEnds.length);
       return block(slot.start,slot.end,tagStyle(slot.event.tag)+';--left:'+width*slot.lane+'%;--width:'+width+'%',"",
         clock(slot.start)+"–"+(slot.end===1440?"24:00":clock(slot.end))+(tag(slot.event.tag).name?" · "+tag(slot.event.tag).name:""));
-    }).join("")+proposed+'</div>';
+    }).join("")+proposed+preview+'</div>';
 }
 function durationFrom(form) {
   const amount=form.elements.timing.value==="duration" ? Number(form.elements.timeEnd.value) :
@@ -659,6 +659,7 @@ function durationFrom(form) {
   return Number.isFinite(amount) && amount > 0 ? amount : 30;
 }
 function toggleTiming(form) {
+  clearSlotSuggestions(form);
   const amount = durationFrom(form), timed=form.elements.timing, input=form.elements.timeEnd;
   const next=timed.value === "end" ? "duration":"end";
   timed.value=next;
@@ -667,6 +668,45 @@ function toggleTiming(form) {
   else {input.removeAttribute("min");input.removeAttribute("max");input.value=clock(hm(form.elements.start.value)+amount);}
   $("#ends-label").textContent=next==="duration"?"持续分钟":"结束";
   form.querySelector('[data-action="timing-mode"]').textContent=next==="duration"?"改用结束":"改用时长";
+  renderOccupancy(form);
+}
+function clearSlotSuggestions(form) {
+  slotSuggestions.delete(form);
+  const list=form.querySelector("#slots");
+  if (list) {list.hidden=true;list.replaceChildren();}
+}
+function showSlotSuggestions(form) {
+  const list=form.querySelector("#slots");
+  if (!list || form.elements.allDay.checked || slotSuggestions.has(form)) return;
+  const duration=durationFrom(form), start=form.elements.start.value;
+  const current=options.get("event").item;
+  const choices=availableSlots(data.events,form.elements.date.value,duration,current.id,start?hm(start):540).filter(key=>key!==start);
+  slotSuggestions.set(form,{duration,choices,applied:null,preview:null,original:null});
+  list.innerHTML=choices.length?'<h3>可用空档</h3><div class="row">'+choices.map(key=>{
+    const end=hm(key)+duration;
+    return '<button type="button" data-action="select-slot" data-id="'+key+'" aria-pressed="false" title="点击套用，再点一次还原">'+
+      key+'–'+(end===1440?'24:00':clock(end))+'</button>';
+  }).join("")+'</div>':'<p class="muted">这一天没有可替换的空档。</p>';
+  list.hidden=false;
+}
+function applySlotSuggestion(form,start) {
+  const state=slotSuggestions.get(form);
+  if (!state?.choices.includes(start)) return;
+  const {start:startInput,timeEnd:endInput,timing}=form.elements;
+  if (state.applied===start) {
+    startInput.value=state.original.start;
+    endInput.value=state.original.end;
+    state.applied=null;
+    state.original=null;
+  } else {
+    state.original ||= {start:startInput.value,end:endInput.value};
+    startInput.value=start;
+    if (timing.value==="end") endInput.value=clock(hm(start)+state.duration);
+    state.applied=start;
+  }
+  for (const choice of form.querySelectorAll('[data-action="select-slot"]')) {
+    choice.setAttribute("aria-pressed",String(choice.dataset.id===state.applied));
+  }
   renderOccupancy(form);
 }
 function templateView() {
@@ -890,27 +930,28 @@ const clicks = {
   "preset-priority":value=>{const input=editor.querySelector('[name="priority"]');input.value=value;setPriorityColour(input);},
   "timing-mode":()=>toggleTiming(editor.querySelector("form")),
   "choose-icon":(value,element)=>{
-    const field=editor.querySelector('[name="icon"]');
+    const picker=element.closest(".icon-field"), field=picker.querySelector('[name="icon"]');
     field.value=value;
     for (const entry of element.parentElement.querySelectorAll("button")) {
-      entry.setAttribute("aria-pressed",entry.dataset.id===value?"true":"false");
-      entry.classList.remove("selected");
+      entry.setAttribute("aria-pressed",String(entry.dataset.id===value));
     }
+    picker.querySelector("[data-icon-selection]").innerHTML=icon(value);
   },
-  "find-slot":()=>{
-    const form=editor.querySelector("form"), current=options.get("event").item;
-    const duration=durationFrom(form), start=form.elements.start.value;
-    const found=availableSlots(data.events,form.elements.date.value,duration,current.id,start?hm(start):540);
-    $("#slots").innerHTML=found.length?found.map(start=>button(start+"–"+
-      (hm(start)+duration===1440?"24:00":clock(hm(start)+duration)),"select-slot",start,"quiet")).join(""):
-      '<span class="muted">这一天没有足够长的连续空档。</span>';
+  "icon-group":(value,element)=>{
+    const group=iconGroups.find(entry=>entry.id===value), picker=element.closest(".icon-field");
+    if (!group) return;
+    for (const entry of element.parentElement.querySelectorAll("button")) {
+      entry.setAttribute("aria-pressed",String(entry===element));
+    }
+    const gallery=picker.querySelector(".icon-picker");
+    gallery.setAttribute("aria-label",group.label+"图标");
+    gallery.innerHTML=iconGallery(group,picker.querySelector('[name="icon"]').value);
   },
-  "select-slot":start=>{
-    const form=editor.querySelector("form"), duration=durationFrom(form);
-    form.elements.start.value=start;
-    if (form.elements.timing.value==="end") form.elements.timeEnd.value=clock(hm(start)+duration);
-    renderOccupancy(form);
+  "find-slot":(_,target)=>{
+    showSlotSuggestions(target.form);
+    if (mobile.matches) target.form.querySelector("#slots")?.scrollIntoView({block:"nearest"});
   },
+  "select-slot":(start,target)=>applySlotSuggestion(target.form,start),
   "delete-event":async key=>{if(confirm("删除这条日程？")){await remove("events",key);editor.close();render();}},
   "delete-plan":async key=>{if(confirm("删除这条计划？")){await remove("plans",key);editor.close();render();}},
   "remove-note":async key=>{
@@ -977,6 +1018,19 @@ document.addEventListener("click",async event=>{
 document.addEventListener("pointerdown",event=>{
   if (event.target.closest('[data-action="format-note"]')) event.preventDefault();
 });
+function slotHover(event,entering) {
+  const target=event.target.closest('button[data-action="find-slot"],button[data-action="select-slot"]');
+  if (!target || event.pointerType==="touch") return;
+  const form=target.form;
+  if (target.dataset.action==="find-slot") {
+    if (entering) showSlotSuggestions(form);
+    return;
+  }
+  const state=slotSuggestions.get(form);
+  if (state) {state.preview=entering?target.dataset.id:null;renderOccupancy(form);}
+}
+for (const type of ["pointerover","focusin"]) editor.addEventListener(type,event=>slotHover(event,true));
+for (const type of ["pointerout","focusout"]) editor.addEventListener(type,event=>slotHover(event,false));
 function clearPlanDrop() {
   app.querySelector(".drop-before,.drop-after")?.classList.remove("drop-before","drop-after");
 }
@@ -1055,7 +1109,7 @@ document.addEventListener("change",async event=>{
     else if (action==="note-color") formatNote("foreColor",target.value);
     else if (action==="note-size" && /^[235]$/.test(target.value)) formatNote("fontSize",target.value);
     else if (target.form?.dataset.form==="event"&&["allDay","reminder","start","timeEnd","date"].includes(target.name)) {
-      if (target.form.querySelector("#slots") && ["start","timeEnd","date"].includes(target.name)) $("#slots").innerHTML="";
+      if (target.name!=="reminder") clearSlotSuggestions(target.form);
       adjustEventForm(target.form);
     } else if (target.form?.dataset.form==="template"&&target.name==="date"&&target.value) {
       readTemplateForm();render();
@@ -1091,9 +1145,9 @@ async function saveForm(form, fields, value) {
   }
   if (kind==="tag") {
     const item=options.get("tag");
-    const preset=tagPresets.find(([,token])=>token.accent===value.color);
-    await setItem("tags",{...item,name:value.name.trim(),tone:preset?.[0]||item.tone,
-      color:preset?undefined:hex(value.color),month:fields.has("month")});
+    const preset=tagPresets.find(token=>token.color===value.color);
+    await setItem("tags",{...item,name:value.name.trim(),tone:preset?.tone||item.tone,
+      color:preset?.tone?undefined:hex(value.color),month:fields.has("month")});
   }
   if (kind==="plan") {
     const item=options.get("plan");
