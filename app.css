@@ -106,6 +106,7 @@ pre{overflow:auto;padding:.7rem;background:var(--surfaceMuted);border-radius:8px
 .shape-edge[data-shape=hexagon]::before,.shape-edge[data-shape=hexagon]::after{clip-path:polygon(0 50%,.88rem 0,100% 0,100% 100%,.88rem 100%)}
 .shape-edge[data-shape=octagon]::before,.shape-edge[data-shape=octagon]::after{clip-path:polygon(0 28%,var(--edge-size) 0,100% 0,100% 100%,var(--edge-size) 100%,0 72%)}
 .plan-outline{padding-inline-start:1.12rem}
+.plan-outline::after{inset:0 0 0 4px}
 .due-date{white-space:nowrap}
 .due-date.overdue{font-weight:800;color:#a31639}
 .drag-handle{color:var(--tag-ink,var(--muted));background:transparent;border-color:transparent;cursor:grab;min-height:29px;padding:.03rem .16rem;font-size:1.05rem;flex:none;touch-action:manipulation}
@@ -128,7 +129,7 @@ pre{overflow:auto;padding:.7rem;background:var(--surfaceMuted);border-radius:8px
 .month-day.outside{opacity:.55}
 .month-day[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accentSoft)}
 .calendar-list{display:grid;gap:.7rem;margin-top:.75rem}
-.week-list{grid-template-columns:minmax(0,1fr)}
+.week-list{grid-template-columns:repeat(7,minmax(8.5rem,1fr));gap:.4rem;overflow-x:auto;padding:.16rem .15rem .45rem;scroll-padding-inline:.15rem}
 .calendar-jump{border-color:var(--accent);color:var(--accent);background:var(--surface);font-weight:750;white-space:nowrap}
 .calendar-segment{display:inline-flex;gap:.2rem;padding:.18rem;background:var(--surfaceMuted);border:1px solid var(--border);border-radius:9px}
 .calendar-segment button{background:transparent;border-color:transparent;white-space:nowrap;min-height:32px}
@@ -136,6 +137,21 @@ pre{overflow:auto;padding:.7rem;background:var(--surfaceMuted);border-radius:8px
 .calendar-day{border:1px solid var(--border);border-radius:8px;padding:.65rem;scroll-margin-bottom:6rem}
 .calendar-day h2{margin-bottom:.4rem}
 .calendar-day.calendar-today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accentSoft)}
+.week-list .calendar-day{min-width:0;min-height:10rem;padding:.38rem;background:var(--surface)}
+.week-list .calendar-day h2{font-size:.9rem;margin-bottom:.48rem}
+.week-list h2 .chip{padding:.1rem .3rem;font-size:.69rem}
+.week-list .agenda{gap:.44rem}
+.week-list .agenda .event-row{grid-template-columns:minmax(0,1fr);gap:.12rem;min-width:0}
+.week-list .event-time{justify-content:flex-start;min-height:1.35rem;padding:.05rem .3rem;font-size:.77rem}
+.week-list .event-time-shaped{flex-direction:row;gap:.28rem;padding-inline-start:.5rem}
+.week-list .event-time .mobile-only.inline{display:none}
+.week-list .event-time .plan-meta{display:inline}
+.week-list .event-body{grid-template-columns:auto minmax(0,1fr);gap:.18rem .3rem;padding:.22rem .3rem}
+.week-list .event-body input[type=checkbox]{width:14px;height:14px}
+.week-list .event-body .plain{min-height:24px;padding:.08rem 0;font-size:.85rem}
+.week-list .event-badges{grid-column:2;justify-content:flex-start;gap:.2rem;max-width:100%;white-space:normal}
+.week-list .event-badges:empty{display:none}
+.week-list .event-badges .chip{font-size:.69rem;padding:.06rem .24rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:block}
 .cal-item{display:block;max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;padding:.12rem .23rem;border-radius:3px;background:var(--tag-bg,var(--accentSoft));color:var(--tag-ink,var(--ink));font-size:.76rem}
 .dots{display:flex;gap:3px;flex-wrap:wrap}
 .dots i{width:7px;height:6px;background:var(--tag-accent,var(--accent));border-radius:3px}

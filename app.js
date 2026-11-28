@@ -2,7 +2,7 @@ import {id, dateKey, localDate, shiftDay, hm, clock, isPoint, eventEndDate, even
   availableSlots, dayIntervals, canonicalJSON, mergeArchives, newData, normalize, writeIcs, fromIcs, overlap} from "./model.js?v=0.9";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.9").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.9.1").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.9").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
@@ -257,7 +257,8 @@ function agenda(events, {date=day,compact=false,draft=false,source=events,showDe
       (warning?'<span class="time-warning" title="时间冲突，可在日程编辑中忽略提示" aria-label="时间冲突">!</span>':"")+
       '</div><div class="event-body '+(draft?"draft-event":"")+'" style="'+tagStyle(item.tag)+'">'+
       (draft?"":'<input data-complete="'+esc(item.id)+'" type="checkbox" aria-label="完成 '+esc(item.title)+'"'+check(item.completedAt)+'>')+
-      '<button type="button" class="plain" data-action="'+(draft?"edit-template-block":"edit-event")+'" data-id="'+esc(item.id)+'">'+icon(item.icon)+esc(item.title)+'</button><span class="event-badges">'+
+      '<button type="button" class="plain" data-action="'+(draft?"edit-template-block":"edit-event")+'" data-id="'+esc(item.id)+'"'+
+      (compact?' title="'+esc(item.title)+'"':"")+'>'+icon(item.icon)+esc(item.title)+'</button><span class="event-badges">'+
       (item.reminder?.enabled&&!item.flexible?'<span title="同步到 Apple 提醒事项" class="chip">提醒</span>':"")+
       (Number.isFinite(meta.priority)?priority(meta.priority):"")+
       (showDeadlines&&item.showDue&&meta.due?'<span class="chip event-due">截止 '+planDue(meta.due,item.completedAt)+'</span>':"")+
@@ -374,12 +375,11 @@ function calendar() {
     tagSelect("calendar")+button("导入","page","sources")+button("导出","page","export","quiet")+'</div>';
   const today=dateKey();
   const daySection=(value,items)=>'<section data-calendar-day="'+value+'" tabindex="-1" class="calendar-day '+(value===today?"calendar-today":"")+'"><h2>'+
-    esc(shortDay(value))+(value===today?' <span class="chip">今天</span>':"")+'</h2>'+agenda(items,{date:value,compact:true,source:eventsOn(data.events,value)})+'</section>';
+    esc(shortDay(value))+(value===today?' <span class="chip">今天</span>':"")+'</h2>'+
+    (calendarMode==="week"&&!items.length?'<p class="muted">无日程</p>':agenda(items,{date:value,compact:true,source:eventsOn(data.events,value)}))+'</section>';
   if (calendarMode==="week") {
-    return title("周列表")+tools+'<div class="calendar-list week-list">'+Array.from({length:7},(_,i)=>shiftDay(weekStart,i)).map(value=>{
-      const items=calEvents(value);
-      return items.length||value===today||value===monthDate?daySection(value,items):"";
-    }).join("")+'</div>';
+    return title("周列表")+tools+'<div class="calendar-list week-list" role="region" aria-label="周一至周日" tabindex="0">'+
+      Array.from({length:7},(_,i)=>shiftDay(weekStart,i)).map(value=>daySection(value,calEvents(value))).join("")+'</div>';
   }
   const cells=Array.from({length:42},(_,i)=>shiftDay(gridStart,i)).map(value=>{
     const items=calEvents(value), month=monthDate.slice(0,7);
@@ -543,7 +543,10 @@ function render() {
   if (booting) {
     app.innerHTML='<main class="shell"><div class="content"><h1>个人规划</h1><p>正在连接家中存档…</p></div></main>';return;
   }
+  const weekScroll=app.querySelector(".week-list")?.scrollLeft;
   app.innerHTML=shell(views[page]());
+  const week=weekScroll&&app.querySelector(".week-list");
+  if (week) week.scrollLeft=weekScroll;
   showExportCount();
 }
 
@@ -889,7 +892,7 @@ function focusCalendarDay(value) {
   render();
   const target=app.querySelector('[data-calendar-day="'+value+'"]');
   target?.focus({preventScroll:true});
-  target?.scrollIntoView({block:"nearest"});
+  target?.scrollIntoView({block:"nearest",inline:"nearest"});
 }
 
 function archiveMergeForm() {

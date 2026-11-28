@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.9",
+  "revision": "0.9.1",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -2899,7 +2899,8 @@
               "props": {
                 "kind": "task",
                 "shape": "square",
-                "accessibleName": "待办"
+                "accessibleName": "待办",
+                "border": "left-only"
               },
               "children": [
                 {
@@ -2948,10 +2949,10 @@
                   "id": "rect-154",
                   "type": "rect",
                   "bounds": [
-                    736,
-                    245,
+                    738,
+                    243,
                     266,
-                    48
+                    52
                   ],
                   "fill": "#ffe391",
                   "stroke": null,
@@ -2962,10 +2963,10 @@
                   "id": "rect-155",
                   "type": "rect",
                   "bounds": [
-                    736,
-                    245,
+                    738,
+                    243,
                     8,
-                    48
+                    52
                   ],
                   "fill": "#ffe391",
                   "stroke": null,
@@ -2976,10 +2977,10 @@
                   "id": "rect-156",
                   "type": "rect",
                   "bounds": [
-                    718,
-                    245,
+                    720,
+                    243,
                     20,
-                    48
+                    52
                   ],
                   "fill": "#ffe391",
                   "stroke": null,
@@ -3104,7 +3105,8 @@
               "props": {
                 "kind": "goal",
                 "shape": "circle",
-                "accessibleName": "长期目标"
+                "accessibleName": "长期目标",
+                "border": "left-only"
               },
               "children": [
                 {
@@ -3153,10 +3155,10 @@
                   "id": "rect-170",
                   "type": "rect",
                   "bounds": [
-                    736,
-                    301,
+                    738,
+                    299,
                     266,
-                    48
+                    52
                   ],
                   "fill": "#e3c6ff",
                   "stroke": null,
@@ -3167,10 +3169,10 @@
                   "id": "rect-171",
                   "type": "rect",
                   "bounds": [
-                    736,
-                    301,
+                    738,
+                    299,
                     8,
-                    48
+                    52
                   ],
                   "fill": "#e3c6ff",
                   "stroke": null,
@@ -3181,10 +3183,10 @@
                   "id": "rect-172",
                   "type": "rect",
                   "bounds": [
-                    718,
-                    301,
+                    720,
+                    299,
                     36,
-                    48
+                    52
                   ],
                   "fill": "#e3c6ff",
                   "stroke": null,
@@ -3309,7 +3311,8 @@
               "props": {
                 "kind": "inbox",
                 "shape": "hexagon",
-                "accessibleName": "未定计划"
+                "accessibleName": "未定计划",
+                "border": "left-only"
               },
               "children": [
                 {
@@ -3375,10 +3378,10 @@
                   "id": "rect-186",
                   "type": "rect",
                   "bounds": [
-                    736,
-                    357,
+                    738,
+                    355,
                     266,
-                    48
+                    52
                   ],
                   "fill": "#ffcae3",
                   "stroke": null,
@@ -3389,10 +3392,10 @@
                   "id": "rect-187",
                   "type": "rect",
                   "bounds": [
-                    736,
-                    357,
+                    738,
+                    355,
                     8,
-                    48
+                    52
                   ],
                   "fill": "#ffcae3",
                   "stroke": null,
@@ -3404,27 +3407,27 @@
                   "type": "polygon",
                   "points": [
                     [
-                      718,
+                      720,
                       381
                     ],
                     [
-                      736,
-                      357
+                      738,
+                      355
                     ],
                     [
-                      737,
-                      357
+                      739,
+                      355
                     ],
                     [
-                      737,
-                      405
+                      739,
+                      407
                     ],
                     [
-                      736,
-                      405
+                      738,
+                      407
                     ],
                     [
-                      718,
+                      720,
                       381
                     ]
                   ],
@@ -5888,7 +5891,7 @@
     {
       "id": "plans",
       "label": "计划列表",
-      "caption": "深色边框勾出三种左缘，逾期截止日标红。点击表头按截止日或优先级排序。",
+      "caption": "三种类型仅在左侧有一条粗线，逾期截止日标红。点击表头排序。",
       "image": "02-plans.png",
       "tab": "计划",
       "commandBar": true,
@@ -5908,7 +5911,7 @@
       "state": {
         "sortKey": "manual",
         "rowColor": "primaryTag",
-        "typeShape": "outlined-full-left-edge-of-plan-row-and-filter-option"
+        "typeShape": "thick-left-stripe-only"
       },
       "views": {
         "desktop": {
@@ -6466,7 +6469,8 @@
                   "props": {
                     "kind": "task",
                     "shape": "square",
-                    "accessibleName": "待办"
+                    "accessibleName": "待办",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -6515,10 +6519,10 @@
                       "id": "rect-049",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        228,
+                        45,
+                        226,
                         960,
-                        45
+                        49
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -6529,10 +6533,10 @@
                       "id": "rect-050",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        228,
+                        45,
+                        226,
                         8,
-                        45
+                        49
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -6543,10 +6547,10 @@
                       "id": "rect-051",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        228,
+                        27,
+                        226,
                         20,
-                        45
+                        49
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -6720,7 +6724,8 @@
                   "props": {
                     "kind": "inbox",
                     "shape": "hexagon",
-                    "accessibleName": "未定计划"
+                    "accessibleName": "未定计划",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -6786,10 +6791,10 @@
                       "id": "rect-069",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        284,
+                        45,
+                        282,
                         960,
-                        45
+                        49
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -6800,10 +6805,10 @@
                       "id": "rect-070",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        284,
+                        45,
+                        282,
                         8,
-                        45
+                        49
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -6815,27 +6820,27 @@
                       "type": "polygon",
                       "points": [
                         [
-                          25,
+                          27,
                           306
                         ],
                         [
-                          43,
-                          284
+                          45,
+                          282
                         ],
                         [
-                          44,
-                          284
+                          46,
+                          282
                         ],
                         [
-                          44,
-                          329
+                          46,
+                          331
                         ],
                         [
-                          43,
-                          329
+                          45,
+                          331
                         ],
                         [
-                          25,
+                          27,
                           307
                         ]
                       ],
@@ -7008,7 +7013,8 @@
                   "props": {
                     "kind": "goal",
                     "shape": "circle",
-                    "accessibleName": "长期目标"
+                    "accessibleName": "长期目标",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -7057,10 +7063,10 @@
                       "id": "rect-089",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        340,
+                        45,
+                        338,
                         960,
-                        45
+                        49
                       ],
                       "fill": "#e3c6ff",
                       "stroke": null,
@@ -7071,10 +7077,10 @@
                       "id": "rect-090",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        340,
+                        45,
+                        338,
                         8,
-                        45
+                        49
                       ],
                       "fill": "#e3c6ff",
                       "stroke": null,
@@ -7085,10 +7091,10 @@
                       "id": "rect-091",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        340,
+                        27,
+                        338,
                         36,
-                        45
+                        49
                       ],
                       "fill": "#e3c6ff",
                       "stroke": null,
@@ -7262,7 +7268,8 @@
                   "props": {
                     "kind": "task",
                     "shape": "square",
-                    "accessibleName": "待办"
+                    "accessibleName": "待办",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -7311,10 +7318,10 @@
                       "id": "rect-109",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        396,
+                        45,
+                        394,
                         960,
-                        45
+                        49
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -7325,10 +7332,10 @@
                       "id": "rect-110",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        396,
+                        45,
+                        394,
                         8,
-                        45
+                        49
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -7339,10 +7346,10 @@
                       "id": "rect-111",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        396,
+                        27,
+                        394,
                         20,
-                        45
+                        49
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -7516,7 +7523,8 @@
                   "props": {
                     "kind": "task",
                     "shape": "square",
-                    "accessibleName": "待办"
+                    "accessibleName": "待办",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -7565,10 +7573,10 @@
                       "id": "rect-129",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        452,
+                        45,
+                        450,
                         960,
-                        45
+                        49
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -7579,10 +7587,10 @@
                       "id": "rect-130",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        452,
+                        45,
+                        450,
                         8,
-                        45
+                        49
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -7593,10 +7601,10 @@
                       "id": "rect-131",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        452,
+                        27,
+                        450,
                         20,
-                        45
+                        49
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -7770,7 +7778,8 @@
                   "props": {
                     "kind": "goal",
                     "shape": "circle",
-                    "accessibleName": "长期目标"
+                    "accessibleName": "长期目标",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -7819,10 +7828,10 @@
                       "id": "rect-149",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        508,
+                        45,
+                        506,
                         960,
-                        45
+                        49
                       ],
                       "fill": "#bee4ff",
                       "stroke": null,
@@ -7833,10 +7842,10 @@
                       "id": "rect-150",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        508,
+                        45,
+                        506,
                         8,
-                        45
+                        49
                       ],
                       "fill": "#bee4ff",
                       "stroke": null,
@@ -7847,10 +7856,10 @@
                       "id": "rect-151",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        508,
+                        27,
+                        506,
                         36,
-                        45
+                        49
                       ],
                       "fill": "#bee4ff",
                       "stroke": null,
@@ -8535,7 +8544,8 @@
                   "props": {
                     "kind": "task",
                     "shape": "square",
-                    "accessibleName": "待办"
+                    "accessibleName": "待办",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -8584,10 +8594,10 @@
                       "id": "rect-039",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        228,
+                        45,
+                        226,
                         328,
-                        46
+                        50
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -8598,10 +8608,10 @@
                       "id": "rect-040",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        228,
+                        45,
+                        226,
                         8,
-                        46
+                        50
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -8612,10 +8622,10 @@
                       "id": "rect-041",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        228,
+                        27,
+                        226,
                         20,
-                        46
+                        50
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -8765,7 +8775,8 @@
                   "props": {
                     "kind": "inbox",
                     "shape": "hexagon",
-                    "accessibleName": "未定计划"
+                    "accessibleName": "未定计划",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -8831,10 +8842,10 @@
                       "id": "rect-057",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        284,
+                        45,
+                        282,
                         328,
-                        46
+                        50
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -8845,10 +8856,10 @@
                       "id": "rect-058",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        284,
+                        45,
+                        282,
                         8,
-                        46
+                        50
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -8860,27 +8871,27 @@
                       "type": "polygon",
                       "points": [
                         [
-                          25,
+                          27,
                           307
                         ],
                         [
-                          43,
-                          284
+                          45,
+                          282
                         ],
                         [
-                          44,
-                          284
+                          46,
+                          282
                         ],
                         [
-                          44,
-                          330
+                          46,
+                          332
                         ],
                         [
-                          43,
-                          330
+                          45,
+                          332
                         ],
                         [
-                          25,
+                          27,
                           307
                         ]
                       ],
@@ -9029,7 +9040,8 @@
                   "props": {
                     "kind": "goal",
                     "shape": "circle",
-                    "accessibleName": "长期目标"
+                    "accessibleName": "长期目标",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -9078,10 +9090,10 @@
                       "id": "rect-075",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        340,
+                        45,
+                        338,
                         328,
-                        46
+                        50
                       ],
                       "fill": "#e3c6ff",
                       "stroke": null,
@@ -9092,10 +9104,10 @@
                       "id": "rect-076",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        340,
+                        45,
+                        338,
                         8,
-                        46
+                        50
                       ],
                       "fill": "#e3c6ff",
                       "stroke": null,
@@ -9106,10 +9118,10 @@
                       "id": "rect-077",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        340,
+                        27,
+                        338,
                         36,
-                        46
+                        50
                       ],
                       "fill": "#e3c6ff",
                       "stroke": null,
@@ -9259,7 +9271,8 @@
                   "props": {
                     "kind": "task",
                     "shape": "square",
-                    "accessibleName": "待办"
+                    "accessibleName": "待办",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -9308,10 +9321,10 @@
                       "id": "rect-093",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        396,
+                        45,
+                        394,
                         328,
-                        46
+                        50
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -9322,10 +9335,10 @@
                       "id": "rect-094",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        396,
+                        45,
+                        394,
                         8,
-                        46
+                        50
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -9336,10 +9349,10 @@
                       "id": "rect-095",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        396,
+                        27,
+                        394,
                         20,
-                        46
+                        50
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -9489,7 +9502,8 @@
                   "props": {
                     "kind": "task",
                     "shape": "square",
-                    "accessibleName": "待办"
+                    "accessibleName": "待办",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -9538,10 +9552,10 @@
                       "id": "rect-111",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        452,
+                        45,
+                        450,
                         328,
-                        46
+                        50
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -9552,10 +9566,10 @@
                       "id": "rect-112",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        452,
+                        45,
+                        450,
                         8,
-                        46
+                        50
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -9566,10 +9580,10 @@
                       "id": "rect-113",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        452,
+                        27,
+                        450,
                         20,
-                        46
+                        50
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -9719,7 +9733,8 @@
                   "props": {
                     "kind": "goal",
                     "shape": "circle",
-                    "accessibleName": "长期目标"
+                    "accessibleName": "长期目标",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -9768,10 +9783,10 @@
                       "id": "rect-129",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        508,
+                        45,
+                        506,
                         328,
-                        46
+                        50
                       ],
                       "fill": "#bee4ff",
                       "stroke": null,
@@ -9782,10 +9797,10 @@
                       "id": "rect-130",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        508,
+                        45,
+                        506,
                         8,
-                        46
+                        50
                       ],
                       "fill": "#bee4ff",
                       "stroke": null,
@@ -9796,10 +9811,10 @@
                       "id": "rect-131",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        508,
+                        27,
+                        506,
                         36,
-                        46
+                        50
                       ],
                       "fill": "#bee4ff",
                       "stroke": null,
@@ -15159,7 +15174,7 @@
     {
       "id": "calendar",
       "label": "日历周视图",
-      "caption": "按日期展示本周日程，今天可定位，标签可复选。",
+      "caption": "周一到周日从左到右各占一栏，栏内日程竖排，手机可横滑。",
       "image": "05-calendar.png",
       "tab": "日历",
       "commandBar": true,
@@ -15176,7 +15191,10 @@
       ],
       "state": {
         "todayControl": "outlined-action",
-        "viewControls": "filled-segmented-control"
+        "viewControls": "filled-segmented-control",
+        "weekLayout": "Monday-to-Sunday-columns",
+        "eventFlow": "vertical",
+        "narrowViewport": "horizontal-scroll"
       },
       "views": {
         "desktop": {
@@ -15633,471 +15651,717 @@
               ]
             },
             {
-              "id": "text-037",
-              "type": "text",
-              "position": [
-                23,
-                223
-              ],
-              "value": "11/24 周二",
-              "size": 19,
-              "color": "$ink",
-              "weight": 700
+              "id": "component-037",
+              "type": "component",
+              "role": "week-columns",
+              "props": {
+                "scrolling": "horizontal",
+                "firstDay": "Monday"
+              },
+              "children": [
+                {
+                  "id": "component-038",
+                  "type": "component",
+                  "role": "weekday-column",
+                  "props": {
+                    "day": 1,
+                    "eventFlow": "vertical"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-039",
+                      "type": "rect",
+                      "bounds": [
+                        23,
+                        218,
+                        135,
+                        238
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 7,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-040",
+                      "type": "text",
+                      "position": [
+                        30,
+                        226
+                      ],
+                      "value": "11/23周一",
+                      "size": 15,
+                      "color": "$ink",
+                      "weight": 700
+                    },
+                    {
+                      "id": "text-041",
+                      "type": "text",
+                      "position": [
+                        30,
+                        259
+                      ],
+                      "value": "09:00–09:45",
+                      "size": 13,
+                      "color": "$muted",
+                      "weight": 400
+                    },
+                    {
+                      "id": "rect-042",
+                      "type": "rect",
+                      "bounds": [
+                        28,
+                        278,
+                        125,
+                        28
+                      ],
+                      "fill": "#e3c6ff",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "rect-043",
+                      "type": "rect",
+                      "bounds": [
+                        28,
+                        278,
+                        3,
+                        28
+                      ],
+                      "fill": "#8d37f4",
+                      "stroke": null,
+                      "radius": 2,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-044",
+                      "type": "text",
+                      "position": [
+                        36,
+                        282
+                      ],
+                      "value": "读第二章",
+                      "size": 16,
+                      "color": "#4820a6",
+                      "weight": 700
+                    },
+                    {
+                      "id": "text-045",
+                      "type": "text",
+                      "position": [
+                        30,
+                        318
+                      ],
+                      "value": "18:00–18:30",
+                      "size": 13,
+                      "color": "$muted",
+                      "weight": 400
+                    },
+                    {
+                      "id": "rect-046",
+                      "type": "rect",
+                      "bounds": [
+                        28,
+                        337,
+                        125,
+                        28
+                      ],
+                      "fill": "#b4f6dc",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "rect-047",
+                      "type": "rect",
+                      "bounds": [
+                        28,
+                        337,
+                        3,
+                        28
+                      ],
+                      "fill": "#08ae7e",
+                      "stroke": null,
+                      "radius": 2,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-048",
+                      "type": "text",
+                      "position": [
+                        36,
+                        341
+                      ],
+                      "value": "晚间散步",
+                      "size": 16,
+                      "color": "#00634e",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "component-049",
+                  "type": "component",
+                  "role": "weekday-column",
+                  "props": {
+                    "day": 2,
+                    "eventFlow": "vertical"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-050",
+                      "type": "rect",
+                      "bounds": [
+                        164,
+                        218,
+                        135,
+                        238
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 7,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-051",
+                      "type": "text",
+                      "position": [
+                        171,
+                        226
+                      ],
+                      "value": "11/24周二",
+                      "size": 15,
+                      "color": "$ink",
+                      "weight": 700
+                    },
+                    {
+                      "id": "text-052",
+                      "type": "text",
+                      "position": [
+                        171,
+                        259
+                      ],
+                      "value": "10:00–10:30",
+                      "size": 13,
+                      "color": "$muted",
+                      "weight": 400
+                    },
+                    {
+                      "id": "rect-053",
+                      "type": "rect",
+                      "bounds": [
+                        169,
+                        278,
+                        125,
+                        28
+                      ],
+                      "fill": "#bee4ff",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "rect-054",
+                      "type": "rect",
+                      "bounds": [
+                        169,
+                        278,
+                        3,
+                        28
+                      ],
+                      "fill": "#0d84ea",
+                      "stroke": null,
+                      "radius": 2,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-055",
+                      "type": "text",
+                      "position": [
+                        177,
+                        282
+                      ],
+                      "value": "小组讨论",
+                      "size": 16,
+                      "color": "#084181",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "component-056",
+                  "type": "component",
+                  "role": "weekday-column",
+                  "props": {
+                    "day": 3,
+                    "eventFlow": "vertical"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-057",
+                      "type": "rect",
+                      "bounds": [
+                        305,
+                        218,
+                        135,
+                        238
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 7,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-058",
+                      "type": "text",
+                      "position": [
+                        312,
+                        226
+                      ],
+                      "value": "11/25周三",
+                      "size": 15,
+                      "color": "$ink",
+                      "weight": 700
+                    },
+                    {
+                      "id": "text-059",
+                      "type": "text",
+                      "position": [
+                        312,
+                        265
+                      ],
+                      "value": "无日程",
+                      "size": 14,
+                      "color": "$muted",
+                      "weight": 400
+                    }
+                  ]
+                },
+                {
+                  "id": "component-060",
+                  "type": "component",
+                  "role": "weekday-column",
+                  "props": {
+                    "day": 4,
+                    "eventFlow": "vertical"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-061",
+                      "type": "rect",
+                      "bounds": [
+                        446,
+                        218,
+                        135,
+                        238
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 7,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-062",
+                      "type": "text",
+                      "position": [
+                        453,
+                        226
+                      ],
+                      "value": "11/26周四",
+                      "size": 15,
+                      "color": "$ink",
+                      "weight": 700
+                    },
+                    {
+                      "id": "text-063",
+                      "type": "text",
+                      "position": [
+                        453,
+                        259
+                      ],
+                      "value": "10:00",
+                      "size": 13,
+                      "color": "$muted",
+                      "weight": 400
+                    },
+                    {
+                      "id": "rect-064",
+                      "type": "rect",
+                      "bounds": [
+                        451,
+                        278,
+                        125,
+                        28
+                      ],
+                      "fill": "#e3c6ff",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "rect-065",
+                      "type": "rect",
+                      "bounds": [
+                        451,
+                        278,
+                        3,
+                        28
+                      ],
+                      "fill": "#8d37f4",
+                      "stroke": null,
+                      "radius": 2,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-066",
+                      "type": "text",
+                      "position": [
+                        459,
+                        282
+                      ],
+                      "value": "交作业",
+                      "size": 16,
+                      "color": "#4820a6",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "component-067",
+                  "type": "component",
+                  "role": "weekday-column",
+                  "props": {
+                    "day": 5,
+                    "eventFlow": "vertical"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-068",
+                      "type": "rect",
+                      "bounds": [
+                        587,
+                        218,
+                        135,
+                        238
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 7,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-069",
+                      "type": "text",
+                      "position": [
+                        594,
+                        226
+                      ],
+                      "value": "11/27周五",
+                      "size": 15,
+                      "color": "$ink",
+                      "weight": 700
+                    },
+                    {
+                      "id": "text-070",
+                      "type": "text",
+                      "position": [
+                        594,
+                        265
+                      ],
+                      "value": "无日程",
+                      "size": 14,
+                      "color": "$muted",
+                      "weight": 400
+                    }
+                  ]
+                },
+                {
+                  "id": "component-071",
+                  "type": "component",
+                  "role": "weekday-column",
+                  "props": {
+                    "day": 6,
+                    "eventFlow": "vertical"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-072",
+                      "type": "rect",
+                      "bounds": [
+                        728,
+                        218,
+                        135,
+                        238
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 7,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-073",
+                      "type": "text",
+                      "position": [
+                        735,
+                        226
+                      ],
+                      "value": "11/28周六",
+                      "size": 15,
+                      "color": "$ink",
+                      "weight": 700
+                    },
+                    {
+                      "id": "text-074",
+                      "type": "text",
+                      "position": [
+                        735,
+                        259
+                      ],
+                      "value": "10:00–11:00",
+                      "size": 13,
+                      "color": "$muted",
+                      "weight": 400
+                    },
+                    {
+                      "id": "rect-075",
+                      "type": "rect",
+                      "bounds": [
+                        733,
+                        278,
+                        125,
+                        28
+                      ],
+                      "fill": "#e3c6ff",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "rect-076",
+                      "type": "rect",
+                      "bounds": [
+                        733,
+                        278,
+                        3,
+                        28
+                      ],
+                      "fill": "#8d37f4",
+                      "stroke": null,
+                      "radius": 2,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-077",
+                      "type": "text",
+                      "position": [
+                        741,
+                        282
+                      ],
+                      "value": "口语练习",
+                      "size": 16,
+                      "color": "#4820a6",
+                      "weight": 700
+                    },
+                    {
+                      "id": "text-078",
+                      "type": "text",
+                      "position": [
+                        735,
+                        318
+                      ],
+                      "value": "13:00",
+                      "size": 13,
+                      "color": "$muted",
+                      "weight": 400
+                    },
+                    {
+                      "id": "rect-079",
+                      "type": "rect",
+                      "bounds": [
+                        733,
+                        337,
+                        125,
+                        28
+                      ],
+                      "fill": "#e7dff5",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "rect-080",
+                      "type": "rect",
+                      "bounds": [
+                        733,
+                        337,
+                        3,
+                        28
+                      ],
+                      "fill": "#84729f",
+                      "stroke": null,
+                      "radius": 2,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-081",
+                      "type": "text",
+                      "position": [
+                        741,
+                        341
+                      ],
+                      "value": "牙医报到",
+                      "size": 16,
+                      "color": "#47385e",
+                      "weight": 700
+                    },
+                    {
+                      "id": "text-082",
+                      "type": "text",
+                      "position": [
+                        735,
+                        377
+                      ],
+                      "value": "18:00–18:30",
+                      "size": 13,
+                      "color": "$muted",
+                      "weight": 400
+                    },
+                    {
+                      "id": "rect-083",
+                      "type": "rect",
+                      "bounds": [
+                        733,
+                        396,
+                        125,
+                        28
+                      ],
+                      "fill": "#ffcae3",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "rect-084",
+                      "type": "rect",
+                      "bounds": [
+                        733,
+                        396,
+                        3,
+                        28
+                      ],
+                      "fill": "#e42883",
+                      "stroke": null,
+                      "radius": 2,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-085",
+                      "type": "text",
+                      "position": [
+                        741,
+                        400
+                      ],
+                      "value": "买日用品",
+                      "size": 16,
+                      "color": "#8f1550",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "component-086",
+                  "type": "component",
+                  "role": "weekday-column",
+                  "props": {
+                    "day": 7,
+                    "eventFlow": "vertical"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-087",
+                      "type": "rect",
+                      "bounds": [
+                        869,
+                        218,
+                        135,
+                        238
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$accent",
+                      "radius": 7,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-088",
+                      "type": "text",
+                      "position": [
+                        876,
+                        226
+                      ],
+                      "value": "11/29周日",
+                      "size": 15,
+                      "color": "$ink",
+                      "weight": 700
+                    },
+                    {
+                      "id": "text-089",
+                      "type": "text",
+                      "position": [
+                        876,
+                        259
+                      ],
+                      "value": "10:00–10:30",
+                      "size": 13,
+                      "color": "$muted",
+                      "weight": 400
+                    },
+                    {
+                      "id": "rect-090",
+                      "type": "rect",
+                      "bounds": [
+                        874,
+                        278,
+                        125,
+                        28
+                      ],
+                      "fill": "#ffe391",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "rect-091",
+                      "type": "rect",
+                      "bounds": [
+                        874,
+                        278,
+                        3,
+                        28
+                      ],
+                      "fill": "#e2a105",
+                      "stroke": null,
+                      "radius": 2,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-092",
+                      "type": "text",
+                      "position": [
+                        882,
+                        282
+                      ],
+                      "value": "醒后阅读",
+                      "size": 16,
+                      "color": "#795200",
+                      "weight": 700
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "id": "rect-038",
-              "type": "rect",
-              "bounds": [
-                23,
-                251,
-                982,
-                24
-              ],
-              "fill": "#bee4ff",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-039",
-              "type": "rect",
-              "bounds": [
-                23,
-                251,
-                4,
-                24
-              ],
-              "fill": "#0d84ea",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-040",
-              "type": "text",
-              "position": [
-                32,
-                252
-              ],
-              "value": "10:00",
-              "size": 17,
-              "color": "#084181",
-              "weight": 400
-            },
-            {
-              "id": "text-041",
-              "type": "text",
-              "position": [
-                93,
-                252
-              ],
-              "value": "小组讨论",
-              "size": 17,
-              "color": "#084181",
-              "weight": 700
-            },
-            {
-              "id": "text-042",
-              "type": "text",
-              "position": [
-                23,
-                293
-              ],
-              "value": "11/26 周四",
-              "size": 19,
-              "color": "$ink",
-              "weight": 700
-            },
-            {
-              "id": "rect-043",
-              "type": "rect",
-              "bounds": [
-                23,
-                321,
-                982,
-                24
-              ],
-              "fill": "#e3c6ff",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-044",
-              "type": "rect",
-              "bounds": [
-                23,
-                321,
-                4,
-                24
-              ],
-              "fill": "#8d37f4",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-045",
-              "type": "text",
-              "position": [
-                32,
-                322
-              ],
-              "value": "10:00",
-              "size": 17,
-              "color": "#4820a6",
-              "weight": 400
-            },
-            {
-              "id": "text-046",
-              "type": "text",
-              "position": [
-                93,
-                322
-              ],
-              "value": "交作业",
-              "size": 17,
-              "color": "#4820a6",
-              "weight": 700
-            },
-            {
-              "id": "text-047",
-              "type": "text",
-              "position": [
-                23,
-                363
-              ],
-              "value": "11/28 周六 · 今天",
-              "size": 19,
-              "color": "$ink",
-              "weight": 700
-            },
-            {
-              "id": "rect-048",
-              "type": "rect",
-              "bounds": [
-                23,
-                391,
-                982,
-                24
-              ],
-              "fill": "#e3c6ff",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-049",
-              "type": "rect",
-              "bounds": [
-                23,
-                391,
-                4,
-                24
-              ],
-              "fill": "#8d37f4",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-050",
-              "type": "text",
-              "position": [
-                32,
-                392
-              ],
-              "value": "10:00",
-              "size": 17,
-              "color": "#4820a6",
-              "weight": 400
-            },
-            {
-              "id": "text-051",
-              "type": "text",
-              "position": [
-                93,
-                392
-              ],
-              "value": "英语口语练习",
-              "size": 17,
-              "color": "#4820a6",
-              "weight": 700
-            },
-            {
-              "id": "rect-052",
-              "type": "rect",
-              "bounds": [
-                23,
-                419,
-                982,
-                24
-              ],
-              "fill": "#e7dff5",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-053",
-              "type": "rect",
-              "bounds": [
-                23,
-                419,
-                4,
-                24
-              ],
-              "fill": "#84729f",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-054",
-              "type": "text",
-              "position": [
-                32,
-                420
-              ],
-              "value": "13:00",
-              "size": 17,
-              "color": "#47385e",
-              "weight": 400
-            },
-            {
-              "id": "text-055",
-              "type": "text",
-              "position": [
-                93,
-                420
-              ],
-              "value": "牙医预约",
-              "size": 17,
-              "color": "#47385e",
-              "weight": 700
-            },
-            {
-              "id": "rect-056",
-              "type": "rect",
-              "bounds": [
-                23,
-                447,
-                982,
-                24
-              ],
-              "fill": "#e3c6ff",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-057",
-              "type": "rect",
-              "bounds": [
-                23,
-                447,
-                4,
-                24
-              ],
-              "fill": "#8d37f4",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-058",
-              "type": "text",
-              "position": [
-                32,
-                448
-              ],
-              "value": "15:00",
-              "size": 17,
-              "color": "#4820a6",
-              "weight": 400
-            },
-            {
-              "id": "text-059",
-              "type": "text",
-              "position": [
-                93,
-                448
-              ],
-              "value": "线性代数练习",
-              "size": 17,
-              "color": "#4820a6",
-              "weight": 700
-            },
-            {
-              "id": "rect-060",
-              "type": "rect",
-              "bounds": [
-                23,
-                475,
-                982,
-                24
-              ],
-              "fill": "#ffcae3",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-061",
-              "type": "rect",
-              "bounds": [
-                23,
-                475,
-                4,
-                24
-              ],
-              "fill": "#e42883",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-062",
-              "type": "text",
-              "position": [
-                32,
-                476
-              ],
-              "value": "18:00",
-              "size": 17,
-              "color": "#8f1550",
-              "weight": 400
-            },
-            {
-              "id": "text-063",
-              "type": "text",
-              "position": [
-                93,
-                476
-              ],
-              "value": "买日用品",
-              "size": 17,
-              "color": "#8f1550",
-              "weight": 700
-            },
-            {
-              "id": "rect-064",
-              "type": "rect",
-              "bounds": [
-                23,
-                503,
-                982,
-                24
-              ],
-              "fill": "#b4f6dc",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-065",
-              "type": "rect",
-              "bounds": [
-                23,
-                503,
-                4,
-                24
-              ],
-              "fill": "#08ae7e",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-066",
-              "type": "text",
-              "position": [
-                32,
-                504
-              ],
-              "value": "19:30",
-              "size": 17,
-              "color": "#00634e",
-              "weight": 400
-            },
-            {
-              "id": "text-067",
-              "type": "text",
-              "position": [
-                93,
-                504
-              ],
-              "value": "夜跑",
-              "size": 17,
-              "color": "#00634e",
-              "weight": 700
-            },
-            {
-              "id": "text-068",
-              "type": "text",
-              "position": [
-                23,
-                551
-              ],
-              "value": "11/29 周日",
-              "size": 19,
-              "color": "$ink",
-              "weight": 700
-            },
-            {
-              "id": "rect-069",
-              "type": "rect",
-              "bounds": [
-                23,
-                579,
-                982,
-                24
-              ],
-              "fill": "#ffe391",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-070",
-              "type": "rect",
-              "bounds": [
-                23,
-                579,
-                4,
-                24
-              ],
-              "fill": "#e2a105",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-071",
-              "type": "text",
-              "position": [
-                32,
-                580
-              ],
-              "value": "10:00",
-              "size": 17,
-              "color": "#795200",
-              "weight": 400
-            },
-            {
-              "id": "text-072",
-              "type": "text",
-              "position": [
-                93,
-                580
-              ],
-              "value": "醒后阅读",
-              "size": 17,
-              "color": "#795200",
-              "weight": 700
-            },
-            {
-              "id": "component-073",
+              "id": "component-093",
               "type": "component",
               "role": "command-bar",
               "props": {
@@ -16105,7 +16369,7 @@
               },
               "children": [
                 {
-                  "id": "line-074",
+                  "id": "line-094",
                   "type": "line",
                   "points": [
                     [
@@ -16121,7 +16385,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "rect-075",
+                  "id": "rect-095",
                   "type": "rect",
                   "bounds": [
                     23,
@@ -16135,7 +16399,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-076",
+                  "id": "text-096",
                   "type": "text",
                   "position": [
                     33,
@@ -16147,7 +16411,7 @@
                   "weight": 400
                 },
                 {
-                  "id": "component-077",
+                  "id": "component-097",
                   "type": "component",
                   "role": "chip",
                   "props": {
@@ -16156,7 +16420,7 @@
                   },
                   "children": [
                     {
-                      "id": "rect-078",
+                      "id": "rect-098",
                       "type": "rect",
                       "bounds": [
                         929,
@@ -16170,7 +16434,7 @@
                       "strokeWidth": 2
                     },
                     {
-                      "id": "text-079",
+                      "id": "text-099",
                       "type": "text",
                       "position": [
                         941,
@@ -16583,471 +16847,297 @@
               ]
             },
             {
-              "id": "text-032",
-              "type": "text",
-              "position": [
-                23,
-                223
-              ],
-              "value": "11/24 周二",
-              "size": 19,
-              "color": "$ink",
-              "weight": 700
+              "id": "component-032",
+              "type": "component",
+              "role": "week-columns",
+              "props": {
+                "scrolling": "horizontal",
+                "firstDay": "Monday"
+              },
+              "children": [
+                {
+                  "id": "component-033",
+                  "type": "component",
+                  "role": "weekday-column",
+                  "props": {
+                    "day": 1,
+                    "eventFlow": "vertical"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-034",
+                      "type": "rect",
+                      "bounds": [
+                        23,
+                        218,
+                        126,
+                        238
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 7,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-035",
+                      "type": "text",
+                      "position": [
+                        30,
+                        226
+                      ],
+                      "value": "11/23周一",
+                      "size": 15,
+                      "color": "$ink",
+                      "weight": 700
+                    },
+                    {
+                      "id": "text-036",
+                      "type": "text",
+                      "position": [
+                        30,
+                        259
+                      ],
+                      "value": "09:00–09:45",
+                      "size": 13,
+                      "color": "$muted",
+                      "weight": 400
+                    },
+                    {
+                      "id": "rect-037",
+                      "type": "rect",
+                      "bounds": [
+                        28,
+                        278,
+                        116,
+                        28
+                      ],
+                      "fill": "#e3c6ff",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "rect-038",
+                      "type": "rect",
+                      "bounds": [
+                        28,
+                        278,
+                        3,
+                        28
+                      ],
+                      "fill": "#8d37f4",
+                      "stroke": null,
+                      "radius": 2,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-039",
+                      "type": "text",
+                      "position": [
+                        36,
+                        282
+                      ],
+                      "value": "读第二章",
+                      "size": 16,
+                      "color": "#4820a6",
+                      "weight": 700
+                    },
+                    {
+                      "id": "text-040",
+                      "type": "text",
+                      "position": [
+                        30,
+                        318
+                      ],
+                      "value": "18:00–18:30",
+                      "size": 13,
+                      "color": "$muted",
+                      "weight": 400
+                    },
+                    {
+                      "id": "rect-041",
+                      "type": "rect",
+                      "bounds": [
+                        28,
+                        337,
+                        116,
+                        28
+                      ],
+                      "fill": "#b4f6dc",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "rect-042",
+                      "type": "rect",
+                      "bounds": [
+                        28,
+                        337,
+                        3,
+                        28
+                      ],
+                      "fill": "#08ae7e",
+                      "stroke": null,
+                      "radius": 2,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-043",
+                      "type": "text",
+                      "position": [
+                        36,
+                        341
+                      ],
+                      "value": "晚间散步",
+                      "size": 16,
+                      "color": "#00634e",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "component-044",
+                  "type": "component",
+                  "role": "weekday-column",
+                  "props": {
+                    "day": 2,
+                    "eventFlow": "vertical"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-045",
+                      "type": "rect",
+                      "bounds": [
+                        155,
+                        218,
+                        126,
+                        238
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 7,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-046",
+                      "type": "text",
+                      "position": [
+                        162,
+                        226
+                      ],
+                      "value": "11/24周二",
+                      "size": 15,
+                      "color": "$ink",
+                      "weight": 700
+                    },
+                    {
+                      "id": "text-047",
+                      "type": "text",
+                      "position": [
+                        162,
+                        259
+                      ],
+                      "value": "10:00–10:30",
+                      "size": 13,
+                      "color": "$muted",
+                      "weight": 400
+                    },
+                    {
+                      "id": "rect-048",
+                      "type": "rect",
+                      "bounds": [
+                        160,
+                        278,
+                        116,
+                        28
+                      ],
+                      "fill": "#bee4ff",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "rect-049",
+                      "type": "rect",
+                      "bounds": [
+                        160,
+                        278,
+                        3,
+                        28
+                      ],
+                      "fill": "#0d84ea",
+                      "stroke": null,
+                      "radius": 2,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-050",
+                      "type": "text",
+                      "position": [
+                        168,
+                        282
+                      ],
+                      "value": "小组讨论",
+                      "size": 16,
+                      "color": "#084181",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "component-051",
+                  "type": "component",
+                  "role": "weekday-column",
+                  "props": {
+                    "day": 3,
+                    "eventFlow": "vertical"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-052",
+                      "type": "rect",
+                      "bounds": [
+                        287,
+                        218,
+                        98,
+                        238
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 7,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-053",
+                      "type": "text",
+                      "position": [
+                        294,
+                        226
+                      ],
+                      "value": "11/25周三",
+                      "size": 12,
+                      "color": "$ink",
+                      "weight": 700
+                    },
+                    {
+                      "id": "text-054",
+                      "type": "text",
+                      "position": [
+                        294,
+                        265
+                      ],
+                      "value": "无日程",
+                      "size": 14,
+                      "color": "$muted",
+                      "weight": 400
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "id": "rect-033",
-              "type": "rect",
-              "bounds": [
-                23,
-                251,
-                350,
-                24
-              ],
-              "fill": "#bee4ff",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-034",
-              "type": "rect",
-              "bounds": [
-                23,
-                251,
-                4,
-                24
-              ],
-              "fill": "#0d84ea",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-035",
-              "type": "text",
-              "position": [
-                32,
-                252
-              ],
-              "value": "10:00",
-              "size": 17,
-              "color": "#084181",
-              "weight": 400
-            },
-            {
-              "id": "text-036",
-              "type": "text",
-              "position": [
-                93,
-                252
-              ],
-              "value": "小组讨论",
-              "size": 17,
-              "color": "#084181",
-              "weight": 700
-            },
-            {
-              "id": "text-037",
-              "type": "text",
-              "position": [
-                23,
-                293
-              ],
-              "value": "11/26 周四",
-              "size": 19,
-              "color": "$ink",
-              "weight": 700
-            },
-            {
-              "id": "rect-038",
-              "type": "rect",
-              "bounds": [
-                23,
-                321,
-                350,
-                24
-              ],
-              "fill": "#e3c6ff",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-039",
-              "type": "rect",
-              "bounds": [
-                23,
-                321,
-                4,
-                24
-              ],
-              "fill": "#8d37f4",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-040",
-              "type": "text",
-              "position": [
-                32,
-                322
-              ],
-              "value": "10:00",
-              "size": 17,
-              "color": "#4820a6",
-              "weight": 400
-            },
-            {
-              "id": "text-041",
-              "type": "text",
-              "position": [
-                93,
-                322
-              ],
-              "value": "交作业",
-              "size": 17,
-              "color": "#4820a6",
-              "weight": 700
-            },
-            {
-              "id": "text-042",
-              "type": "text",
-              "position": [
-                23,
-                363
-              ],
-              "value": "11/28 周六 · 今天",
-              "size": 19,
-              "color": "$ink",
-              "weight": 700
-            },
-            {
-              "id": "rect-043",
-              "type": "rect",
-              "bounds": [
-                23,
-                391,
-                350,
-                24
-              ],
-              "fill": "#e3c6ff",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-044",
-              "type": "rect",
-              "bounds": [
-                23,
-                391,
-                4,
-                24
-              ],
-              "fill": "#8d37f4",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-045",
-              "type": "text",
-              "position": [
-                32,
-                392
-              ],
-              "value": "10:00",
-              "size": 17,
-              "color": "#4820a6",
-              "weight": 400
-            },
-            {
-              "id": "text-046",
-              "type": "text",
-              "position": [
-                93,
-                392
-              ],
-              "value": "英语口语练习",
-              "size": 17,
-              "color": "#4820a6",
-              "weight": 700
-            },
-            {
-              "id": "rect-047",
-              "type": "rect",
-              "bounds": [
-                23,
-                419,
-                350,
-                24
-              ],
-              "fill": "#e7dff5",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-048",
-              "type": "rect",
-              "bounds": [
-                23,
-                419,
-                4,
-                24
-              ],
-              "fill": "#84729f",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-049",
-              "type": "text",
-              "position": [
-                32,
-                420
-              ],
-              "value": "13:00",
-              "size": 17,
-              "color": "#47385e",
-              "weight": 400
-            },
-            {
-              "id": "text-050",
-              "type": "text",
-              "position": [
-                93,
-                420
-              ],
-              "value": "牙医预约",
-              "size": 17,
-              "color": "#47385e",
-              "weight": 700
-            },
-            {
-              "id": "rect-051",
-              "type": "rect",
-              "bounds": [
-                23,
-                447,
-                350,
-                24
-              ],
-              "fill": "#e3c6ff",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-052",
-              "type": "rect",
-              "bounds": [
-                23,
-                447,
-                4,
-                24
-              ],
-              "fill": "#8d37f4",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-053",
-              "type": "text",
-              "position": [
-                32,
-                448
-              ],
-              "value": "15:00",
-              "size": 17,
-              "color": "#4820a6",
-              "weight": 400
-            },
-            {
-              "id": "text-054",
-              "type": "text",
-              "position": [
-                93,
-                448
-              ],
-              "value": "线性代数练习",
-              "size": 17,
-              "color": "#4820a6",
-              "weight": 700
-            },
-            {
-              "id": "rect-055",
-              "type": "rect",
-              "bounds": [
-                23,
-                475,
-                350,
-                24
-              ],
-              "fill": "#ffcae3",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-056",
-              "type": "rect",
-              "bounds": [
-                23,
-                475,
-                4,
-                24
-              ],
-              "fill": "#e42883",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-057",
-              "type": "text",
-              "position": [
-                32,
-                476
-              ],
-              "value": "18:00",
-              "size": 17,
-              "color": "#8f1550",
-              "weight": 400
-            },
-            {
-              "id": "text-058",
-              "type": "text",
-              "position": [
-                93,
-                476
-              ],
-              "value": "买日用品",
-              "size": 17,
-              "color": "#8f1550",
-              "weight": 700
-            },
-            {
-              "id": "rect-059",
-              "type": "rect",
-              "bounds": [
-                23,
-                503,
-                350,
-                24
-              ],
-              "fill": "#b4f6dc",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-060",
-              "type": "rect",
-              "bounds": [
-                23,
-                503,
-                4,
-                24
-              ],
-              "fill": "#08ae7e",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-061",
-              "type": "text",
-              "position": [
-                32,
-                504
-              ],
-              "value": "19:30",
-              "size": 17,
-              "color": "#00634e",
-              "weight": 400
-            },
-            {
-              "id": "text-062",
-              "type": "text",
-              "position": [
-                93,
-                504
-              ],
-              "value": "夜跑",
-              "size": 17,
-              "color": "#00634e",
-              "weight": 700
-            },
-            {
-              "id": "text-063",
-              "type": "text",
-              "position": [
-                23,
-                551
-              ],
-              "value": "11/29 周日",
-              "size": 19,
-              "color": "$ink",
-              "weight": 700
-            },
-            {
-              "id": "rect-064",
-              "type": "rect",
-              "bounds": [
-                23,
-                579,
-                350,
-                24
-              ],
-              "fill": "#ffe391",
-              "stroke": null,
-              "radius": 4,
-              "strokeWidth": 2
-            },
-            {
-              "id": "rect-065",
-              "type": "rect",
-              "bounds": [
-                23,
-                579,
-                4,
-                24
-              ],
-              "fill": "#e2a105",
-              "stroke": null,
-              "radius": 2,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-066",
-              "type": "text",
-              "position": [
-                32,
-                580
-              ],
-              "value": "10:00",
-              "size": 17,
-              "color": "#795200",
-              "weight": 400
-            },
-            {
-              "id": "text-067",
-              "type": "text",
-              "position": [
-                93,
-                580
-              ],
-              "value": "醒后阅读",
-              "size": 17,
-              "color": "#795200",
-              "weight": 700
-            },
-            {
-              "id": "component-068",
+              "id": "component-055",
               "type": "component",
               "role": "command-bar",
               "props": {
@@ -17055,7 +17145,7 @@
               },
               "children": [
                 {
-                  "id": "line-069",
+                  "id": "line-056",
                   "type": "line",
                   "points": [
                     [
@@ -17071,7 +17161,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "rect-070",
+                  "id": "rect-057",
                   "type": "rect",
                   "bounds": [
                     23,
@@ -17085,7 +17175,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-071",
+                  "id": "text-058",
                   "type": "text",
                   "position": [
                     33,
@@ -17097,7 +17187,7 @@
                   "weight": 400
                 },
                 {
-                  "id": "component-072",
+                  "id": "component-059",
                   "type": "component",
                   "role": "chip",
                   "props": {
@@ -17106,7 +17196,7 @@
                   },
                   "children": [
                     {
-                      "id": "rect-073",
+                      "id": "rect-060",
                       "type": "rect",
                       "bounds": [
                         317,
@@ -17120,7 +17210,7 @@
                       "strokeWidth": 2
                     },
                     {
-                      "id": "text-074",
+                      "id": "text-061",
                       "type": "text",
                       "position": [
                         329,
@@ -34684,7 +34774,8 @@
               "props": {
                 "kind": "task",
                 "shape": "square",
-                "accessibleName": "待办"
+                "accessibleName": "待办",
+                "border": "left-only"
               },
               "children": [
                 {
@@ -34733,10 +34824,10 @@
                   "id": "rect-154",
                   "type": "rect",
                   "bounds": [
-                    736,
-                    245,
+                    738,
+                    243,
                     266,
-                    48
+                    52
                   ],
                   "fill": "#ffe391",
                   "stroke": null,
@@ -34747,10 +34838,10 @@
                   "id": "rect-155",
                   "type": "rect",
                   "bounds": [
-                    736,
-                    245,
+                    738,
+                    243,
                     8,
-                    48
+                    52
                   ],
                   "fill": "#ffe391",
                   "stroke": null,
@@ -34761,10 +34852,10 @@
                   "id": "rect-156",
                   "type": "rect",
                   "bounds": [
-                    718,
-                    245,
+                    720,
+                    243,
                     20,
-                    48
+                    52
                   ],
                   "fill": "#ffe391",
                   "stroke": null,
@@ -34889,7 +34980,8 @@
               "props": {
                 "kind": "goal",
                 "shape": "circle",
-                "accessibleName": "长期目标"
+                "accessibleName": "长期目标",
+                "border": "left-only"
               },
               "children": [
                 {
@@ -34938,10 +35030,10 @@
                   "id": "rect-170",
                   "type": "rect",
                   "bounds": [
-                    736,
-                    301,
+                    738,
+                    299,
                     266,
-                    48
+                    52
                   ],
                   "fill": "#e3c6ff",
                   "stroke": null,
@@ -34952,10 +35044,10 @@
                   "id": "rect-171",
                   "type": "rect",
                   "bounds": [
-                    736,
-                    301,
+                    738,
+                    299,
                     8,
-                    48
+                    52
                   ],
                   "fill": "#e3c6ff",
                   "stroke": null,
@@ -34966,10 +35058,10 @@
                   "id": "rect-172",
                   "type": "rect",
                   "bounds": [
-                    718,
-                    301,
+                    720,
+                    299,
                     36,
-                    48
+                    52
                   ],
                   "fill": "#e3c6ff",
                   "stroke": null,
@@ -35094,7 +35186,8 @@
               "props": {
                 "kind": "inbox",
                 "shape": "hexagon",
-                "accessibleName": "未定计划"
+                "accessibleName": "未定计划",
+                "border": "left-only"
               },
               "children": [
                 {
@@ -35160,10 +35253,10 @@
                   "id": "rect-186",
                   "type": "rect",
                   "bounds": [
-                    736,
-                    357,
+                    738,
+                    355,
                     266,
-                    48
+                    52
                   ],
                   "fill": "#ffcae3",
                   "stroke": null,
@@ -35174,10 +35267,10 @@
                   "id": "rect-187",
                   "type": "rect",
                   "bounds": [
-                    736,
-                    357,
+                    738,
+                    355,
                     8,
-                    48
+                    52
                   ],
                   "fill": "#ffcae3",
                   "stroke": null,
@@ -35189,27 +35282,27 @@
                   "type": "polygon",
                   "points": [
                     [
-                      718,
+                      720,
                       381
                     ],
                     [
-                      736,
-                      357
+                      738,
+                      355
                     ],
                     [
-                      737,
-                      357
+                      739,
+                      355
                     ],
                     [
-                      737,
-                      405
+                      739,
+                      407
                     ],
                     [
-                      736,
-                      405
+                      738,
+                      407
                     ],
                     [
-                      718,
+                      720,
                       381
                     ]
                   ],
@@ -58441,7 +58534,8 @@
                   "props": {
                     "kind": "task",
                     "shape": "square",
-                    "accessibleName": "待办"
+                    "accessibleName": "待办",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -58490,10 +58584,10 @@
                       "id": "rect-049",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        228,
+                        45,
+                        226,
                         960,
-                        45
+                        49
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -58504,10 +58598,10 @@
                       "id": "rect-050",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        228,
+                        45,
+                        226,
                         8,
-                        45
+                        49
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -58518,10 +58612,10 @@
                       "id": "rect-051",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        228,
+                        27,
+                        226,
                         20,
-                        45
+                        49
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -58695,7 +58789,8 @@
                   "props": {
                     "kind": "inbox",
                     "shape": "hexagon",
-                    "accessibleName": "未定计划"
+                    "accessibleName": "未定计划",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -58761,10 +58856,10 @@
                       "id": "rect-069",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        284,
+                        45,
+                        282,
                         960,
-                        45
+                        49
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -58775,10 +58870,10 @@
                       "id": "rect-070",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        284,
+                        45,
+                        282,
                         8,
-                        45
+                        49
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -58790,27 +58885,27 @@
                       "type": "polygon",
                       "points": [
                         [
-                          25,
+                          27,
                           306
                         ],
                         [
-                          43,
-                          284
+                          45,
+                          282
                         ],
                         [
-                          44,
-                          284
+                          46,
+                          282
                         ],
                         [
-                          44,
-                          329
+                          46,
+                          331
                         ],
                         [
-                          43,
-                          329
+                          45,
+                          331
                         ],
                         [
-                          25,
+                          27,
                           307
                         ]
                       ],
@@ -58983,7 +59078,8 @@
                   "props": {
                     "kind": "goal",
                     "shape": "circle",
-                    "accessibleName": "长期目标"
+                    "accessibleName": "长期目标",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -59032,10 +59128,10 @@
                       "id": "rect-089",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        340,
+                        45,
+                        338,
                         960,
-                        45
+                        49
                       ],
                       "fill": "#e3c6ff",
                       "stroke": null,
@@ -59046,10 +59142,10 @@
                       "id": "rect-090",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        340,
+                        45,
+                        338,
                         8,
-                        45
+                        49
                       ],
                       "fill": "#e3c6ff",
                       "stroke": null,
@@ -59060,10 +59156,10 @@
                       "id": "rect-091",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        340,
+                        27,
+                        338,
                         36,
-                        45
+                        49
                       ],
                       "fill": "#e3c6ff",
                       "stroke": null,
@@ -59237,7 +59333,8 @@
                   "props": {
                     "kind": "task",
                     "shape": "square",
-                    "accessibleName": "待办"
+                    "accessibleName": "待办",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -59286,10 +59383,10 @@
                       "id": "rect-109",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        396,
+                        45,
+                        394,
                         960,
-                        45
+                        49
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -59300,10 +59397,10 @@
                       "id": "rect-110",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        396,
+                        45,
+                        394,
                         8,
-                        45
+                        49
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -59314,10 +59411,10 @@
                       "id": "rect-111",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        396,
+                        27,
+                        394,
                         20,
-                        45
+                        49
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -59491,7 +59588,8 @@
                   "props": {
                     "kind": "task",
                     "shape": "square",
-                    "accessibleName": "待办"
+                    "accessibleName": "待办",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -59540,10 +59638,10 @@
                       "id": "rect-129",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        452,
+                        45,
+                        450,
                         960,
-                        45
+                        49
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -59554,10 +59652,10 @@
                       "id": "rect-130",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        452,
+                        45,
+                        450,
                         8,
-                        45
+                        49
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -59568,10 +59666,10 @@
                       "id": "rect-131",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        452,
+                        27,
+                        450,
                         20,
-                        45
+                        49
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -59745,7 +59843,8 @@
                   "props": {
                     "kind": "goal",
                     "shape": "circle",
-                    "accessibleName": "长期目标"
+                    "accessibleName": "长期目标",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -59794,10 +59893,10 @@
                       "id": "rect-149",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        508,
+                        45,
+                        506,
                         960,
-                        45
+                        49
                       ],
                       "fill": "#bee4ff",
                       "stroke": null,
@@ -59808,10 +59907,10 @@
                       "id": "rect-150",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        508,
+                        45,
+                        506,
                         8,
-                        45
+                        49
                       ],
                       "fill": "#bee4ff",
                       "stroke": null,
@@ -59822,10 +59921,10 @@
                       "id": "rect-151",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        508,
+                        27,
+                        506,
                         36,
-                        45
+                        49
                       ],
                       "fill": "#bee4ff",
                       "stroke": null,
@@ -60041,7 +60140,8 @@
               "props": {
                 "kind": "task",
                 "shape": "square",
-                "accessibleName": "待办"
+                "accessibleName": "待办",
+                "border": "left-only"
               },
               "children": [
                 {
@@ -60090,10 +60190,10 @@
                   "id": "rect-172",
                   "type": "rect",
                   "bounds": [
-                    51,
-                    203,
+                    53,
+                    201,
                     146,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -60104,10 +60204,10 @@
                   "id": "rect-173",
                   "type": "rect",
                   "bounds": [
-                    51,
-                    203,
+                    53,
+                    201,
                     8,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -60118,10 +60218,10 @@
                   "id": "rect-174",
                   "type": "rect",
                   "bounds": [
-                    33,
-                    203,
+                    35,
+                    201,
                     20,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -60173,7 +60273,8 @@
               "props": {
                 "kind": "goal",
                 "shape": "circle",
-                "accessibleName": "长期目标"
+                "accessibleName": "长期目标",
+                "border": "left-only"
               },
               "children": [
                 {
@@ -60222,10 +60323,10 @@
                   "id": "rect-182",
                   "type": "rect",
                   "bounds": [
-                    51,
-                    249,
+                    53,
+                    247,
                     146,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -60236,10 +60337,10 @@
                   "id": "rect-183",
                   "type": "rect",
                   "bounds": [
-                    51,
-                    249,
+                    53,
+                    247,
                     8,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -60250,10 +60351,10 @@
                   "id": "rect-184",
                   "type": "rect",
                   "bounds": [
-                    33,
-                    249,
+                    35,
+                    247,
                     36,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -60305,7 +60406,8 @@
               "props": {
                 "kind": "inbox",
                 "shape": "hexagon",
-                "accessibleName": "未定计划"
+                "accessibleName": "未定计划",
+                "border": "left-only"
               },
               "children": [
                 {
@@ -60371,10 +60473,10 @@
                   "id": "rect-192",
                   "type": "rect",
                   "bounds": [
-                    51,
-                    295,
+                    53,
+                    293,
                     146,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -60385,10 +60487,10 @@
                   "id": "rect-193",
                   "type": "rect",
                   "bounds": [
-                    51,
-                    295,
+                    53,
+                    293,
                     8,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -60400,27 +60502,27 @@
                   "type": "polygon",
                   "points": [
                     [
-                      33,
+                      35,
                       312
                     ],
                     [
-                      51,
-                      295
+                      53,
+                      293
                     ],
                     [
-                      52,
-                      295
+                      54,
+                      293
                     ],
                     [
-                      52,
-                      329
+                      54,
+                      331
                     ],
                     [
-                      51,
-                      329
+                      53,
+                      331
                     ],
                     [
-                      33,
+                      35,
                       312
                     ]
                   ],
@@ -60991,7 +61093,8 @@
                   "props": {
                     "kind": "task",
                     "shape": "square",
-                    "accessibleName": "待办"
+                    "accessibleName": "待办",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -61040,10 +61143,10 @@
                       "id": "rect-039",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        228,
+                        45,
+                        226,
                         328,
-                        46
+                        50
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -61054,10 +61157,10 @@
                       "id": "rect-040",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        228,
+                        45,
+                        226,
                         8,
-                        46
+                        50
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -61068,10 +61171,10 @@
                       "id": "rect-041",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        228,
+                        27,
+                        226,
                         20,
-                        46
+                        50
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -61221,7 +61324,8 @@
                   "props": {
                     "kind": "inbox",
                     "shape": "hexagon",
-                    "accessibleName": "未定计划"
+                    "accessibleName": "未定计划",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -61287,10 +61391,10 @@
                       "id": "rect-057",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        284,
+                        45,
+                        282,
                         328,
-                        46
+                        50
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -61301,10 +61405,10 @@
                       "id": "rect-058",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        284,
+                        45,
+                        282,
                         8,
-                        46
+                        50
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -61316,27 +61420,27 @@
                       "type": "polygon",
                       "points": [
                         [
-                          25,
+                          27,
                           307
                         ],
                         [
-                          43,
-                          284
+                          45,
+                          282
                         ],
                         [
-                          44,
-                          284
+                          46,
+                          282
                         ],
                         [
-                          44,
-                          330
+                          46,
+                          332
                         ],
                         [
-                          43,
-                          330
+                          45,
+                          332
                         ],
                         [
-                          25,
+                          27,
                           307
                         ]
                       ],
@@ -61485,7 +61589,8 @@
                   "props": {
                     "kind": "goal",
                     "shape": "circle",
-                    "accessibleName": "长期目标"
+                    "accessibleName": "长期目标",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -61534,10 +61639,10 @@
                       "id": "rect-075",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        340,
+                        45,
+                        338,
                         328,
-                        46
+                        50
                       ],
                       "fill": "#e3c6ff",
                       "stroke": null,
@@ -61548,10 +61653,10 @@
                       "id": "rect-076",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        340,
+                        45,
+                        338,
                         8,
-                        46
+                        50
                       ],
                       "fill": "#e3c6ff",
                       "stroke": null,
@@ -61562,10 +61667,10 @@
                       "id": "rect-077",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        340,
+                        27,
+                        338,
                         36,
-                        46
+                        50
                       ],
                       "fill": "#e3c6ff",
                       "stroke": null,
@@ -61715,7 +61820,8 @@
                   "props": {
                     "kind": "task",
                     "shape": "square",
-                    "accessibleName": "待办"
+                    "accessibleName": "待办",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -61764,10 +61870,10 @@
                       "id": "rect-093",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        396,
+                        45,
+                        394,
                         328,
-                        46
+                        50
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -61778,10 +61884,10 @@
                       "id": "rect-094",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        396,
+                        45,
+                        394,
                         8,
-                        46
+                        50
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -61792,10 +61898,10 @@
                       "id": "rect-095",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        396,
+                        27,
+                        394,
                         20,
-                        46
+                        50
                       ],
                       "fill": "#ffcae3",
                       "stroke": null,
@@ -61945,7 +62051,8 @@
                   "props": {
                     "kind": "task",
                     "shape": "square",
-                    "accessibleName": "待办"
+                    "accessibleName": "待办",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -61994,10 +62101,10 @@
                       "id": "rect-111",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        452,
+                        45,
+                        450,
                         328,
-                        46
+                        50
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -62008,10 +62115,10 @@
                       "id": "rect-112",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        452,
+                        45,
+                        450,
                         8,
-                        46
+                        50
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -62022,10 +62129,10 @@
                       "id": "rect-113",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        452,
+                        27,
+                        450,
                         20,
-                        46
+                        50
                       ],
                       "fill": "#ffe391",
                       "stroke": null,
@@ -62175,7 +62282,8 @@
                   "props": {
                     "kind": "goal",
                     "shape": "circle",
-                    "accessibleName": "长期目标"
+                    "accessibleName": "长期目标",
+                    "border": "left-only"
                   },
                   "children": [
                     {
@@ -62224,10 +62332,10 @@
                       "id": "rect-129",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        508,
+                        45,
+                        506,
                         328,
-                        46
+                        50
                       ],
                       "fill": "#bee4ff",
                       "stroke": null,
@@ -62238,10 +62346,10 @@
                       "id": "rect-130",
                       "type": "rect",
                       "bounds": [
-                        43,
-                        508,
+                        45,
+                        506,
                         8,
-                        46
+                        50
                       ],
                       "fill": "#bee4ff",
                       "stroke": null,
@@ -62252,10 +62360,10 @@
                       "id": "rect-131",
                       "type": "rect",
                       "bounds": [
-                        25,
-                        508,
+                        27,
+                        506,
                         36,
-                        46
+                        50
                       ],
                       "fill": "#bee4ff",
                       "stroke": null,
@@ -62447,7 +62555,8 @@
               "props": {
                 "kind": "task",
                 "shape": "square",
-                "accessibleName": "待办"
+                "accessibleName": "待办",
+                "border": "left-only"
               },
               "children": [
                 {
@@ -62496,10 +62605,10 @@
                   "id": "rect-150",
                   "type": "rect",
                   "bounds": [
-                    51,
-                    203,
+                    53,
+                    201,
                     146,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -62510,10 +62619,10 @@
                   "id": "rect-151",
                   "type": "rect",
                   "bounds": [
-                    51,
-                    203,
+                    53,
+                    201,
                     8,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -62524,10 +62633,10 @@
                   "id": "rect-152",
                   "type": "rect",
                   "bounds": [
-                    33,
-                    203,
+                    35,
+                    201,
                     20,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -62579,7 +62688,8 @@
               "props": {
                 "kind": "goal",
                 "shape": "circle",
-                "accessibleName": "长期目标"
+                "accessibleName": "长期目标",
+                "border": "left-only"
               },
               "children": [
                 {
@@ -62628,10 +62738,10 @@
                   "id": "rect-160",
                   "type": "rect",
                   "bounds": [
-                    51,
-                    249,
+                    53,
+                    247,
                     146,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -62642,10 +62752,10 @@
                   "id": "rect-161",
                   "type": "rect",
                   "bounds": [
-                    51,
-                    249,
+                    53,
+                    247,
                     8,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -62656,10 +62766,10 @@
                   "id": "rect-162",
                   "type": "rect",
                   "bounds": [
-                    33,
-                    249,
+                    35,
+                    247,
                     36,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -62711,7 +62821,8 @@
               "props": {
                 "kind": "inbox",
                 "shape": "hexagon",
-                "accessibleName": "未定计划"
+                "accessibleName": "未定计划",
+                "border": "left-only"
               },
               "children": [
                 {
@@ -62777,10 +62888,10 @@
                   "id": "rect-170",
                   "type": "rect",
                   "bounds": [
-                    51,
-                    295,
+                    53,
+                    293,
                     146,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -62791,10 +62902,10 @@
                   "id": "rect-171",
                   "type": "rect",
                   "bounds": [
-                    51,
-                    295,
+                    53,
+                    293,
                     8,
-                    34
+                    38
                   ],
                   "fill": "#e5dcef",
                   "stroke": null,
@@ -62806,27 +62917,27 @@
                   "type": "polygon",
                   "points": [
                     [
-                      33,
+                      35,
                       312
                     ],
                     [
-                      51,
-                      295
+                      53,
+                      293
                     ],
                     [
-                      52,
-                      295
+                      54,
+                      293
                     ],
                     [
-                      52,
-                      329
+                      54,
+                      331
                     ],
                     [
-                      51,
-                      329
+                      53,
+                      331
                     ],
                     [
-                      33,
+                      35,
                       312
                     ]
                   ],
@@ -63395,7 +63506,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.9",
+                  "value": "软件版本 v0.9.1",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -63995,7 +64106,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.9",
+                  "value": "软件版本 v0.9.1",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
