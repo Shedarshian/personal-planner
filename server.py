@@ -12,11 +12,14 @@ from datetime import date, datetime, time, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 12 * 1024 * 1024
+MAX_CALENDAR = 2 * 1024 * 1024
+EVENTERNOTE_FEED = re.compile(r"https://www\.eventernote\.com/users/calendar/[0-9]{1,20}/ics")
 ASSETS = re.compile(r"/assets/(?:icons/[a-z0-9-]+\.svg|ical\.mjs)")
 PUBLIC_FILES = {
     "/": "index.html", "/index.html": "index.html", "/app.js": "app.js",
@@ -28,6 +31,23 @@ INITIAL_TAGS = {
     "routine": "日常", "rest": "游玩",
 }
 DATA_FIELDS = {"events", "plans", "notes", "templates", "feeds", "tags"}
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def read_eventernote(url):
+    request = Request(url, headers={"Accept": "text/calendar, */*;q=0.5", "User-Agent": "Personal Planner"})
+    with build_opener(NoRedirect()).open(request, timeout=7) as response:
+        content = response.read(MAX_CALENDAR + 1)
+    if len(content) > MAX_CALENDAR:
+        raise ValueError("Eventernote 日历超过 2 MB")
+    text = content.decode("utf-8-sig").lstrip()
+    if not (text.startswith("BEGIN:VCALENDAR\n") or text.startswith("BEGIN:VCALENDAR\r\n")):
+        raise ValueError("Eventernote 没有返回可读取的 .ics 日历")
+    return text
 
 
 def empty_state():
@@ -263,6 +283,18 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict):
                 raise ValueError("请求格式无效")
+            if path == "/api/calendar/import":
+                url = payload.get("url")
+                if not isinstance(url, str) or not EVENTERNOTE_FEED.fullmatch(url):
+                    return self.json(400, {"error": "这个接口支持 Eventernote 用户日历链接"})
+                try:
+                    return self.json(200, {"ics": read_eventernote(url)})
+                except UnicodeDecodeError:
+                    return self.json(502, {"error": "Eventernote 日历的文件编码无法读取"})
+                except ValueError as error:
+                    return self.json(502, {"error": str(error)})
+                except OSError:
+                    return self.json(502, {"error": "家中服务暂时无法读取 Eventernote"})
             if path == "/api/state":
                 new_state = payload.get("data")
                 archive = payload.get("archive", "main")

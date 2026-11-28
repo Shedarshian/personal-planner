@@ -1,8 +1,8 @@
-import {id, dateKey, localDate, shiftDay, hm, clock, eventMoments, eventsOn,
-  availableSlots, dayIntervals, canonicalJSON, mergeArchives, newData, normalize, writeIcs, fromIcs, overlap} from "./model.js?v=0.6";
+import {id, dateKey, localDate, shiftDay, hm, clock, eventMoments, eventsOn, defaultNames,
+  availableSlots, dayIntervals, canonicalJSON, mergeArchives, newData, normalize, writeIcs, fromIcs, overlap} from "./model.js?v=0.7";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.6").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.7").then(response => response.json()),
   fetch("./tailscale-setup.md").then(response => response.text()),
 ]);
 const icons = {
@@ -27,12 +27,14 @@ const saveLocal = (key, value) => localStorage.setItem(key, JSON.stringify(value
 const prefs = {...{theme:"iris",address:"",monthMode:"compact",timing:"end",localSlot:"local-main",homeSlot:"main"},...read("pp.settings",{})};
 const savePrefs = () => saveLocal("pp.settings",prefs);
 let data = newData(), mode = "local", revision = 0, secret = "", homeAddress = "", page = "today", module = "planner";
-let day = dateKey(), monthDate = day, calendarMode = "week", planFilter = "", planSort = "due";
+let day = dateKey(), monthDate = day, calendarMode = "week", planFilter = "", planSort = "manual";
+let settingsPage = "connection", planDrag = null, planPick = null, feedHelp = null;
 let moduleMenu = false, saving = false, noteDraft = null, templateDraft = null, options = new Map();
 let slots = [], activeSlot = "local-main", booting = false;
 const filters = {today:new Set(),plans:new Set(),calendar:new Set(),kinds:new Set()};
-const planKinds = [["task","待办"],["goal","长期目标"],["inbox","收件箱"]];
-const pagesBack = {review:"today",templates:"today","template-edit":"templates",tags:"calendar",sources:"calendar",export:"calendar"};
+const planKinds = layout.planKinds;
+const settingsPages = layout.navigation.settings;
+const pagesBack = {review:"today",templates:"today","template-edit":"templates",sources:"calendar",export:"calendar"};
 const archivePath = (path,key=activeSlot) => path+"?archive="+encodeURIComponent(key);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const button = (label, action, args="", style="") => '<button type="button" class="'+style+'" data-action="'+action+'" data-id="'+esc(args)+'">'+esc(label)+'</button>';
@@ -49,10 +51,15 @@ const get = (kind, key) => data[kind].find(item=>item.id===key);
 const untagged = {name:"",tone:"external"};
 const tag = key => get("tags",key) || untagged;
 const hex = value => /^#[\da-f]{6}$/i.test(value) ? value : "";
+const rgb = color => [1,3,5].map(offset=>parseInt(color.slice(offset,offset+2),16));
+const customColour = (color, target, ratio) => `rgb(${rgb(color).map(channel=>Math.round(channel*(1-ratio)+target*ratio)).join(",")})`;
+const tagPresets = Object.entries(layout.tokens.tags).filter(([tone])=>tone!=="external");
 
 function tagStyle(key) {
   const value = tag(key), tone = layout.tokens.tags[value.tone] || layout.tokens.tags.external;
-  return '--tag-ink:'+tone.ink+';--tag-bg:'+tone.background+';--tag-accent:'+(hex(value.color) || tone.accent);
+  const color=hex(value.color);
+  if (color) return `--tag-ink:${customColour(color,0,.65)};--tag-bg:${customColour(color,255,.77)};--tag-accent:${color}`;
+  return '--tag-ink:'+tone.ink+';--tag-bg:'+tone.background+';--tag-accent:'+tone.accent;
 }
 function tagChip(key) {
   return key && get("tags",key) ? '<span class="chip" style="'+tagStyle(key)+'">'+esc(tag(key).name)+'</span>' : "";
@@ -79,6 +86,9 @@ function syncViewport() {
 mobile.addEventListener("change",syncViewport);
 syncViewport();
 setTheme();
+for (const [part,color] of Object.entries(layout.tokens.conflict)) {
+  if (hex(color)) document.documentElement.style.setProperty("--conflict-"+part,color);
+}
 
 function endpoint(path, address=homeAddress || prefs.address) {
   const url = new URL(address || location.origin);
@@ -128,6 +138,7 @@ function saveRecord(next, kind, entry) {
   else next[kind][index]=entry;
 }
 function goto(view) {
+  planPick=null;
   page=view;
   moduleMenu=false;
   if (view==="notes") module="notes";
@@ -202,7 +213,7 @@ async function boot() {
   } finally {booting=false;render();}
 }
 function nav() {
-  const tabs = module==="planner" ? [["today","今日"],["plans","计划"],["calendar","日历"],["settings","设置"]] : [["notes","列表"],["settings","设置"]];
+  const tabs = module==="planner" ? layout.navigation.planner : [["notes","列表"],["settings","设置"]];
   return tabs.map(([key,label])=>'<button type="button" data-action="page" data-id="'+key+'"'+(page===key?' aria-current="page"':'')+'>'+label+'</button>').join("");
 }
 function shell(content) {
@@ -230,12 +241,14 @@ function agenda(events, {date=day,compact=false,draft=false,source=events}={}) {
     const activeItem=active && !item.allDay && +start<=now && now<+end;
     const time=item.allDay?"全天":item.date<date?"延续":item.start+"–"+item.end;
     const thisSlot=intervals.get(item.id), previous=intervals.get(events[i-1]?.id);
-    const collision=thisSlot && [...intervals.values()].some(other=>other!==thisSlot && overlap(other,thisSlot));
-    const adjacent=thisSlot && previous && overlap(thisSlot,previous);
-    return (adjacent?'<div class="overlap-marker" role="img" aria-label="相邻日程时间冲突"><span aria-hidden="true">!</span></div>':"")+
-      '<article data-event-id="'+esc(item.id)+'" class="event-row '+(activeItem?"now-active":i===nextIndex?"now-between":current&&!active&&nextIndex===-1&&i===lastTimed?"now-after":"")+'">'+
-      '<div class="event-time '+(collision?"time-conflict":"")+'"><span class="mobile-only inline">'+esc(item.allDay||item.date<date?time:item.start)+'</span>'+
-      '<span class="plan-meta">'+esc(time)+'</span>'+(collision?'<span class="time-warning" title="时间冲突" aria-label="时间冲突">!</span>':"")+
+    const collisions=thisSlot?[...intervals.values()].filter(other=>other!==thisSlot && overlap(other,thisSlot)):[];
+    const warning=!item.ignoreConflict && collisions.some(other=>!other.event.ignoreConflict);
+    const adjacent=warning && previous && !previous.event.ignoreConflict && overlap(thisSlot,previous);
+    return '<article data-event-id="'+esc(item.id)+'" class="event-row '+(activeItem?"now-active":i===nextIndex?"now-between":current&&!active&&nextIndex===-1&&i===lastTimed?"now-after":"")+'">'+
+      '<div class="event-time '+(collisions.length?"time-conflict":"")+'">'+
+      (adjacent?'<span class="overlap-marker" role="img" aria-label="与上一条日程时间冲突"></span>':"")+
+      '<span class="mobile-only inline">'+esc(item.allDay||item.date<date?time:item.start)+'</span>'+
+      '<span class="plan-meta">'+esc(time)+'</span>'+(warning?'<span class="time-warning" title="时间冲突，可在日程编辑中忽略提示" aria-label="时间冲突">!</span>':"")+
       '</div><div class="event-body '+(draft?"draft-event":"")+'" style="'+tagStyle(item.tag)+'">'+
       (draft?"":'<input data-complete="'+esc(item.id)+'" type="checkbox" aria-label="完成 '+esc(item.title)+'"'+check(item.completedAt)+'>')+
       '<button type="button" class="plain" data-action="'+(draft?"edit-template-block":"edit-event")+'" data-id="'+esc(item.id)+'">'+icon(item.icon)+esc(item.title)+'</button><span class="event-badges">'+
@@ -244,16 +257,22 @@ function agenda(events, {date=day,compact=false,draft=false,source=events}={}) {
       (draft?button("移除","remove-template-block",item.id,"danger"):"")+'</span></div></article>';
   }).join("")+'</div>';
 }
+function planShape(kind,decorative=false) {
+  const [key,name,shape]=planKinds.find(([key])=>key===kind)||planKinds[0];
+  const description=decorative?' aria-hidden="true"':' title="'+name+'" role="img" aria-label="'+name+'"';
+  return '<span class="plan-shape" data-kind="'+key+'" data-shape="'+shape+'"'+description+'></span>';
+}
 function filterMenu(key, label, choices) {
   const active=filters[key];
   return '<details class="filter-menu" data-filter-menu="'+key+'"><summary>'+label+'：'+(active.size?active.size+" 项":"全部")+'</summary>'+
     '<div class="filter-options"><button type="button" class="quiet" data-action="clear-filter" data-id="'+key+'">显示全部</button>'+
-    choices.map(([value,name,tone])=>'<label class="tag-choice" '+(tone?'style="'+tagStyle(value)+'"':"")+
-      '><input type="checkbox" data-filter="'+key+'" value="'+esc(value)+'"'+check(active.has(value))+'>'+esc(name)+'</label>').join("")+'</div></details>';
+    choices.map(([value,name,tone])=>'<label class="tag-choice" '+(tone===true?'style="'+tagStyle(value)+'"':"")+
+      '>'+(key==="kinds"?planShape(value,true):"")+'<input type="checkbox" data-filter="'+key+'" value="'+esc(value)+'"'+check(active.has(value))+'>'+esc(name)+'</label>').join("")+'</div></details>';
 }
 const tagSelect = key => filterMenu(key,"标签",data.tags.map(item=>[item.id,item.name,true]));
 const matchesTags = (item, key) => !filters[key].size || [item.tag,...(item.tags||[])].some(t=>filters[key].has(t));
 function updateFilter(key, value) {
+  planPick=null;
   render();
   const menu=app.querySelector('[data-filter-menu="'+key+'"]');
   if (menu) {
@@ -266,11 +285,11 @@ function today() {
   const full = eventsOn(data.events,day);
   const events = full.filter(item=>matchesTags(item,"today"));
   const planned = new Set(data.events.map(item=>item.planId).filter(Boolean));
-  const pending = data.plans.filter(item=>!item.done && !planned.has(item.id)).slice(0,10);
+  const pending = sortedPlans(data.plans.filter(item=>!item.done && !planned.has(item.id)));
   return title("今日")+'<div class="toolbar">'+dayControl(day,"day")+button("今天","today-date")+tagSelect("today")+
     button("日模板","page","templates","quiet")+button("每日回顾","page","review","quiet")+button("＋ 新建日程","edit-event","","primary")+
     '</div><div class="cols"><section><h2>当天时间表</h2>'+agenda(events,{source:full})+'</section><section><h2>待排任务</h2>'+
-    (pending.map(item=>'<div class="data-row"><div><strong>'+esc(item.title)+'</strong><p class="muted">'+esc(item.minutes||30)+' 分钟</p></div>'+button("安排","schedule-plan",item.id)+'</div>').join("")||
+    (pending.length?'<div class="pending-row plan-header"><span>计划</span>'+priorityHeading()+'<span></span></div><div class="small-stack">'+pending.map(item=>planRow(item,true)).join("")+'</div>':
       '<p class="empty">在计划列表添加待办后，可以从这里安排它。</p>')+
     '<div class="toolbar">'+button("＋ 新建计划","edit-plan","","quiet")+'</div></section></div>';
 }
@@ -280,22 +299,54 @@ function priority(value) {
   return '<span class="priority '+(number>=75?"high":number>=50?"medium":"low")+'" title="优先级 '+esc(number)+'">'+esc(names[number]||number)+'</span>';
 }
 const priorityTone = number => number>=75?"high":number>=50?"medium":"low";
+function sortedPlans(items) {
+  if (planSort==="due") return items.sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999"));
+  if (planSort==="manual") return items;
+  const direction=planSort==="priority-up"?1:-1;
+  return items.sort((a,b)=>direction*(Number(a.priority??50)-Number(b.priority??50)));
+}
+function priorityHeading() {
+  const arrow=planSort==="priority-down"?" ↓":planSort==="priority-up"?" ↑":" ↕";
+  return button("优先级"+arrow,"sort-priority","","sort-heading").replace('data-id=""','aria-label="按优先级排序'+arrow+'"');
+}
+function planRow(item,pending=false) {
+  const key=esc(item.id), label=esc(item.title), picked=planPick===item.id;
+  const handle='<button class="drag-handle" type="button" draggable="true" data-action="choose-plan-order" data-id="'+key+
+    '" aria-pressed="'+picked+'" aria-label="调整 '+label+' 的顺序" title="拖动排序，也可按方向键或依次点击两个手柄">⠿</button>';
+  const mainTag=tagChip(item.tag);
+  return '<article class="'+(pending?"pending-row":"plan-row")+'" data-plan-row="'+key+'" style="'+tagStyle(item.tag)+'"><div class="plan-title">'+
+    (planSort==="manual"?handle:"")+planShape(item.kind)+'<input data-plan-done="'+key+'" type="checkbox" aria-label="完成 '+label+'"'+check(item.done)+'>'+
+    '<div class="plan-name"><button type="button" class="plain" data-action="edit-plan" data-id="'+key+'">'+icon(item.icon)+label+'</button>'+
+    (pending?'<div class="plan-subtitle">'+mainTag+'<small class="muted">'+esc(item.minutes||30)+' 分钟</small></div>':
+      '<div class="mobile-only plan-subtitle">'+mainTag+'<small class="muted">'+esc([item.due,(item.minutes||30)+" 分钟"].filter(Boolean).join(" · "))+'</small></div>')+
+    '</div></div>'+(pending?"":'<span class="plan-meta plan-labels">'+mainTag+'</span><span class="plan-meta muted">'+esc(item.due||"无截止日")+
+      '</span><span class="plan-meta muted">'+esc(item.minutes||30)+' 分钟</span>')+priority(item.priority)+button("安排","schedule-plan",item.id)+'</article>';
+}
+function focusPlanHandle(key) {
+  [...app.querySelectorAll(".drag-handle")].find(handle=>handle.dataset.id===key)?.focus();
+}
+async function movePlan(key, anchor, after) {
+  if (key===anchor || !get("plans",key) || !get("plans",anchor)) return;
+  await commit(next=>{
+    const [item]=next.plans.splice(next.plans.findIndex(plan=>plan.id===key),1);
+    const target=next.plans.findIndex(plan=>plan.id===anchor);
+    next.plans.splice(target+(after?1:0),0,item);
+  });
+  planPick=null;
+  render();
+  focusPlanHandle(key);
+}
 function plans() {
   const scheduled = new Set(data.events.map(item=>item.planId));
-  const visible = data.plans.filter(item=>(!filters.kinds.size || filters.kinds.has(item.kind||"task")) && matchesTags(item,"plans") &&
-    (!planFilter || (planFilter==="overdue"&&!item.done&&item.due&&item.due<dateKey()) || (planFilter==="pending"&&!item.done&&!scheduled.has(item.id))))
-    .sort((a,b)=>planSort==="priority" ? Number(b.priority ?? 50)-Number(a.priority ?? 50) : (a.due||"9999").localeCompare(b.due||"9999"));
-  const kindName=item=>planKinds.find(([key])=>key===(item.kind||"task"))?.[1]||"待办";
-  const rows = visible.map(item=>'<article class="plan-row" style="'+tagStyle(item.tag)+'"><div class="plan-title"><input data-plan-done="'+esc(item.id)+
-    '" type="checkbox" aria-label="完成 '+esc(item.title)+'"'+check(item.done)+'><button type="button" class="plain" data-action="edit-plan" data-id="'+esc(item.id)+'">'+icon(item.icon)+esc(item.title)+
-    '</button><small class="mobile-only muted">'+esc([kindName(item),tag(item.tag).name,item.due,item.minutes?item.minutes+" 分钟":""].filter(Boolean).join(" · "))+'</small></div><span class="plan-meta plan-labels">'+
-    '<span class="chip">'+kindName(item)+'</span>'+tagChip(item.tag)+
-    '</span><span class="plan-meta muted">'+esc(item.due||"无截止日")+'</span><span class="plan-meta muted">'+esc(item.minutes||30)+' 分钟</span>'+priority(item.priority)+button("安排","schedule-plan",item.id)+'</article>');
+  const visible = sortedPlans(data.plans.filter(item=>(!filters.kinds.size || filters.kinds.has(item.kind||"task")) && matchesTags(item,"plans") &&
+    (!planFilter || (planFilter==="overdue"&&!item.done&&item.due&&item.due<dateKey()) || (planFilter==="pending"&&!item.done&&!scheduled.has(item.id)))));
+  const sortOptions=[["manual","手动顺序"],["priority-down","优先级从高到低"],["priority-up","优先级从低到高"],["due","按截止日"]];
   return title("计划")+'<div class="toolbar">'+filterMenu("kinds","类型",planKinds)+
     tagSelect("plans")+'<select aria-label="状态筛选" data-change="plan-filter">'+[["","全部状态"],["overdue","已逾期／延期"],["pending","未安排"]].map(([key,label])=>
-    '<option value="'+key+'"'+selected(key===planFilter)+'>'+label+'</option>').join("")+'</select><select aria-label="排序" data-change="plan-sort"><option value="due"'+selected(planSort==="due")+'>按截止日</option><option value="priority"'+
-    selected(planSort==="priority")+'>按优先级</option></select>'+button("＋ 新建","edit-plan","","primary")+'</div><div class="small-stack">'+
-    (rows.join("")||'<p class="empty">没有符合筛选条件的计划。</p>')+'</div>';
+    '<option value="'+key+'"'+selected(key===planFilter)+'>'+label+'</option>').join("")+'</select><select aria-label="排序" data-change="plan-sort">'+
+    sortOptions.map(([key,label])=>'<option value="'+key+'"'+selected(planSort===key)+'>'+label+'</option>').join("")+'</select>'+button("＋ 新建","edit-plan","","primary")+'</div>'+
+    '<div class="plan-row plan-header"><span>计划</span><span class="plan-meta">标签</span><span class="plan-meta">截止日</span><span class="plan-meta">预计</span>'+priorityHeading()+'<span></span></div><div class="small-stack">'+
+    (visible.map(item=>planRow(item)).join("")||'<p class="empty">没有符合筛选条件的计划。</p>')+'</div>';
 }
 
 function calendar() {
@@ -307,10 +358,11 @@ function calendar() {
   const range = calendarMode==="week"?shortDay(weekStart)+" — "+shortDay(shiftDay(weekStart,6)):
     monthDate.slice(0,7).replace("-"," 年 ")+" 月";
   const tools = '<div class="toolbar">'+button("‹","calendar-date","-1")+'<strong>'+esc(range)+'</strong>'+
-    button("›","calendar-date","1")+button("今天","calendar-today")+
-    button("周列表","cal-mode","week",calendarMode==="week"?"quiet":"")+button("月列表","cal-mode","month",calendarMode==="month"?"quiet":"")+
+    button("›","calendar-date","1")+button("↶ 今天","calendar-today","","calendar-jump")+
+    '<div class="calendar-segment" role="group" aria-label="日历显示方式">'+[["week","周列表"],["month","月列表"]].map(([key,label])=>
+      '<button type="button" data-action="cal-mode" data-id="'+key+'" aria-pressed="'+(calendarMode===key)+'">'+label+'</button>').join("")+'</div>'+
     (calendarMode==="month"?button("简洁","month-mode","compact",prefs.monthMode==="compact"?"quiet":"")+button("详情","month-mode","detailed",prefs.monthMode==="detailed"?"quiet":""):"")+
-    tagSelect("calendar")+button("日历来源","page","sources")+button("标签管理","page","tags")+button("导出","page","export","quiet")+'</div>';
+    tagSelect("calendar")+button("导入","page","sources")+button("导出","page","export","quiet")+'</div>';
   const today=dateKey();
   const daySection=(value,items)=>'<section data-calendar-day="'+value+'" tabindex="-1" class="calendar-day '+(value===today?"calendar-today":"")+'"><h2>'+
     esc(shortDay(value))+(value===today?' <span class="chip">今天</span>':"")+'</h2>'+agenda(items,{date:value,compact:true,source:eventsOn(data.events,value)})+'</section>';
@@ -391,34 +443,44 @@ function settings() {
   const onlyHome = mode==="home"?'<p class="muted">在家中服务设置提醒同步密钥后，用 iPhone 快捷指令读取专用数据源。</p>'+
     '<p><code>'+esc(endpoint(archivePath("/api/reminders")))+'</code></p>':'<p class="muted">家中会话可以把勾选的日程交给 iPhone 快捷指令同步。</p>';
   const records=mode==="home"?slots:localSlots();
-  return '<div class="stack">'+title("设置")+'<section class="panel stack"><h2>家中连接</h2><form id="connection-form" class="stack">'+
+  const connection='<section class="panel stack"><h2>家中连接</h2><form id="connection-form" class="stack">'+
     field("address","Tailscale HTTPS 地址",prefs.address,"url")+field("key","访问密钥","","password",'autocomplete="off"')+
     '<p class="muted">首次打开直接进入本机。保存地址和密钥后，刷新本标签页才连接家中服务。密钥保留在当前标签页的会话中。</p>'+
     '<div class="row"><button name="intent" value="save" class="primary">保存连接设置</button><button name="intent" value="test">测试连接</button>'+
     button("刷新并应用","apply-connection")+(prefs.address?button("刷新并使用本机","use-local"):"")+'</div></form>'+
-    '<details><summary>如何连接 Tailscale</summary>'+guideContent()+'</details></section>'+
-    '<section class="panel stack"><h2>存档</h2><p class="muted">当前使用'+(mode==="home"?"家中":"本机")+'存档。切换、创建、合并均保留原存档。</p>'+
+    '<details><summary>如何连接 Tailscale</summary>'+guideContent()+'</details></section>';
+  const archives='<section class="panel stack"><h2>存档</h2><p class="muted">当前使用'+(mode==="home"?"家中":"本机")+'存档。切换、创建、合并均保留原存档。</p>'+
     '<div class="row"><label>存档位 <select data-change="slot" aria-label="选择存档位">'+records.map(slot=>
       '<option value="'+esc(slot.id)+'"'+selected(slot.id===activeSlot)+'>'+esc(slot.name)+'</option>').join("")+'</select></label>'+
     button("＋ 新建存档","new-archive","","quiet")+button("合并存档","merge-archive")+'</div></section>'+
-    '<section class="panel stack"><h2>日程编辑</h2><label>默认输入方式 <select data-change="timing-default"><option value="end"'+selected(prefs.timing==="end")+
+    '<section class="panel stack"><h2>备份</h2><div class="row">'+button("导出 JSON 备份","backup")+
+    '<label>从 JSON 恢复<input type="file" accept=".json,application/json" id="restore"></label></div></section>';
+  const schedule='<section class="panel stack"><h2>日程编辑</h2><label>默认输入方式 <select data-change="timing-default"><option value="end"'+selected(prefs.timing==="end")+
     '>输入结束时间</option><option value="duration"'+selected(prefs.timing==="duration")+'>输入持续时长</option></select></label></section>'+
-    '<section class="panel stack"><h2>主题颜色</h2><div class="theme-options">'+themeOptions+'</div></section>'+
-    '<section class="panel stack"><h2>Apple 提醒事项</h2>'+onlyHome+'<p><a href="./reminders-setup.md" target="_blank" rel="noopener">查看 iPhone 快捷指令配置</a></p></section>'+
-    '<section class="panel stack"><h2>会话数据</h2><div class="row">'+button("导出 JSON 备份","backup")+
-    '<label>从 JSON 恢复<input type="file" accept=".json,application/json" id="restore"></label></div></section></div>';
+    '<section class="panel stack"><h2>Apple 提醒事项</h2>'+onlyHome+'<p><a href="./reminders-setup.md" target="_blank" rel="noopener">查看 iPhone 快捷指令配置</a></p></section>';
+  const appearance='<section class="panel stack"><h2>主题颜色</h2><div class="theme-options">'+themeOptions+'</div></section>';
+  const sections={connection,archives,schedule,appearance};
+  return '<div class="stack">'+title("设置")+'<div class="settings-layout"><nav class="settings-nav" aria-label="设置分类">'+
+    settingsPages.map(([key,label])=>'<button type="button" data-action="settings-page" data-id="'+key+'"'+
+      (settingsPage===key?' aria-current="page"':'')+'>'+label+'</button>').join("")+
+    '</nav><div class="stack settings-content">'+sections[settingsPage]+'</div></div></div>';
 }
 
 function tags() {
-  return heading("共享标签")+'<div class="toolbar">'+button("＋ 新建标签","edit-tag","","primary")+'</div>'+
+  return heading("标签管理")+'<div class="toolbar">'+button("＋ 新建标签","edit-tag","","primary")+'</div>'+
     data.tags.map(item=>'<div class="data-row"><div>'+tagChip(item.id)+' <small class="muted">'+data.events.filter(e=>e.tags?.includes(item.id)||e.tag===item.id).length+
       ' 日程 · '+data.plans.filter(p=>p.tags?.includes(item.id)||p.tag===item.id).length+' 计划 · 月历'+(item.month?"显示":"隐藏")+
       '</small></div>'+button("编辑","edit-tag",item.id)+'</div>').join("");
 }
+function feedHelpMarkup() {
+  return feedHelp?'<p>'+esc(feedHelp.message)+'</p><p><a href="'+esc(feedHelp.url)+
+    '" target="_blank" rel="noopener noreferrer">日历源链接</a>。电脑上可右键选择「链接另存为」，文件名填 calendar.ics，再在上方导入。</p>':"";
+}
 function sources() {
-  return '<div class="stack">'+heading("日历来源")+'<section class="panel stack"><h2>导入 .ics</h2><label>选择日历文件<input id="import-ics" type="file" accept=".ics,text/calendar"></label></section>'+
+  return '<div class="stack">'+heading("导入")+'<section class="panel stack"><h2>导入 .ics</h2><label>选择日历文件<input id="import-ics" type="file" accept=".ics,text/calendar"></label></section>'+
     '<form class="panel stack" id="feed-form"><h2>订阅日历</h2>'+field("name","名称")+
     field("url","HTTPS 或 webcal 网址","","text","required")+'<div><button class="primary">新增订阅并刷新</button></div></form>'+
+    '<div id="feed-help" class="panel stack" role="status"'+(feedHelp?"":" hidden")+'>'+feedHelpMarkup()+'</div>'+
     data.feeds.map(feed=>'<div class="data-row"><strong>'+esc(feed.name)+'</strong><div class="row">'+button("刷新","refresh-feed",feed.id)+button("移除","remove-feed",feed.id,"danger")+'</div></div>').join("")+
     '</div>';
 }
@@ -476,6 +538,21 @@ function dialog(content,wide=false) {
   editor.innerHTML=content;
   if (!editor.open) editor.showModal();
 }
+function tagColourField(item) {
+  const color=(hex(item.color)||layout.tokens.tags[item.tone]?.accent||layout.tokens.tags.study.accent).toLowerCase();
+  return '<fieldset class="tag-field stack"><legend>标签颜色</legend><div class="tag-palette" aria-label="预设颜色">'+
+    tagPresets.map(([tone,preset])=>'<button type="button" class="tag-swatch" style="--sample:'+preset.accent+'" title="'+defaultNames[tone]+
+      '" aria-label="'+defaultNames[tone]+'" aria-pressed="'+(color===preset.accent)+'" data-action="tag-preset" data-id="'+preset.accent+'"></button>').join("")+
+    '</div><div class="tag-rgb"><label>调色盘<input type="color" name="color" value="'+color+'"></label>'+
+    rgb(color).map((value,index)=>field("rgb"+index,"RGB"[index],value,"number","min=0 max=255 required")).join("")+'</div></fieldset>';
+}
+function setTagColour(form,color,updateRGB=true) {
+  form.elements.color.value=color;
+  if (updateRGB) rgb(color).forEach((value,i)=>{form.elements["rgb"+i].value=value;});
+  for (const button of form.querySelectorAll(".tag-swatch")) {
+    button.setAttribute("aria-pressed",String(button.dataset.id===color));
+  }
+}
 function tagFields(item) {
   const choices=(name,type)=>data.tags.map(t=>'<label class="tag-choice" style="'+tagStyle(t.id)+'"><input type="'+type+'" name="'+name+
     '" value="'+esc(t.id)+'"'+check(type==="radio"?item.tag===t.id:item.tags?.includes(t.id)&&item.tag!==t.id)+'>'+esc(t.name)+'</label>').join("");
@@ -515,6 +592,7 @@ function eventEditor(item=null, context={}) {
   options.set("event",{item,context});
   const linked=get("plans",item.planId);
   const transition = context.proposal ? '<div class="panel"><strong>自然语言变更预览</strong><p>'+esc(context.proposal)+'</p></div>' : "";
+  const showIgnore=!!get("events",item.id) && !context.template;
   const reminder = '<div class="small-stack"><label class="checkbox"><input name="reminder" type="checkbox"'+check(item.reminder?.enabled)+
     '>同步到 Apple 提醒事项</label><div class="form-grid" data-reminder-options>'+select("reminderKind","提醒方式",[["normal","普通"],["urgent","紧急"]],item.reminder?.urgent?"urgent":"normal")+
     field("reminderBefore","提前分钟",item.reminder?.minutes??10,"number","min=0 max=10080")+'</div>'+
@@ -531,6 +609,7 @@ function eventEditor(item=null, context={}) {
     button(timing?"改用结束":"改用时长","timing-mode")+'</div><input id="time-end" name="timeEnd" type="'+(timing?"number":"time")+'" value="'+
     esc(timing?duration:item.end)+'" '+(timing?"min=1 max=1440":"")+' required><input type="hidden" name="timing" value="'+(timing?"duration":"end")+'"></div></div>'+
     '<label class="checkbox"><input name="allDay" type="checkbox"'+check(item.allDay)+'>全天</label>'+
+    (showIgnore?'<label class="checkbox" data-time-field><input name="ignoreConflict" type="checkbox"'+check(item.ignoreConflict)+'>忽略冲突图标</label>':"")+
     (!context.template?'<div data-time-field class="row">'+button("找空档","find-slot")+'<div id="slots" class="row" aria-live="polite"></div></div>':"")+
     (context.template?"":reminder)+tagFields(item)+iconField(item)+linksField(item)+
     '<details><summary>高级设置</summary><label>备注<textarea name="memo">'+esc(item.memo)+'</textarea></label></details>'+transition+'</div></div>',
@@ -618,30 +697,53 @@ function openTemplate(item, apply=false) {
 }
 async function updateIcs(text,source,feed) {
   const library=await import("./assets/ical.mjs");
-  const imported=fromIcs(library.default||globalThis.ICAL,text,source);
+  let imported;
+  try {
+    if (!/^BEGIN:VCALENDAR(?:\r?\n)/i.test(text.trimStart())) throw new Error();
+    imported=fromIcs(library.default||globalThis.ICAL,text.trimStart(),source);
+  } catch {
+    throw new Error("读取到的内容无法解析为 .ics 日历");
+  }
   await commit(next=>{
     const current=new Map(next.events.filter(e=>e.source===source).map(e=>[e.id,e]));
     const nextEvents=imported.map(e=>{
       const old=current.get(e.id);
-      return old ? {...e,tag:old.tag,tags:old.tags,notes:old.notes,icon:old.icon,completedAt:old.completedAt,reminder:old.reminder,
+      return old ? {...e,tag:old.tag,tags:old.tags,notes:old.notes,icon:old.icon,completedAt:old.completedAt,reminder:old.reminder,ignoreConflict:old.ignoreConflict,
         ...(old.override?{title:old.title,date:old.date,endDate:old.endDate,start:old.start,end:old.end,allDay:old.allDay,override:true}:{})}:e;
     });
     next.events=next.events.filter(e=>e.source!==source).concat(nextEvents);
     if (feed) saveRecord(next,"feeds",feed);
   });
+  feedHelp=null;
   render();
   notice("已读取 "+imported.length+" 个日历事项");
 }
 async function refreshFeed(feed) {
-  const url=new URL(feed.url.replace(/^webcal:/i,"https:"));
+  if (!feed) return;
+  let url;
+  try { url=new URL(feed.url.replace(/^webcal:/i,"https:")); }
+  catch { throw new Error("请输入完整的 HTTPS 或 webcal 订阅网址"); }
   if (url.protocol!=="https:" || url.username || url.password) throw new Error("请提供 HTTPS 订阅网址");
-  let text;
-  try {
-    const response=await fetch(url,{credentials:"omit"});
-    if (!response.ok) throw new Error("订阅返回错误");
-    text=await response.text();
-  } catch {
-    throw new Error("来源未允许浏览器直接读取。可下载 .ics 文件后导入。");
+  const eventernote=url.origin==="https://www.eventernote.com" && /^\/users\/calendar\/\d{1,20}\/ics$/.test(url.pathname) && !url.search && !url.hash;
+  let text, message;
+  if (eventernote && mode==="home") {
+    try { text=(await api("/api/calendar/import",{body:{url:url.href}})).ics; }
+    catch (error) { message=error.message==="找不到接口"?"请更新并重启家中服务，再刷新这个 Eventernote 订阅。":error.message; }
+  } else {
+    try {
+      const response=await fetch(url,{credentials:"omit",signal:AbortSignal.timeout(10000)});
+      if (response.ok) text=await response.text();
+      else message=`来源返回 HTTP ${response.status}。`;
+    } catch {
+      message=eventernote?"浏览器无法跨域读取 Eventernote。连接新版家中服务后，可直接添加和刷新订阅。":
+        "浏览器未能读取此订阅，可能是来源限制跨域访问，或连接暂时不可用。";
+    }
+  }
+  if (typeof text!=="string") {
+    feedHelp={url:url.href,message:message||"未能读取此订阅。"};
+    const help=$("#feed-help");
+    if (help) { help.innerHTML=feedHelpMarkup(); help.hidden=false; }
+    return;
   }
   await updateIcs(text,feed.id,feed);
 }
@@ -744,6 +846,21 @@ const clicks = {
   modules:()=>{moduleMenu=!moduleMenu;render();if(moduleMenu) app.querySelector(".module-menu button")?.focus();},
   page:goto,
   back:goto,
+  "settings-page":key=>{settingsPage=key;render();app.querySelector('.settings-nav [aria-current="page"]')?.focus();},
+  "sort-priority":()=>{
+    planPick=null;
+    planSort=planSort==="priority-down"?"priority-up":planSort==="priority-up"?"manual":"priority-down";
+    render();app.querySelector(".sort-heading")?.focus();
+  },
+  "choose-plan-order":async key=>{
+    if (planPick && planPick!==key) {
+      const index=value=>data.plans.findIndex(item=>item.id===value);
+      return movePlan(planPick,key,index(planPick)<index(key));
+    }
+    planPick=planPick===key?null:key;
+    render();focusPlanHandle(key);
+    if (planPick) notice("选择另一个排序手柄作为放置位置，或按方向键移动");
+  },
   "apply-connection":()=>{if(!saving)location.reload();},
   "use-local":()=>{if(!saving){sessionStorage.removeItem("pp.home");location.reload();}},
   "new-archive":()=>dialog(dialogForm("archive-new","新建空存档",field("name","存档名称","","text","required maxlength=80"))),
@@ -815,11 +932,11 @@ const clicks = {
   "edit-tag":key=>{
     const item=get("tags",key)||{id:id(),name:"",tone:"study",month:true};
     options.set("tag",item);
-    dialog(dialogForm("tag","编辑共享标签",field("name","名称",item.name,"text","required maxlength=40")+
-      select("tone","配色",Object.entries(layout.tokens.tags).filter(([key])=>key!=="external").map(([key,value])=>[key,value.accent]),item.tone)+
+    dialog(dialogForm("tag","编辑共享标签",field("name","名称",item.name,"text","required maxlength=40")+tagColourField(item)+
       '<label class="checkbox"><input name="month" type="checkbox"'+check(item.month)+'>默认在月历显示</label>',
       get("tags",key)?button("移除标签","remove-tag",key,"danger"):""));
   },
+  "tag-preset":(color,target)=>setTagColour(target.form,color),
   "remove-tag":async key=>{
     if(!confirm("移除共用标签？计划和日程会保留。"))return;
     await commit(next=>{
@@ -860,10 +977,61 @@ document.addEventListener("click",async event=>{
 document.addEventListener("pointerdown",event=>{
   if (event.target.closest('[data-action="format-note"]')) event.preventDefault();
 });
+function clearPlanDrop() {
+  app.querySelector(".drop-before,.drop-after")?.classList.remove("drop-before","drop-after");
+}
+function planDropTarget(event) {
+  const row=event.target.closest("[data-plan-row]");
+  if (!planDrag || !row || row.dataset.planRow===planDrag) return null;
+  const {top,height}=row.getBoundingClientRect();
+  return {row,after:event.clientY>top+height/2};
+}
+app.addEventListener("dragstart",event=>{
+  const handle=event.target.closest(".drag-handle");
+  if (!handle) return;
+  planDrag=handle.dataset.id;
+  event.dataTransfer.setData("text/plain",planDrag);
+  event.dataTransfer.effectAllowed="move";
+});
+app.addEventListener("dragover",event=>{
+  const target=planDropTarget(event);
+  clearPlanDrop();
+  if (!target) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect="move";
+  target.row.classList.add(target.after?"drop-after":"drop-before");
+});
+app.addEventListener("drop",async event=>{
+  const target=planDropTarget(event), source=planDrag;
+  clearPlanDrop();planDrag=null;
+  if (!target) return;
+  event.preventDefault();
+  try { await movePlan(source,target.row.dataset.planRow,target.after); } catch (error) { notice(error.message); }
+});
+app.addEventListener("dragend",()=>{clearPlanDrop();planDrag=null;});
+app.addEventListener("keydown",async event=>{
+  const handle=event.target.closest(".drag-handle");
+  if (!handle || !["ArrowUp","ArrowDown"].includes(event.key)) return;
+  event.preventDefault();
+  const after=event.key==="ArrowDown", row=handle.closest("[data-plan-row]");
+  const other=after?row.nextElementSibling:row.previousElementSibling;
+  if (!other?.dataset.planRow) return;
+  try { await movePlan(handle.dataset.id,other.dataset.planRow,after); } catch (error) { notice(error.message); }
+});
 document.addEventListener("input",event=>{
   if (event.target.id==="note-search") $("#note-rows").innerHTML=noteRows(event.target.value);
   if (event.target.closest("#export-form")) showExportCount();
   if (event.target.name==="priority") setPriorityColour(event.target);
+  const form=event.target.form;
+  if (form?.dataset.form==="tag") {
+    if (event.target.name==="color") setTagColour(form,event.target.value);
+    else if (/^rgb[0-2]$/.test(event.target.name)) {
+      const channels=[0,1,2].map(i=>form.elements["rgb"+i]);
+      if (channels.every(input=>input.validity.valid)) {
+        setTagColour(form,"#"+channels.map(input=>Number(input.value).toString(16).padStart(2,"0")).join(""),false);
+      }
+    }
+  }
 });
 document.addEventListener("change",async event=>{
   const target=event.target, action=target.dataset.change;
@@ -880,8 +1048,8 @@ document.addEventListener("change",async event=>{
       if (target.checked) filters[key].add(target.value); else filters[key].delete(target.value);
       updateFilter(key,target.value);
     }
-    else if (action==="plan-sort") {planSort=target.value;render();}
-    else if (action==="plan-filter") {planFilter=target.value;render();}
+    else if (action==="plan-sort") {planSort=target.value;planPick=null;render();app.querySelector('[data-change="plan-sort"]')?.focus();}
+    else if (action==="plan-filter") {planFilter=target.value;planPick=null;render();}
     else if (action==="timing-default") {prefs.timing=target.value;savePrefs();}
     else if (action==="slot") {await openArchive(target.value);render();}
     else if (action==="note-color") formatNote("foreColor",target.value);
@@ -922,7 +1090,10 @@ async function saveForm(form, fields, value) {
     return;
   }
   if (kind==="tag") {
-    await setItem("tags",{...options.get("tag"),name:value.name.trim(),tone:value.tone,month:fields.has("month")});
+    const item=options.get("tag");
+    const preset=tagPresets.find(([,token])=>token.accent===value.color);
+    await setItem("tags",{...item,name:value.name.trim(),tone:preset?.[0]||item.tone,
+      color:preset?undefined:hex(value.color),month:fields.has("month")});
   }
   if (kind==="plan") {
     const item=options.get("plan");
@@ -938,7 +1109,7 @@ async function saveForm(form, fields, value) {
     const endDate=allDay || end<=start ? shiftDay(value.date,1):value.date;
     const entry={...item,title:value.title.trim(),date:value.date,start,end,endDate,allDay,timing:value.timing,
       tag:value.tag,tags:selectedTags(fields),notes:fields.getAll("notes"),icon:value.icon,planId:item.planId,
-      memo:value.memo,override:!!item.source,
+      memo:value.memo,override:!!item.source,ignoreConflict:fields.has("ignoreConflict"),
       reminder:{enabled:fields.has("reminder"),urgent:value.reminderKind==="urgent",minutes:Number(value.reminderBefore??10)}};
     if (context.template) {
       templateDraft.blocks[context.index]=entry;editor.close();render();return;
@@ -952,7 +1123,7 @@ async function saveForm(form, fields, value) {
     if (templateDraft.apply) {
       const date=templateDraft.date;
       const pending=templateDraft.blocks.map(({source,externalUid,...block})=>({...block,id:id(),date,
-        endDate:block.allDay||block.end<=block.start?shiftDay(date,1):date,completedAt:null}));
+        endDate:block.allDay||block.end<=block.start?shiftDay(date,1):date,completedAt:null,ignoreConflict:false}));
       await commit(next=>next.events.push(...pending));day=date;goto("today");
     } else {
       await setItem("templates",{id:templateDraft.id,title:templateDraft.title,blocks:templateDraft.blocks});goto("templates");
