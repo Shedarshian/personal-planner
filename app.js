@@ -186,7 +186,9 @@ async function boot() {
       const firstEmptyDefault=key==="main" && slots.length===1 && !meaningful(normalize(remote.data));
       const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(canonicalJSON(local)));
       const importKey=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
-      const snapshot=await createArchive("本机备份 · "+localName.slice(0,40)+" · "+dateKey(),local,importKey);
+      const now=new Date();
+      const backupTime=[now.getHours(),now.getMinutes(),now.getSeconds()].map(n=>String(n).padStart(2,"0")).join(":");
+      const snapshot=await createArchive("本机备份 · "+localName.slice(0,40)+" · "+dateKey(now)+" "+backupTime,local,importKey);
       if (snapshot.created) notice("本机数据已另存到新的家中存档");
       if (firstEmptyDefault) {
         chosen=snapshot.id;remote=await api(archivePath("/api/state",chosen));
