@@ -188,9 +188,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        if self.command != "HEAD":
-            self.wfile.write(body)
+        try:
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(body)
+        except ConnectionError:
+            self.close_connection = True
 
     def json(self, status, value):
         return self.send(status, json.dumps(value, ensure_ascii=False).encode("utf-8"))
@@ -288,13 +291,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(url, str) or not EVENTERNOTE_FEED.fullmatch(url):
                     return self.json(400, {"error": "这个接口支持 Eventernote 用户日历链接"})
                 try:
-                    return self.json(200, {"ics": read_eventernote(url)})
+                    text = read_eventernote(url)
                 except UnicodeDecodeError:
                     return self.json(502, {"error": "Eventernote 日历的文件编码无法读取"})
                 except ValueError as error:
                     return self.json(502, {"error": str(error)})
                 except OSError:
                     return self.json(502, {"error": "家中服务暂时无法读取 Eventernote"})
+                return self.json(200, {"ics": text})
             if path == "/api/state":
                 new_state = payload.get("data")
                 archive = payload.get("archive", "main")
