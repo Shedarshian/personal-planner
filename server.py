@@ -11,7 +11,7 @@ import sqlite3
 from datetime import date, datetime, time, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
@@ -128,16 +128,20 @@ class PlannerServer(ThreadingHTTPServer):
         with self.open_db() as db:
             db.executescript(
                 "CREATE TABLE IF NOT EXISTS planner (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, data TEXT NOT NULL);"
-                "CREATE TABLE IF NOT EXISTS subscriptions (key TEXT PRIMARY KEY, tags TEXT NOT NULL, include_external INTEGER NOT NULL, zone TEXT NOT NULL);")
+                "CREATE TABLE IF NOT EXISTS subscriptions (key TEXT PRIMARY KEY, tags TEXT NOT NULL, include_external INTEGER NOT NULL, zone TEXT NOT NULL, archive TEXT NOT NULL DEFAULT 'main');"
+                "CREATE TABLE IF NOT EXISTS archives (id TEXT PRIMARY KEY, name TEXT NOT NULL, revision INTEGER NOT NULL, data TEXT NOT NULL, import_key TEXT UNIQUE);")
             db.execute("INSERT OR IGNORE INTO planner VALUES (1,0,?)", (json.dumps(empty_state(), ensure_ascii=False),))
+            db.execute("INSERT OR IGNORE INTO archives SELECT 'main','家中默认',revision,data,NULL FROM planner WHERE id=1")
+            if "archive" not in {row[1] for row in db.execute("PRAGMA table_info(subscriptions)")}:
+                db.execute("ALTER TABLE subscriptions ADD COLUMN archive TEXT NOT NULL DEFAULT 'main'")
 
     def open_db(self):
         return sqlite3.connect(self.file, timeout=5)
 
-    def state(self):
+    def state(self, archive="main"):
         with self.open_db() as db:
-            revision, raw = db.execute("SELECT revision, data FROM planner WHERE id=1").fetchone()
-        return revision, json.loads(raw)
+            row = db.execute("SELECT revision, data FROM archives WHERE id=?", (archive,)).fetchone()
+        return (row[0], json.loads(row[1])) if row else None
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -193,19 +197,33 @@ class Handler(BaseHTTPRequestHandler):
         return self.do_GET()
 
     def do_GET(self):
-        path = urlsplit(self.path).path
+        request = urlsplit(self.path)
+        path = request.path
+        archive = parse_qs(request.query).get("archive", ["main"])[0]
         if path.startswith("/api/") and not self.origin_allowed():
             return self.json(403, {"error": "来源未授权"})
         if path == "/api/health":
-            return self.json(200, {"service": "personal-planner", "ok": True})
+            return self.json(200, {"service": "personal-planner", "ok": True, "archives": True})
+        if path == "/api/archives":
+            if self.auth(self.server.secret):
+                with self.server.open_db() as db:
+                    rows = db.execute("SELECT id,name,revision FROM archives ORDER BY id!='main',rowid").fetchall()
+                return self.json(200, {"archives": [{"id": key, "name": name, "revision": rev} for key, name, rev in rows]})
+            return
         if path == "/api/state":
             if self.auth(self.server.secret):
-                revision, data = self.server.state()
+                state = self.server.state(archive)
+                if state is None:
+                    return self.json(404, {"error": "找不到存档"})
+                revision, data = state
                 return self.json(200, {"revision": revision, "data": data})
             return
         if path == "/api/reminders":
             if self.auth(self.server.reminder_secret):
-                _, state = self.server.state()
+                result = self.server.state(archive)
+                if result is None:
+                    return self.json(404, {"error": "找不到存档"})
+                _, state = result
                 now = datetime.now(self.server.zone)
                 return self.json(200, {"from": now.isoformat(timespec="seconds"),
                                        "until": (now + timedelta(days=7)).isoformat(timespec="seconds"),
@@ -214,10 +232,13 @@ class Handler(BaseHTTPRequestHandler):
         match = re.fullmatch(r"/calendar/([A-Za-z0-9_-]{30,})\.ics", path)
         if match:
             with self.server.open_db() as db:
-                scope = db.execute("SELECT tags, include_external, zone FROM subscriptions WHERE key=?", match.groups()).fetchone()
+                scope = db.execute("SELECT tags, include_external, zone, archive FROM subscriptions WHERE key=?", match.groups()).fetchone()
             if not scope:
                 return self.json(404, {"error": "订阅不存在"})
-            _, state = self.server.state()
+            result = self.server.state(scope[3])
+            if result is None:
+                return self.json(404, {"error": "找不到存档"})
+            _, state = result
             text = ics_text(select_events(state, set(json.loads(scope[0])), bool(scope[1])), parse_zone(scope[2]))
             return self.send(200, text.encode("utf-8"), "text/calendar; charset=utf-8")
         name = PUBLIC_FILES.get(path) or (path[1:] if ASSETS.fullmatch(path) else None)
@@ -244,24 +265,42 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("请求格式无效")
             if path == "/api/state":
                 new_state = payload.get("data")
-                if not valid_state(new_state) or type(payload.get("revision")) is not int:
+                archive = payload.get("archive", "main")
+                if not isinstance(archive, str) or not valid_state(new_state) or type(payload.get("revision")) is not int:
                     raise ValueError("数据格式无效")
                 with self.server.open_db() as db:
-                    updated = db.execute("UPDATE planner SET revision=revision+1, data=? WHERE id=1 AND revision=?",
-                                         (json.dumps(new_state, ensure_ascii=False), payload["revision"]))
+                    updated = db.execute("UPDATE archives SET revision=revision+1, data=? WHERE id=? AND revision=?",
+                                         (json.dumps(new_state, ensure_ascii=False), archive, payload["revision"]))
                     if updated.rowcount != 1:
                         return self.json(409, {"error": "数据版本已变化"})
                 return self.json(200, {"revision": payload["revision"] + 1})
+            if path == "/api/archives":
+                name, value = payload.get("name"), payload.get("data")
+                import_key = payload.get("importKey")
+                if not isinstance(name, str) or not 0 < len(name.strip()) <= 80 or not valid_state(value):
+                    raise ValueError("存档内容无效")
+                if import_key is not None and (not isinstance(import_key, str) or not re.fullmatch(r"[\da-f]{64}", import_key)):
+                    raise ValueError("存档来源无效")
+                key = secrets.token_hex(12)
+                with self.server.open_db() as db:
+                    created = db.execute("INSERT INTO archives VALUES (?,?,0,?,?) ON CONFLICT(import_key) DO NOTHING",
+                                         (key, name.strip(), json.dumps(value, ensure_ascii=False), import_key)).rowcount == 1
+                    if not created:
+                        key, name = db.execute("SELECT id,name FROM archives WHERE import_key=?", (import_key,)).fetchone()
+                return self.json(201 if created else 200, {"id": key, "name": name.strip(), "created": created})
             if path == "/api/subscriptions":
                 tags = payload.get("tags")
                 if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
                     raise ValueError("标签格式无效")
                 zone = payload.get("zone") or str(self.server.zone)
                 parse_zone(zone)
+                archive = payload.get("archive", "main")
+                if not isinstance(archive, str) or self.server.state(archive) is None:
+                    return self.json(404, {"error": "找不到存档"})
                 key = secrets.token_urlsafe(32)
                 with self.server.open_db() as db:
-                    db.execute("INSERT INTO subscriptions VALUES (?,?,?,?)",
-                               (key, json.dumps(tags), int(bool(payload.get("external"))), zone))
+                    db.execute("INSERT INTO subscriptions (key,tags,include_external,zone,archive) VALUES (?,?,?,?,?)",
+                               (key, json.dumps(tags), int(bool(payload.get("external"))), zone, archive))
                 return self.json(201, {"id": key, "path": f"/calendar/{key}.ics"})
             if path == "/api/subscriptions/revoke":
                 key = payload.get("id")

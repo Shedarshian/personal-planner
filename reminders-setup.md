@@ -6,7 +6,7 @@
 
 1. 按 [Tailscale 教程](./tailscale-setup.md) 启动家中服务。设置独立的 `PLANNER_REMINDERS_TOKEN`，并确认 `PLANNER_TIMEZONE` 是你安排日程所用时区。
 2. 进入家中会话。编辑日程，勾选「同步到 Apple 提醒事项」，选择普通或紧急及提前分钟数，保存。
-3. 在网页版的「设置 → Apple 提醒事项」找到接口地址，例如 `https://home-pc.example-tailnet.ts.net/api/reminders`。
+3. 在网页版的「设置 → Apple 提醒事项」找到接口地址，例如 `https://home-pc.example-tailnet.ts.net/api/reminders?archive=main`。地址对应当前选中的家中存档。切换要同步的存档后，更新快捷指令里的地址。原来没有 `archive` 参数的地址继续读取「家中默认」。
 
 ## iPhone 快捷指令
 

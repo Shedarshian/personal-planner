@@ -47,21 +47,52 @@ export function eventsOn(events, day) {
       b.allDay ? "00:00" : b.date < day ? "00:01" : b.start));
 }
 
-export function availableSlots(events, day, duration, except) {
-  const busy = eventsOn(events, day).filter(event => event.id !== except).map(event => ({
-    start:event.allDay || event.date < day ? 0 : hm(event.start),
-    end:event.allDay || dateKey(eventMoments(event).end) > day ? 1440 : hm(event.end),
-  }));
-  const picks = [];
-  const earliest = dateKey() === day ? Math.max(8*60, Math.ceil((new Date().getHours()*60+new Date().getMinutes())/15)*15) : 8*60;
-  for (let start = earliest; start + duration <= 22 * 60 && picks.length < 4; start += 15) {
-    const proposed = {start,end:start+duration};
-    if (busy.every(event => !overlap(proposed, {start:event.start-5,end:event.end+5}))) {
-      picks.push(clock(start));
-      start += Math.max(0, Math.ceil(duration / 15) * 15 - 15);
+export function dayIntervals(events, day, except) {
+  return eventsOn(events, day).filter(event => !event.allDay && event.id !== except).map(event => {
+    const {start, end}=eventMoments(event);
+    const minute = value => value.getHours()*60+value.getMinutes();
+    return {event, start:dateKey(start)<day?0:minute(start), end:dateKey(end)>day?1440:minute(end)};
+  }).filter(slot=>slot.end>slot.start).sort((a,b)=>a.start-b.start);
+}
+
+export function availableSlots(events, day, duration, except, preferred=9*60) {
+  if (!day || !Number.isInteger(duration) || duration<1 || duration>1440) return [];
+  const busy=dayIntervals(events,day,except);
+  const candidates=[];
+  let end=0;
+  for (const slot of [...busy,{start:1440,end:1440}]) {
+    if (slot.start-end>=duration) {
+      const latest=slot.start-duration;
+      const near=Math.max(end,Math.min(latest,preferred));
+      const step=Math.max(30,duration);
+      candidates.push(...[near,near-step,near+step,near-2*step,near+2*step,end,latest]
+        .filter(start=>start>=end && start<=latest));
     }
+    end=Math.max(end,slot.end);
   }
-  return picks;
+  return [...new Set(candidates)].sort((a,b)=>Math.abs(a-preferred)-Math.abs(b-preferred)||a-b).slice(0,4).map(clock);
+}
+
+export function canonicalJSON(value) {
+  return JSON.stringify(value, (_, item) => item && typeof item==="object" && !Array.isArray(item) ?
+    Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])) : item);
+}
+
+export function mergeArchives(current, other, preferOther=false) {
+  const result={}, changes={added:0, conflicting:0};
+  for (const key of Object.keys(newData())) {
+    const rows=new Map(current[key].map(item=>[item.id,item]));
+    for (const item of other[key]) {
+      const existing=rows.get(item.id);
+      if (!existing) {rows.set(item.id,item);changes.added++;}
+      else if(canonicalJSON(existing)!==canonicalJSON(item)) {
+        changes.conflicting++;
+        if(preferOther) rows.set(item.id,item);
+      }
+    }
+    result[key]=[...rows.values()];
+  }
+  return {data:result,...changes};
 }
 
 const escapeIcs = text => String(text ?? "").replaceAll("\\","\\\\").replace(/\r?\n/g,"\\n").replace(/[;,]/g,value=>"\\"+value);

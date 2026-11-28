@@ -1,8 +1,8 @@
 import {id, dateKey, localDate, shiftDay, hm, clock, eventMoments, eventsOn,
-  availableSlots, newData, normalize, writeIcs, fromIcs, overlap} from "./model.js";
+  availableSlots, dayIntervals, canonicalJSON, mergeArchives, newData, normalize, writeIcs, fromIcs, overlap} from "./model.js?v=0.6";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.6").then(response => response.json()),
   fetch("./tailscale-setup.md").then(response => response.text()),
 ]);
 const icons = {
@@ -11,17 +11,29 @@ const icons = {
   "laptop":"电脑","coffee":"休息","music":"音乐","house":"居家","plane":"旅行",
   "shopping-cart":"购物","gamepad-2":"游戏","languages":"外语","target":"目标",
   "file-text":"文件","calendar-clock":"预约","circle-check":"完成",
+  "alarm-clock":"提醒","backpack":"背包","badge-dollar-sign":"费用","bike":"骑车","briefcase-medical":"医疗",
+  "brush":"绘画","bus":"巴士","camera":"摄影","car":"开车","chef-hat":"做饭","clapperboard":"电影",
+  "cloud":"云端","code":"编程","compass":"探索","earth":"地球","flower-2":"园艺","gift":"礼物",
+  "graduation-cap":"学业","headphones":"耳机","heart":"喜爱","key-round":"钥匙","landmark":"机构",
+  "mail":"邮件","map-pin":"地点","mic":"录音","monitor":"显示器","mountain":"徒步","package":"包裹",
+  "pencil":"写作","phone":"电话","pill":"用药","rocket":"启动","scissors":"剪裁","shopping-bag":"采购",
+  "sparkles":"创意","timer":"计时","umbrella":"雨伞","users":"小组","wallet":"账单","wrench":"维修",
 };
 const $ = selector => document.querySelector(selector);
 const app = $("#app"), editor = $("#editor");
 const mobile = matchMedia("(max-width:"+ (layout.responsive.breakpointPx-1) +"px)");
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const saveLocal = (key, value) => localStorage.setItem(key, JSON.stringify(value));
-const prefs = {...{theme:"iris",address:"",defaultSession:"home",monthMode:"compact"},...read("pp.settings",{})};
+const prefs = {...{theme:"iris",address:"",monthMode:"compact",timing:"end",localSlot:"local-main",homeSlot:"main"},...read("pp.settings",{})};
 const savePrefs = () => saveLocal("pp.settings",prefs);
-let data = newData(), mode = null, revision = 0, secret = "", homeAddress = "", page = "today", module = "planner";
-let day = dateKey(), monthDate = day, calendarMode = "week", tagFilter = "", planFilter = "", planSort = "due";
-let planKind = "task", moduleMenu = false, saving = false, noteDraft = null, templateDraft = null, options = new Map();
+let data = newData(), mode = "local", revision = 0, secret = "", homeAddress = "", page = "today", module = "planner";
+let day = dateKey(), monthDate = day, calendarMode = "week", planFilter = "", planSort = "due";
+let moduleMenu = false, saving = false, noteDraft = null, templateDraft = null, options = new Map();
+let slots = [], activeSlot = "local-main", booting = false;
+const filters = {today:new Set(),plans:new Set(),calendar:new Set(),kinds:new Set()};
+const planKinds = [["task","待办"],["goal","长期目标"],["inbox","收件箱"]];
+const pagesBack = {review:"today",templates:"today","template-edit":"templates",tags:"calendar",sources:"calendar",export:"calendar"};
+const archivePath = (path,key=activeSlot) => path+"?archive="+encodeURIComponent(key);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const button = (label, action, args="", style="") => '<button type="button" class="'+style+'" data-action="'+action+'" data-id="'+esc(args)+'">'+esc(label)+'</button>';
 const check = bool => bool ? " checked" : "";
@@ -81,6 +93,7 @@ async function api(path, options={}) {
     method:options.body?"POST":"GET",cache:"no-store",
     headers:{...(options.anonymous?{}:{Authorization:"Bearer "+secret}),...(options.body?{"Content-Type":"application/json"}:{})},
     body:options.body ? JSON.stringify(options.body):undefined,
+    signal:AbortSignal.timeout(10000),
   });
   if (!response.ok) {
     if (response.status===401) throw new Error("访问密钥无效");
@@ -97,9 +110,14 @@ async function commit(update) {
   saving = true;
   try {
     if (mode === "home") {
-      revision = (await api("/api/state",{body:{revision,data:next}})).revision;
+      revision = (await api("/api/state",{body:{archive:activeSlot,revision,data:next}})).revision;
     } else {
-      saveLocal("pp.data",next);
+      const records=localSlots();
+      const record=records.find(item=>item.id===activeSlot);
+      if (!record || record.revision!==revision) throw new Error("本机存档已在其他标签页修改，请刷新后重试");
+      record.data=next;record.revision++;
+      saveLocal("pp.archives",records);
+      revision=record.revision;
     }
     data=next;
   } finally { saving=false; }
@@ -113,16 +131,73 @@ function goto(view) {
   page=view;
   moduleMenu=false;
   if (view==="notes") module="notes";
-  if (["today","plans","calendar","review","templates","tags","sources","export"].includes(view)) module="planner";
+  if (["today","plans","calendar","review","templates","template-edit","tags","sources","export"].includes(view)) module="planner";
   render();
   window.scrollTo(0,0);
 }
-function start(modeName) {
-  mode=modeName;
-  if (mode==="local") {
-    try { data=normalize(read("pp.data",newData())); } catch { data=newData(); }
-  }
-  goto("today");
+function heading(name, view=page) {
+  return '<div class="section-heading">'+(pagesBack[view]?button("返回","back",pagesBack[view],"quiet"):"")+title(name)+'</div>';
+}
+function localSlots() {
+  const records=read("pp.archives",null);
+  if (Array.isArray(records) && records.length) return records;
+  let previous;
+  try {previous=normalize(read("pp.data",newData()));} catch {previous=newData();}
+  return [{id:"local-main",name:"本机默认",revision:0,data:previous}];
+}
+function loadLocal(key=prefs.localSlot) {
+  const record=localSlots().find(slot=>slot.id===key)||localSlots()[0];
+  data=normalize(record.data);revision=record.revision;activeSlot=record.id;
+}
+function homeSession() {
+  try {return JSON.parse(sessionStorage.getItem("pp.home"))||{};} catch {return {};}
+}
+async function createArchive(name, value, importKey) {
+  if (mode==="home" || booting) return api("/api/archives",{body:{name,data:value,importKey}});
+  const record={id:id(),name,revision:0,data:value};
+  saveLocal("pp.archives",[...localSlots(),record]);
+  return record;
+}
+async function openArchive(key) {
+  if (saving) throw new Error("正在保存，请稍后切换存档");
+  saving=true;
+  try {
+    if (mode==="home") {
+      const remote=await api(archivePath("/api/state",key));
+      data=normalize(remote.data);revision=remote.revision;activeSlot=key;prefs.homeSlot=key;
+    } else {loadLocal(key);prefs.localSlot=activeSlot;}
+    savePrefs();
+  } finally {saving=false;}
+}
+async function boot() {
+  loadLocal();
+  const connection=homeSession();
+  if (!prefs.address || connection.origin!==prefs.address || !connection.key) {render();return;}
+  booting=true;render();
+  const local=data, localName=localSlots().find(slot=>slot.id===activeSlot).name;
+  const meaningful = value => Object.keys(value).some(key=>key!=="tags" && value[key].length) ||
+    canonicalJSON(value.tags)!==canonicalJSON(newData().tags);
+  try {
+    secret=connection.key;homeAddress=connection.origin;
+    slots=(await api("/api/archives")).archives;
+    const key=slots.some(slot=>slot.id===prefs.homeSlot)?prefs.homeSlot:"main";
+    let remote=await api(archivePath("/api/state",key)), chosen=key;
+    if (meaningful(local) && canonicalJSON(local)!==canonicalJSON(remote.data)) {
+      const firstEmptyDefault=key==="main" && slots.length===1 && !meaningful(normalize(remote.data));
+      const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(canonicalJSON(local)));
+      const importKey=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
+      const snapshot=await createArchive("本机备份 · "+localName.slice(0,40)+" · "+dateKey(),local,importKey);
+      if (snapshot.created) notice("本机数据已另存到新的家中存档");
+      if (firstEmptyDefault) {
+        chosen=snapshot.id;remote=await api(archivePath("/api/state",chosen));
+      }
+      slots=(await api("/api/archives")).archives;
+    }
+    mode="home";data=normalize(remote.data);revision=remote.revision;activeSlot=chosen;prefs.homeSlot=chosen;savePrefs();
+  } catch (error) {
+    secret="";homeAddress="";
+    notice("已进入本机。家中连接失败："+(error.message==="找不到接口"?"请先更新家中 server.py":error.message));
+  } finally {booting=false;render();}
 }
 function nav() {
   const tabs = module==="planner" ? [["today","今日"],["plans","计划"],["calendar","日历"],["settings","设置"]] : [["notes","列表"],["settings","设置"]];
@@ -133,53 +208,66 @@ function shell(content) {
   return '<div class="shell '+(editingNote?"note-full":"")+'"><header class="header">'+
     '<button class="module" type="button" data-action="modules" aria-expanded="'+moduleMenu+'">'+(module==="notes"?"备忘录":"时间管理")+' ▾</button>'+
     (moduleMenu?'<div class="module-menu">'+button("时间管理","page","today")+button("备忘录","page","notes")+'</div>':"")+
-    '<nav class="nav" aria-label="当前模块">'+nav()+'</nav><span class="session-state">'+(mode==="home"?"家中会话":"仅当前设备")+
+    '<nav class="nav" aria-label="当前模块">'+nav()+'</nav><span class="session-state">'+(mode==="home"?"家中":"本机")+' · '+
+    esc((mode==="home"?slots:localSlots()).find(slot=>slot.id===activeSlot)?.name || "默认存档")+
     '</span></header><main class="content">'+content+'</main>'+
-    '<form class="command-bar" id="command"><input name="query" placeholder="例如：只看学习日程" aria-label="自然语言操作" required><button class="primary">执行</button></form>'+
+    '<form class="command-bar" id="command"><input name="query" placeholder="例如：只看学习日程" aria-label="自然语言操作" required><button class="primary command-submit"><span>执行</span></button></form>'+
     '<nav class="nav mobile-nav" aria-label="当前模块">'+nav()+'</nav></div>';
 }
-function startup() {
-  const chooseHome = prefs.address && prefs.defaultSession==="home";
-  app.innerHTML = '<div class="shell"><header class="header"><strong>个人规划</strong></header><main class="content stack">'+
-    title("选择本次会话")+'<p class="muted">所有模块共用你选中的数据来源。</p><div class="cols equal"><section class="panel stack"><h2>与家中同步</h2>'+
-    '<form id="home-form" class="stack">'+field("address","Tailscale 服务地址",prefs.address,"url",'required placeholder="https://你的设备.ts.net"')+
-    field("key","访问密钥","","password","required")+'<button class="'+(chooseHome?"primary":"")+'">进入家中会话</button></form></section>'+
-    '<section class="panel stack"><h2>仅当前设备</h2><p>使用这个浏览器的数据，可离线记事。</p>'+button("进入本机会话","start-local","",chooseHome?"quiet":"primary")+'</section></div>'+
-    '<details><summary>Tailscale 连接教程</summary>'+guideContent()+'</details></main></div>';
-}
 const dayControl = (key,action) => button("‹",action,"-1")+ '<strong>'+esc(shortDay(key))+'</strong>'+button("›",action,"1");
-function agenda(events, compact=false) {
+function agenda(events, {date=day,compact=false,draft=false,source=events}={}) {
   if (!events.length) return '<p class="empty">这一天还没有日程。</p>';
   const now = +new Date();
-  const current = day === dateKey() && !compact;
+  const current = date === dateKey() && !compact && !draft;
   const active = current && events.some(item=>!item.allDay && +eventMoments(item).start<=now && now<+eventMoments(item).end);
   const nextIndex = current && !active ? events.findIndex(item=>!item.allDay && now<+eventMoments(item).start) : -1;
   const lastTimed = events.findLastIndex(item=>!item.allDay);
+  const intervals=new Map(dayIntervals(source,date).map(item=>[item.event.id,item]));
   return '<div class="agenda">'+events.map((item,i)=>{
     const {start,end}=eventMoments(item);
     const activeItem=active && !item.allDay && +start<=now && now<+end;
-    const time=item.allDay?"全天":item.date<day?"延续":item.start+"–"+item.end;
-    return '<article data-event-id="'+esc(item.id)+'" class="event-row '+(activeItem?"now-active":i===nextIndex?"now-between":current&&!active&&nextIndex===-1&&i===lastTimed?"now-after":"")+'">'+
-      '<div class="event-time"><span class="mobile-only inline">'+esc(item.allDay||item.date<day?time:item.start)+'</span>'+
-      '<span class="plan-meta">'+esc(time)+'</span></div><div class="event-body" style="'+tagStyle(item.tag)+'">'+
-      '<label title="完成"><input data-complete="'+esc(item.id)+'" type="checkbox" aria-label="完成 '+esc(item.title)+'"'+check(item.completedAt)+'</label>'+
-      '<button type="button" class="plain" data-action="edit-event" data-id="'+esc(item.id)+'">'+icon(item.icon)+esc(item.title)+'</button>'+
+    const time=item.allDay?"全天":item.date<date?"延续":item.start+"–"+item.end;
+    const thisSlot=intervals.get(item.id), previous=intervals.get(events[i-1]?.id);
+    const collision=thisSlot && [...intervals.values()].some(other=>other!==thisSlot && overlap(other,thisSlot));
+    const adjacent=thisSlot && previous && overlap(thisSlot,previous);
+    return (adjacent?'<div class="overlap-marker" role="img" aria-label="相邻日程时间冲突"><span aria-hidden="true">!</span></div>':"")+
+      '<article data-event-id="'+esc(item.id)+'" class="event-row '+(activeItem?"now-active":i===nextIndex?"now-between":current&&!active&&nextIndex===-1&&i===lastTimed?"now-after":"")+'">'+
+      '<div class="event-time '+(collision?"time-conflict":"")+'"><span class="mobile-only inline">'+esc(item.allDay||item.date<date?time:item.start)+'</span>'+
+      '<span class="plan-meta">'+esc(time)+'</span>'+(collision?'<span class="time-warning" title="时间冲突" aria-label="时间冲突">!</span>':"")+
+      '</div><div class="event-body '+(draft?"draft-event":"")+'" style="'+tagStyle(item.tag)+'">'+
+      (draft?"":'<input data-complete="'+esc(item.id)+'" type="checkbox" aria-label="完成 '+esc(item.title)+'"'+check(item.completedAt)+'>')+
+      '<button type="button" class="plain" data-action="'+(draft?"edit-template-block":"edit-event")+'" data-id="'+esc(item.id)+'">'+icon(item.icon)+esc(item.title)+'</button><span class="event-badges">'+
       (item.reminder?.enabled?'<span title="同步到 Apple 提醒事项" class="chip">提醒</span>':"")+
-      tagChip(item.tag)+(item.source && !item.tag?'<span class="chip">外部</span>':"")+'</div></article>';
+      tagChip(item.tag)+(item.source && !item.tag?'<span class="chip">外部</span>':"")+
+      (draft?button("移除","remove-template-block",item.id,"danger"):"")+'</span></div></article>';
   }).join("")+'</div>';
 }
-function tagSelect(action,value=tagFilter) {
-  return '<label class="muted">标签 <select data-change="'+action+'" aria-label="按标签筛选"><option value="">全部</option>'+
-    data.tags.map(item=>'<option value="'+esc(item.id)+'"'+selected(item.id===value)+'>'+esc(item.name)+'</option>').join("")+'</select></label>';
+function filterMenu(key, label, choices) {
+  const active=filters[key];
+  return '<details class="filter-menu" data-filter-menu="'+key+'"><summary>'+label+'：'+(active.size?active.size+" 项":"全部")+'</summary>'+
+    '<div class="filter-options"><button type="button" class="quiet" data-action="clear-filter" data-id="'+key+'">显示全部</button>'+
+    choices.map(([value,name,tone])=>'<label class="tag-choice" '+(tone?'style="'+tagStyle(value)+'"':"")+
+      '><input type="checkbox" data-filter="'+key+'" value="'+esc(value)+'"'+check(active.has(value))+'>'+esc(name)+'</label>').join("")+'</div></details>';
 }
-const filterEvents = events => events.filter(item=>!tagFilter || item.tags?.includes(tagFilter) || item.tag===tagFilter);
+const tagSelect = key => filterMenu(key,"标签",data.tags.map(item=>[item.id,item.name,true]));
+const matchesTags = (item, key) => !filters[key].size || [item.tag,...(item.tags||[])].some(t=>filters[key].has(t));
+function updateFilter(key, value) {
+  render();
+  const menu=app.querySelector('[data-filter-menu="'+key+'"]');
+  if (menu) {
+    menu.open=true;
+    const target=[...menu.querySelectorAll("input")].find(node=>node.value===value);
+    (target||menu.querySelector("summary")).focus();
+  }
+}
 function today() {
-  const events = filterEvents(eventsOn(data.events,day));
+  const full = eventsOn(data.events,day);
+  const events = full.filter(item=>matchesTags(item,"today"));
   const planned = new Set(data.events.map(item=>item.planId).filter(Boolean));
-  const pending = data.plans.filter(item=>!item.done && item.kind!=="goal" && !planned.has(item.id)).slice(0,10);
-  return title("今日")+'<div class="toolbar">'+dayControl(day,"day")+button("今天","today-date")+tagSelect("tag-filter")+
+  const pending = data.plans.filter(item=>!item.done && !planned.has(item.id)).slice(0,10);
+  return title("今日")+'<div class="toolbar">'+dayControl(day,"day")+button("今天","today-date")+tagSelect("today")+
     button("日模板","page","templates","quiet")+button("每日回顾","page","review","quiet")+button("＋ 新建日程","edit-event","","primary")+
-    '</div><div class="cols"><section><h2>当天时间表</h2>'+agenda(events)+'</section><section><h2>待排任务</h2>'+
+    '</div><div class="cols"><section><h2>当天时间表</h2>'+agenda(events,{source:full})+'</section><section><h2>待排任务</h2>'+
     (pending.map(item=>'<div class="data-row"><div><strong>'+esc(item.title)+'</strong><p class="muted">'+esc(item.minutes||30)+' 分钟</p></div>'+button("安排","schedule-plan",item.id)+'</div>').join("")||
       '<p class="empty">在计划列表添加待办后，可以从这里安排它。</p>')+
     '<div class="toolbar">'+button("＋ 新建计划","edit-plan","","quiet")+'</div></section></div>';
@@ -189,17 +277,20 @@ function priority(value) {
   const names={75:"高",50:"中",25:"低"};
   return '<span class="priority '+(number>=75?"high":number>=50?"medium":"low")+'" title="优先级 '+esc(number)+'">'+esc(names[number]||number)+'</span>';
 }
+const priorityTone = number => number>=75?"high":number>=50?"medium":"low";
 function plans() {
   const scheduled = new Set(data.events.map(item=>item.planId));
-  const visible = data.plans.filter(item=>(item.kind||"task")===planKind && (!tagFilter||item.tag===tagFilter||item.tags?.includes(tagFilter)) &&
+  const visible = data.plans.filter(item=>(!filters.kinds.size || filters.kinds.has(item.kind||"task")) && matchesTags(item,"plans") &&
     (!planFilter || (planFilter==="overdue"&&!item.done&&item.due&&item.due<dateKey()) || (planFilter==="pending"&&!item.done&&!scheduled.has(item.id))))
     .sort((a,b)=>planSort==="priority" ? Number(b.priority ?? 50)-Number(a.priority ?? 50) : (a.due||"9999").localeCompare(b.due||"9999"));
+  const kindName=item=>planKinds.find(([key])=>key===(item.kind||"task"))?.[1]||"待办";
   const rows = visible.map(item=>'<article class="plan-row" style="'+tagStyle(item.tag)+'"><div class="plan-title"><input data-plan-done="'+esc(item.id)+
     '" type="checkbox" aria-label="完成 '+esc(item.title)+'"'+check(item.done)+'><button type="button" class="plain" data-action="edit-plan" data-id="'+esc(item.id)+'">'+icon(item.icon)+esc(item.title)+
-    '</button><small class="mobile-only muted">'+esc([tag(item.tag).name,item.due,item.minutes?item.minutes+" 分钟":""].filter(Boolean).join(" · "))+'</small></div><span class="plan-meta">'+tagChip(item.tag)+
+    '</button><small class="mobile-only muted">'+esc([kindName(item),tag(item.tag).name,item.due,item.minutes?item.minutes+" 分钟":""].filter(Boolean).join(" · "))+'</small></div><span class="plan-meta plan-labels">'+
+    '<span class="chip">'+kindName(item)+'</span>'+tagChip(item.tag)+
     '</span><span class="plan-meta muted">'+esc(item.due||"无截止日")+'</span><span class="plan-meta muted">'+esc(item.minutes||30)+' 分钟</span>'+priority(item.priority)+button("安排","schedule-plan",item.id)+'</article>');
-  return title("计划")+'<div class="toolbar">'+[["task","待办"],["goal","长期目标"],["inbox","收件箱"]].map(([key,label])=>button(label,"plan-kind",key,planKind===key?"quiet":"")).join("")+
-    tagSelect("tag-filter")+'<select aria-label="状态筛选" data-change="plan-filter">'+[["","全部状态"],["overdue","已逾期／延期"],["pending","未安排"]].map(([key,label])=>
+  return title("计划")+'<div class="toolbar">'+filterMenu("kinds","类型",planKinds)+
+    tagSelect("plans")+'<select aria-label="状态筛选" data-change="plan-filter">'+[["","全部状态"],["overdue","已逾期／延期"],["pending","未安排"]].map(([key,label])=>
     '<option value="'+key+'"'+selected(key===planFilter)+'>'+label+'</option>').join("")+'</select><select aria-label="排序" data-change="plan-sort"><option value="due"'+selected(planSort==="due")+'>按截止日</option><option value="priority"'+
     selected(planSort==="priority")+'>按优先级</option></select>'+button("＋ 新建","edit-plan","","primary")+'</div><div class="small-stack">'+
     (rows.join("")||'<p class="empty">没有符合筛选条件的计划。</p>')+'</div>';
@@ -209,16 +300,22 @@ function calendar() {
   const weekStart = shiftDay(monthDate,-((localDate(monthDate).getDay()+6)%7));
   const monthStart=monthDate.slice(0,8)+"01";
   const gridStart=shiftDay(monthStart,-((localDate(monthStart).getDay()+6)%7));
-  const calEvents = value => filterEvents(eventsOn(data.events,value)).filter(item=>calendarMode!=="month"||tag(item.tag).month!==false);
-  const calButton = item => '<button class="cal-item" type="button" data-action="edit-event" data-id="'+esc(item.id)+'" style="'+tagStyle(item.tag)+'">'+esc((item.allDay?"":item.start+" ")+item.title)+'</button>';
-  const tools = '<div class="toolbar">'+dayControl(monthDate,"calendar-date")+button("今天","calendar-today")+
-    button("周","cal-mode","week",calendarMode==="week"?"quiet":"")+button("月","cal-mode","month",calendarMode==="month"?"quiet":"")+
+  const calEvents = value => eventsOn(data.events,value).filter(item=>matchesTags(item,"calendar") &&
+    (calendarMode!=="month" || tag(item.tag).month!==false || filters.calendar.has(item.tag)));
+  const range = calendarMode==="week"?shortDay(weekStart)+" — "+shortDay(shiftDay(weekStart,6)):
+    monthDate.slice(0,7).replace("-"," 年 ")+" 月";
+  const tools = '<div class="toolbar">'+button("‹","calendar-date","-1")+'<strong>'+esc(range)+'</strong>'+
+    button("›","calendar-date","1")+button("今天","calendar-today")+
+    button("周列表","cal-mode","week",calendarMode==="week"?"quiet":"")+button("月列表","cal-mode","month",calendarMode==="month"?"quiet":"")+
     (calendarMode==="month"?button("简洁","month-mode","compact",prefs.monthMode==="compact"?"quiet":"")+button("详情","month-mode","detailed",prefs.monthMode==="detailed"?"quiet":""):"")+
-    tagSelect("tag-filter")+button("日历来源","page","sources")+button("标签管理","page","tags")+button("导出","page","export","quiet")+'</div>';
+    tagSelect("calendar")+button("日历来源","page","sources")+button("标签管理","page","tags")+button("导出","page","export","quiet")+'</div>';
+  const today=dateKey();
+  const daySection=(value,items)=>'<section data-calendar-day="'+value+'" tabindex="-1" class="calendar-day '+(value===today?"calendar-today":"")+'"><h2>'+
+    esc(shortDay(value))+(value===today?' <span class="chip">今天</span>':"")+'</h2>'+agenda(items,{date:value,compact:true,source:eventsOn(data.events,value)})+'</section>';
   if (calendarMode==="week") {
-    return title("周历")+tools+'<div class="week">'+Array.from({length:7},(_,i)=>shiftDay(weekStart,i)).map(value=>{
+    return title("周列表")+tools+'<div class="calendar-list">'+Array.from({length:7},(_,i)=>shiftDay(weekStart,i)).map(value=>{
       const items=calEvents(value);
-      return '<section class="week-day"><strong>'+esc(shortDay(value))+'</strong>'+(items.length?items.map(calButton).join(""):'<span class="cal-empty muted">空闲</span>')+'</section>';
+      return items.length||value===today||value===monthDate?daySection(value,items):"";
     }).join("")+'</div>';
   }
   const cells=Array.from({length:42},(_,i)=>shiftDay(gridStart,i)).map(value=>{
@@ -227,10 +324,16 @@ function calendar() {
       items.slice(0,2).map(item=>'<span class="cal-item" style="'+tagStyle(item.tag)+'">'+esc(item.title)+'</span>').join("")+
       (items.length>2?'<small>+'+(items.length-2)+'</small>':"");
     return '<button type="button" class="month-day '+(value.startsWith(month)?"":"outside")+'" data-action="select-day" data-id="'+value+
-      '" aria-label="'+value+'，'+items.length+' 项" aria-pressed="'+(value===day)+'"><strong>'+Number(value.slice(-2))+'</strong>'+displays+'</button>';
+      '" aria-label="'+value+'，'+items.length+' 项" aria-pressed="'+(value===monthDate)+'"><strong>'+Number(value.slice(-2))+'</strong>'+displays+'</button>';
   }).join("");
-  return title(monthDate.slice(0,7).replace("-"," 年 ")+" 月")+tools+'<div class="month-grid">'+"一二三四五六日".split("").map(x=>'<span class="month-label">'+x+'</span>').join("")+cells+
-    '</div><div class="toolbar"><h2>'+esc(shortDay(day))+'</h2>'+button("查看今日排程","page","today")+'</div>'+agenda(calEvents(day),true);
+  const start=localDate(monthStart);
+  start.setMonth(start.getMonth()+1,0);
+  const list=Array.from({length:start.getDate()},(_,i)=>shiftDay(monthStart,i)).map(value=>{
+    const items=calEvents(value);
+    return items.length||value===monthDate||value===today?daySection(value,items):"";
+  });
+  return title("月列表")+tools+'<div class="month-grid">'+"一二三四五六日".split("").map(x=>'<span class="month-label">'+x+'</span>').join("")+cells+
+    '</div><div class="calendar-list">'+list.join("")+'</div>';
 }
 
 function textPreview(html) {
@@ -284,11 +387,20 @@ function settings() {
   const themeOptions=Object.entries(layout.tokens.themes).map(([key,value])=>'<button type="button" data-action="theme" data-id="'+key+
     '" aria-pressed="'+(prefs.theme===key)+'"><span class="swatch" style="--sample:'+value.accent+'"></span>'+esc(value.label)+'</button>').join("");
   const onlyHome = mode==="home"?'<p class="muted">在家中服务设置提醒同步密钥后，用 iPhone 快捷指令读取专用数据源。</p>'+
-    '<p><code>'+esc(endpoint("/api/reminders"))+'</code></p>':'<p class="muted">家中会话可以把勾选的日程交给 iPhone 快捷指令同步。</p>';
+    '<p><code>'+esc(endpoint(archivePath("/api/reminders")))+'</code></p>':'<p class="muted">家中会话可以把勾选的日程交给 iPhone 快捷指令同步。</p>';
+  const records=mode==="home"?slots:localSlots();
   return '<div class="stack">'+title("设置")+'<section class="panel stack"><h2>家中连接</h2><form id="connection-form" class="stack">'+
-    field("address","Tailscale HTTPS 地址",prefs.address,"url")+'<div class="row"><button name="intent" value="save" class="primary">保存地址</button><button name="intent" value="test">测试连接</button></div></form>'+
-    '<label>下次预选 <select data-change="default-session"><option value="home"'+selected(prefs.defaultSession==="home")+'>与家中同步</option><option value="local"'+selected(prefs.defaultSession==="local")+'>仅当前设备</option></select></label>'+
-    '<div>'+button("结束并切换会话","end-session")+'</div><details><summary>如何连接 Tailscale</summary>'+guideContent()+'</details></section>'+
+    field("address","Tailscale HTTPS 地址",prefs.address,"url")+field("key","访问密钥","","password",'autocomplete="off"')+
+    '<p class="muted">首次打开直接进入本机。保存地址和密钥后，刷新本标签页才连接家中服务。密钥保留在当前标签页的会话中。</p>'+
+    '<div class="row"><button name="intent" value="save" class="primary">保存连接设置</button><button name="intent" value="test">测试连接</button>'+
+    button("刷新并应用","apply-connection")+(prefs.address?button("刷新并使用本机","use-local"):"")+'</div></form>'+
+    '<details><summary>如何连接 Tailscale</summary>'+guideContent()+'</details></section>'+
+    '<section class="panel stack"><h2>存档</h2><p class="muted">当前使用'+(mode==="home"?"家中":"本机")+'存档。切换、创建、合并均保留原存档。</p>'+
+    '<div class="row"><label>存档位 <select data-change="slot" aria-label="选择存档位">'+records.map(slot=>
+      '<option value="'+esc(slot.id)+'"'+selected(slot.id===activeSlot)+'>'+esc(slot.name)+'</option>').join("")+'</select></label>'+
+    button("＋ 新建存档","new-archive","","quiet")+button("合并存档","merge-archive")+'</div></section>'+
+    '<section class="panel stack"><h2>日程编辑</h2><label>默认输入方式 <select data-change="timing-default"><option value="end"'+selected(prefs.timing==="end")+
+    '>输入结束时间</option><option value="duration"'+selected(prefs.timing==="duration")+'>输入持续时长</option></select></label></section>'+
     '<section class="panel stack"><h2>主题颜色</h2><div class="theme-options">'+themeOptions+'</div></section>'+
     '<section class="panel stack"><h2>Apple 提醒事项</h2>'+onlyHome+'<p><a href="./reminders-setup.md" target="_blank" rel="noopener">查看 iPhone 快捷指令配置</a></p></section>'+
     '<section class="panel stack"><h2>会话数据</h2><div class="row">'+button("导出 JSON 备份","backup")+
@@ -296,20 +408,20 @@ function settings() {
 }
 
 function tags() {
-  return title("共享标签")+'<div class="toolbar">'+button("＋ 新建标签","edit-tag","","primary")+'</div>'+
+  return heading("共享标签")+'<div class="toolbar">'+button("＋ 新建标签","edit-tag","","primary")+'</div>'+
     data.tags.map(item=>'<div class="data-row"><div>'+tagChip(item.id)+' <small class="muted">'+data.events.filter(e=>e.tags?.includes(item.id)||e.tag===item.id).length+
       ' 日程 · '+data.plans.filter(p=>p.tags?.includes(item.id)||p.tag===item.id).length+' 计划 · 月历'+(item.month?"显示":"隐藏")+
       '</small></div>'+button("编辑","edit-tag",item.id)+'</div>').join("");
 }
 function sources() {
-  return '<div class="stack">'+title("日历来源")+'<section class="panel stack"><h2>导入 .ics</h2><label>选择日历文件<input id="import-ics" type="file" accept=".ics,text/calendar"></label></section>'+
+  return '<div class="stack">'+heading("日历来源")+'<section class="panel stack"><h2>导入 .ics</h2><label>选择日历文件<input id="import-ics" type="file" accept=".ics,text/calendar"></label></section>'+
     '<form class="panel stack" id="feed-form"><h2>订阅日历</h2>'+field("name","名称")+
     field("url","HTTPS 或 webcal 网址","","text","required")+'<div><button class="primary">新增订阅并刷新</button></div></form>'+
     data.feeds.map(feed=>'<div class="data-row"><strong>'+esc(feed.name)+'</strong><div class="row">'+button("刷新","refresh-feed",feed.id)+button("移除","remove-feed",feed.id,"danger")+'</div></div>').join("")+
     '</div>';
 }
 function exportView() {
-  return '<form class="stack" id="export-form">'+title("日历导出")+
+  return '<form class="stack" id="export-form">'+heading("日历导出")+
     '<div class="form-grid">'+field("from","开始日期","","date")+field("until","结束日期","","date")+'</div>'+
     '<fieldset><legend>按标签匹配任意一项</legend><div class="row">'+data.tags.map(item=>'<label class="checkbox"><input type="checkbox" name="tags" value="'+esc(item.id)+'">'+tagChip(item.id)+'</label>').join("")+
     '<label class="checkbox"><input type="checkbox" name="tags" value="untagged">无标签</label></div></fieldset>'+
@@ -337,33 +449,36 @@ function review() {
   const late=completed.filter(e=>+new Date(e.completedAt)>+eventMoments(e).end).length;
   const missed=events.filter(e=>!e.completedAt&&+eventMoments(e).end<now).length;
   const rate=events.length?Math.round(100*completed.length/events.length):0;
-  return '<div class="stack">'+title("每日回顾")+'<div class="row">'+dayControl(day,"day")+'</div><div class="panel stack"><h2>今日完成率 '+rate+'%</h2><progress value="'+rate+'" max="100"></progress><p>'+
+  return '<div class="stack">'+heading("每日回顾")+'<div class="row">'+dayControl(day,"day")+'</div><div class="panel stack"><h2>今日完成率 '+rate+'%</h2><progress value="'+rate+'" max="100"></progress><p>'+
     completed.length+' / '+events.length+' 项完成 · '+(completed.length-late)+' 项按时完成</p></div><div class="panel"><h2>未按计划 '+(late+missed)+' 项</h2><p>晚完成 '+late+' 项 · 已过时段 '+missed+' 项 · 仍可安排 '+(events.length-completed.length-missed)+' 项</p></div></div>';
 }
 function templates() {
-  return '<div class="stack">'+title("日模板")+'<div class="row">'+button("＋ 新建模板","new-template","","primary")+button("从当天保存模板","template-from-day")+'</div>'+
+  return '<div class="stack">'+heading("日模板")+'<div class="row">'+button("＋ 新建模板","new-template","","primary")+button("从当天保存模板","template-from-day")+'</div>'+
     data.templates.map(item=>'<div class="data-row"><strong>'+esc(item.title)+'</strong><div class="row">'+button("编辑","edit-template",item.id)+button("套用","apply-template",item.id,"quiet")+'</div></div>').join("")+
     (data.templates.length?"":'<p class="empty">可以先排好一天，再把它存为模板。</p>')+'</div>';
 }
 
-const views={today,plans,calendar,notes,"note-editor":noteEditor,settings,tags,sources,export:exportView,review,templates};
+const views={today,plans,calendar,notes,"note-editor":noteEditor,settings,tags,sources,export:exportView,review,templates,"template-edit":templateView};
 function render() {
-  if (!mode) { startup(); return; }
+  if (booting) {
+    app.innerHTML='<main class="shell"><div class="content"><h1>个人规划</h1><p>正在连接家中存档…</p></div></main>';return;
+  }
   app.innerHTML=shell(views[page]());
   showExportCount();
 }
 
 const dialogForm = (kind,heading,body,extra="") => '<form data-form="'+kind+'">'+title(heading)+body+
   '<div class="submit-bar">'+extra+button("取消","close-dialog")+'<button class="primary">保存</button></div></form>';
-function dialog(content) {
+function dialog(content,wide=false) {
+  editor.classList.toggle("editor-wide",wide);
   editor.innerHTML=content;
   if (!editor.open) editor.showModal();
 }
-const tagChoices = () => [["","无标签"],...data.tags.map(item=>[item.id,item.name])];
 function tagFields(item) {
-  return select("tag","主标签",tagChoices(),item.tag||"")+'<details><summary>其他标签</summary><div class="row">'+
-    data.tags.map(tag=>'<label class="checkbox"><input type="checkbox" name="tags" value="'+esc(tag.id)+'"'+check(item.tags?.includes(tag.id) && item.tag!==tag.id)+'>'+tagChip(tag.id)+'</label>').join("")+
-    '</div></details>';
+  const choices=(name,type)=>data.tags.map(t=>'<label class="tag-choice" style="'+tagStyle(t.id)+'"><input type="'+type+'" name="'+name+
+    '" value="'+esc(t.id)+'"'+check(type==="radio"?item.tag===t.id:item.tags?.includes(t.id)&&item.tag!==t.id)+'>'+esc(t.name)+'</label>').join("");
+  return '<fieldset class="tag-field"><legend>主标签</legend><div class="row"><label class="tag-choice"><input type="radio" name="tag" value=""'+check(!item.tag)+
+    '>无标签</label>'+choices("tag","radio")+'</div></fieldset><details><summary>其他标签</summary><div class="row">'+choices("tags","checkbox")+'</div></details>';
 }
 function linksField(item) {
   return '<details><summary>关联备忘录'+(item.notes?.length ? "（"+item.notes.length+"）":"")+'</summary>'+
@@ -371,20 +486,22 @@ function linksField(item) {
       '<p class="muted">可从左上角切换到备忘录，新建后回来关联。</p>')+'</details>';
 }
 function iconField(item) {
-  return '<details><summary>图标'+(icons[item.icon] ? " · "+icons[item.icon]:"")+'</summary><div class="icon-picker">'+
-    button("无图标","choose-icon","",item.icon?"":"selected")+Object.entries(icons).map(([key,label])=>
-    '<button type="button" data-action="choose-icon" data-id="'+key+'" aria-pressed="'+(item.icon===key)+'">'+icon(key)+label+'</button>').join("")+
+  const iconButton=(key,label,content) => '<button type="button" data-action="choose-icon" data-id="'+key+'" title="'+esc(label)+
+    '" aria-label="'+esc(label)+'" aria-pressed="'+((item.icon||"")===key)+'">'+content+'</button>';
+  return '<details><summary>图标 '+icon(item.icon)+'</summary><div class="icon-picker">'+
+    iconButton("","无图标",'<span aria-hidden="true">∅</span>')+Object.entries(icons).map(([key,label])=>iconButton(key,label,icon(key))).join("")+
     '</div><input type="hidden" name="icon" value="'+esc(item.icon||"")+'"></details>';
 }
 function planEditor(item=null) {
-  item ||= {id:id(),title:"",kind:planKind,priority:50,minutes:30};
+  item ||= {id:id(),title:"",kind:"task",priority:50,minutes:30};
   options.set("plan",item);
   dialog(dialogForm("plan",get("plans",item.id)?"编辑计划":"新建计划",
     field("title","名称",item.title,"text","required maxlength=200")+
-    '<div class="form-grid">'+select("kind","类型",[["task","待办"],["goal","长期目标"],["inbox","收件箱"]],item.kind||"task")+
-    field("priority","数字优先级",item.priority??50,"number","step=any required")+field("due","截止日",item.due||"","date")+'</div>'+
-    '<div class="row">'+button("高","preset-priority","75")+button("中","preset-priority","50")+button("低","preset-priority","25")+'</div>'+
-    tagFields(item)+iconField(item)+linksField(item)+'<details><summary>高级设置</summary>'+field("minutes","预计分钟数",item.minutes??30,"number","min=1 max=1440")+
+    '<div class="form-grid">'+select("kind","类型",planKinds,item.kind||"task")+
+    field("due","截止日",item.due||"","date")+field("minutes","预计分钟数",item.minutes??30,"number","min=1 max=1440 required")+'</div>'+
+    '<div class="priority-control"><label class="priority-input '+priorityTone(item.priority??50)+'">数字优先级<input name="priority" type="number" step="any" required value="'+esc(item.priority??50)+'"></label>'+
+    '<div class="row">'+button("高","preset-priority","75","priority high")+button("中","preset-priority","50","priority medium")+button("低","preset-priority","25","priority low")+'</div></div>'+
+    tagFields(item)+iconField(item)+linksField(item)+'<details><summary>高级设置</summary>'+
     '<label>备注<textarea name="memo">'+esc(item.memo)+'</textarea></label>'+field("parentId","所属目标",item.parentId||"","hidden").replace("<label>所属目标","<label>")+
     (item.kind==="goal"?'<div class="row">'+button("新建下一步","goal-step",item.id)+'</div>':"")+'</details>'+
     (item.kind==="goal"?data.plans.filter(p=>p.parentId===item.id).map(p=>'<div class="data-row">'+esc(p.title)+button("编辑","edit-plan",p.id)+'</div>').join(""):""),
@@ -394,34 +511,66 @@ function planEditor(item=null) {
 function eventEditor(item=null, context={}) {
   item ||= {id:id(),title:"",date:day,start:"09:00",end:"09:30",tags:[],notes:[]};
   options.set("event",{item,context});
+  const linked=get("plans",item.planId);
   const transition = context.proposal ? '<div class="panel"><strong>自然语言变更预览</strong><p>'+esc(context.proposal)+'</p></div>' : "";
   const reminder = '<div class="small-stack"><label class="checkbox"><input name="reminder" type="checkbox"'+check(item.reminder?.enabled)+
-    '>同步到 Apple 提醒事项</label><div class="form-grid">'+select("reminderKind","提醒方式",[["normal","普通"],["urgent","紧急"]],item.reminder?.urgent?"urgent":"normal")+
+    '>同步到 Apple 提醒事项</label><div class="form-grid" data-reminder-options>'+select("reminderKind","提醒方式",[["normal","普通"],["urgent","紧急"]],item.reminder?.urgent?"urgent":"normal")+
     field("reminderBefore","提前分钟",item.reminder?.minutes??10,"number","min=0 max=10080")+'</div>'+
-    (mode==="local"?'<p class="muted">本机保留勾选。自动同步使用家中会话的数据。</p>':"")+'</div>';
-  const timing = item.timing === "duration";
+    (mode==="local"?'<p class="muted" data-reminder-options>本机保留勾选。自动同步使用家中会话的数据。</p>':"")+'</div>';
+  const timing = (item.timing || prefs.timing) === "duration";
   const duration = (hm(item.end)-hm(item.start)+1440)%1440 || 30;
   dialog(dialogForm("event",context.template?"编辑模板时间块":get("events",item.id)?"编辑日程":"新建日程",
-    (!context.template?'<div class="row">'+select("planImport","从计划带入",
-      [["","选择计划"],...data.plans.filter(p=>!p.done&&p.kind!=="goal").map(p=>[p.id,p.title])],item.planId||"")+button("找空档","find-slot")+
-      '<div id="slots" class="row" aria-live="polite"></div></div>':"")+
+    '<div class="event-editor-grid">'+(!context.template?'<aside id="day-occupancy" class="panel"></aside>':"")+
+    '<div class="editor-fields">'+(linked?'<p class="muted">来自计划 · '+esc(linked.title)+'</p>':"")+
     field("title","标题",item.title,"text","required maxlength=200")+
-    '<div class="form-grid">'+field("date","日期",item.date,"date","required")+field("start","开始",item.start,"time","required")+
-    '<div><div class="field-top"><label id="ends-label" for="time-end">'+(timing?"持续分钟":"结束")+'</label>'+
+    '<div class="form-grid">'+(!context.template?field("date","日期",item.date,"date","required"):'<input type="hidden" name="date" value="'+esc(item.date)+'">')+
+    '<div class="time-input" data-time-field>'+field("start","开始",item.start,"time","required")+'</div>'+
+    '<div data-time-field><div class="field-top"><label id="ends-label" for="time-end">'+(timing?"持续分钟":"结束")+'</label>'+
     button(timing?"改用结束":"改用时长","timing-mode")+'</div><input id="time-end" name="timeEnd" type="'+(timing?"number":"time")+'" value="'+
     esc(timing?duration:item.end)+'" '+(timing?"min=1 max=1440":"")+' required><input type="hidden" name="timing" value="'+(timing?"duration":"end")+'"></div></div>'+
     '<label class="checkbox"><input name="allDay" type="checkbox"'+check(item.allDay)+'>全天</label>'+
+    (!context.template?'<div data-time-field class="row">'+button("找空档","find-slot")+'<div id="slots" class="row" aria-live="polite"></div></div>':"")+
     (context.template?"":reminder)+tagFields(item)+iconField(item)+linksField(item)+
-    '<details><summary>高级设置</summary><label>备注<textarea name="memo">'+esc(item.memo)+'</textarea></label></details>'+transition,
-    get("events",item.id) && !context.template ? button("删除","delete-event",item.id,"danger"):""));
+    '<details><summary>高级设置</summary><label>备注<textarea name="memo">'+esc(item.memo)+'</textarea></label></details>'+transition+'</div></div>',
+    get("events",item.id) && !context.template ? button("删除","delete-event",item.id,"danger"):""),!context.template);
   adjustEventForm(editor.querySelector("form"));
 }
 function adjustEventForm(form) {
   const disabled=form.elements.allDay.checked;
+  for (const field of form.querySelectorAll("[data-time-field]")) field.hidden=disabled;
   form.elements.start.disabled=disabled;
   form.elements.timeEnd.disabled=disabled;
-  if (form.elements.reminderKind) form.elements.reminderKind.disabled=!form.elements.reminder.checked;
-  if (form.elements.reminderBefore) form.elements.reminderBefore.disabled=!form.elements.reminder.checked;
+  if (form.elements.reminder) {
+    const hidden=!form.elements.reminder.checked;
+    for (const field of form.querySelectorAll("[data-reminder-options]")) field.hidden=hidden;
+    form.elements.reminderKind.disabled=hidden;
+    form.elements.reminderBefore.disabled=hidden;
+  }
+  renderOccupancy(form);
+}
+function renderOccupancy(form) {
+  const panel=form.querySelector("#day-occupancy");
+  if (!panel) return;
+  const date=form.elements.date.value;
+  const intervals=dayIntervals(data.events,date,options.get("event").item.id);
+  const marks=Array.from({length:13},(_,index)=>'<span class="axis-mark" style="--at:'+index/12*100+'%">'+(index===12?"24:00":clock(index*120))+'</span>');
+  const laneEnds=[];
+  const blocks=intervals.map(slot=>{
+    let lane=laneEnds.findIndex(end=>end<=slot.start);
+    if(lane<0)lane=laneEnds.length;
+    laneEnds[lane]=slot.end;
+    return {...slot,lane};
+  });
+  const block=(start,end,style,extra,label) => '<span class="axis-block '+extra+'" style="'+style+
+    ';--at:'+start/14.4+'%;--length:'+(end-start)/14.4+'%" title="'+esc(label)+'" aria-label="'+esc(label)+'"></span>';
+  const proposed=form.elements.allDay.checked||!form.elements.start.value?"":
+    block(hm(form.elements.start.value),Math.min(1440,hm(form.elements.start.value)+durationFrom(form)),"","axis-draft","正在编辑的时间");
+  panel.innerHTML='<h2>当日占用</h2><p class="muted">'+(date?esc(shortDay(date)):"选择日期")+
+    ' · 虚线框为当前编辑时段</p><div class="axis">'+marks.join("")+blocks.map(slot=>{
+      const width=100/Math.max(1,laneEnds.length);
+      return block(slot.start,slot.end,tagStyle(slot.event.tag)+';--left:'+width*slot.lane+'%;--width:'+width+'%',"",
+        clock(slot.start)+"–"+(slot.end===1440?"24:00":clock(slot.end))+(tag(slot.event.tag).name?" · "+tag(slot.event.tag).name:""));
+    }).join("")+proposed+'</div>';
 }
 function durationFrom(form) {
   const amount=form.elements.timing.value==="duration" ? Number(form.elements.timeEnd.value) :
@@ -437,30 +586,33 @@ function toggleTiming(form) {
   else {input.removeAttribute("min");input.removeAttribute("max");input.value=clock(hm(form.elements.start.value)+amount);}
   $("#ends-label").textContent=next==="duration"?"持续分钟":"结束";
   form.querySelector('[data-action="timing-mode"]').textContent=next==="duration"?"改用结束":"改用时长";
+  renderOccupancy(form);
 }
-function templateForm() {
-  if (!templateDraft) return;
+function templateView() {
+  if (!templateDraft) return heading("日模板");
   const {title:name,blocks,date,apply}=templateDraft;
-  const conflicts = apply ? blocks.filter(block=>!block.allDay && data.events.some(e=>{
-    const other=eventMoments(e);
-    return overlap(eventMoments({...block,date,endDate:undefined}),other);
-  })).length : 0;
-  dialog('<form data-form="template">'+title(apply?"套用日模板":"编辑日模板")+
+  const entries=eventsOn(blocks.map(block=>({...block,date,endDate:undefined})),date);
+  const existing=apply?eventsOn(data.events,date):[];
+  const source=entries.concat(existing);
+  const intervals=dayIntervals(source,date);
+  const conflicts=intervals.filter(slot=>entries.some(block=>block.id===slot.event.id)&&intervals.some(other=>slot!==other&&overlap(slot,other))).length;
+  return '<form id="template-form" class="stack" data-form="template">'+heading(apply?"套用日模板":"编辑日模板")+
     (apply?field("date","套用日期",date,"date","required"):field("title","模板名称",name,"text","required"))+
-    '<div class="small-stack">'+blocks.map((item,i)=>'<div class="data-row"><strong>'+esc((item.allDay?"全天":item.start+"–"+item.end)+"　"+item.title)+'</strong><div class="row">'+
-      button("编辑","edit-template-block",i)+button("移除","remove-template-block",i,"danger")+'</div></div>').join("")+'</div><div class="row">'+button("＋ 时间块","new-template-block")+
-    (conflicts?'<span class="muted">'+conflicts+' 项与已有日程冲突，请编辑或移除后再套用。</span>':"")+'</div>'+
-    '<div class="submit-bar">'+button("取消","cancel-template")+'<button class="primary">'+(apply?"套用":"保存模板")+'</button></div></form>');
+    '<div class="toolbar">'+button("＋ 新建时间块","new-template-block","", "quiet")+
+    (conflicts?'<span class="muted">'+conflicts+' 项存在时间冲突'+(apply?"。仍可套用，套用后在今日处理。":"。可点击安排修改。")+'</span>':"")+
+    '</div><div class="cols '+(apply?"":"template-only")+'"><section><h2>'+ (apply?"待套用时间表":"模板时间表")+'</h2>'+agenda(entries,{date,draft:true,source})+
+    '</section>'+(apply?'<section><h2>已有安排</h2>'+agenda(existing,{date,compact:true,source})+'</section>':"")+'</div>'+
+    '<div class="toolbar">'+button("取消","cancel-template")+'<button class="primary">'+(apply?"套用到当天":"保存模板")+'</button></div></form>';
 }
 function readTemplateForm() {
-  const form=editor.querySelector('[data-form="template"]');
+  const form=$("#template-form");
   if (!form) return;
   if (form.elements.date) templateDraft.date=form.elements.date.value;
   if (form.elements.title) templateDraft.title=form.elements.title.value;
 }
 function openTemplate(item, apply=false) {
-  templateDraft={id:item?.id||id(),title:item?.title||"",blocks:structuredClone(item?.blocks||[]),date:day,apply};
-  templateForm();
+  templateDraft={id:item?.id||id(),title:item?.title||"",blocks:structuredClone(item?.blocks||[]).map(block=>({...block,id:id()})),date:day,apply};
+  goto("template-edit");
 }
 async function updateIcs(text,source,feed) {
   const library=await import("./assets/ical.mjs");
@@ -515,7 +667,10 @@ function command(query) {
   if (/只看|筛选|只显示/.test(query)) {
     if (/延期|逾期/.test(query)) {planFilter="overdue"; return goto("plans");}
     const match=data.tags.find(item=>query.includes(item.name));
-    if (match) {tagFilter=match.id;return goto(page==="plans"?"plans":page==="calendar"?"calendar":"today");}
+    if (match) {
+      const view=["plans","calendar"].includes(page)?page:"today";
+      filters[view]=new Set([match.id]);return goto(view);
+    }
   }
   if (/回顾|完成率/.test(query)) {if (/昨天/.test(query)) day=shiftDay(dateKey(),-1);return goto("review");}
   if (/月历/.test(query)) {calendarMode="month";if (/详情/.test(query)) prefs.monthMode="detailed";return goto("calendar");}
@@ -535,11 +690,62 @@ function command(query) {
   notice("可试「只看已延期任务」「打开备忘录」或「把完整日程标题推迟 30 分钟」。");
 }
 
+function focusCalendarDay(value) {
+  render();
+  const target=app.querySelector('[data-calendar-day="'+value+'"]');
+  target?.focus({preventScroll:true});
+  target?.scrollIntoView({block:"nearest"});
+}
+
+function archiveMergeForm() {
+  const local=localSlots().filter(slot=>mode==="home"||slot.id!==activeSlot);
+  const home=mode==="home"?slots.filter(slot=>slot.id!==activeSlot):[];
+  const choices=[...local.map(slot=>["local:"+slot.id,"本机 · "+slot.name]),
+    ...home.map(slot=>["home:"+slot.id,"家中 · "+slot.name])];
+  if (!choices.length) return notice("先新增另一个存档，再进行合并");
+  options.delete("merge-preview");
+  dialog(dialogForm("archive-merge","合并到新存档",
+    '<p class="muted">以当前存档和一个所选存档为来源。相同的记录合并，同 ID 的不同版本按下方选择保留。两个原存档都会保留。</p>'+
+    select("source","另一个存档",choices,choices[0][0])+
+    select("preference","同一条记录有差异时",[["current","保留当前存档版本"],["other","保留所选存档版本"]],"current")+
+    field("name","合并后的存档名称","合并 · "+dateKey(),"text","required maxlength=80")+
+    '<div class="panel" data-merge-preview hidden aria-live="polite"></div>'));
+  editor.querySelector('[type="submit"], button:not([type])').textContent="预览合并";
+}
+
+async function mergeSource(value) {
+  const [location,key]=value.split(":");
+  if (location==="local") {
+    const record=localSlots().find(slot=>slot.id===key);
+    if (!record) throw new Error("该存档不存在");
+    return normalize(record.data);
+  }
+  if (mode==="home" && location==="home") return normalize((await api(archivePath("/api/state",key))).data);
+  throw new Error("该存档不可用");
+}
+
+async function saveNewArchive(name,value) {
+  if (saving) throw new Error("正在保存，请稍后再试");
+  if(!name.trim()) throw new Error("请输入存档名称");
+  const record=await createArchive(name.trim(),value);
+  if (mode==="home") slots=(await api("/api/archives")).archives;
+  await openArchive(record.id);
+  editor.close();render();notice("已切换到新存档："+record.name);
+}
+
+function setPriorityColour(input) {
+  input.closest(".priority-input")?.classList.remove("high","medium","low");
+  if(input.value!=="") input.closest(".priority-input")?.classList.add(priorityTone(Number(input.value)));
+}
+
 const clicks = {
   modules:()=>{moduleMenu=!moduleMenu;render();if(moduleMenu) app.querySelector(".module-menu button")?.focus();},
   page:goto,
-  "start-local":()=>start("local"),
-  "end-session":()=>{mode=null;secret="";homeAddress="";data=newData();render();},
+  back:goto,
+  "apply-connection":()=>{if(!saving)location.reload();},
+  "use-local":()=>{if(!saving){sessionStorage.removeItem("pp.home");location.reload();}},
+  "new-archive":()=>dialog(dialogForm("archive-new","新建空存档",field("name","存档名称","","text","required maxlength=80"))),
+  "merge-archive":archiveMergeForm,
   "close-dialog":()=>editor.close(),
   day:value=>{day=shiftDay(day,Number(value));render();},
   "today-date":()=>{day=dateKey();render();},
@@ -548,9 +754,9 @@ const clicks = {
     else {const d=localDate(monthDate.slice(0,8)+"01");d.setMonth(d.getMonth()+Number(value));monthDate=dateKey(d);day=monthDate;}
     render();
   },
-  "calendar-today":()=>{day=monthDate=dateKey();render();},
-  "select-day":value=>{day=value;render();},
-  "plan-kind":value=>{planKind=value;render();},
+  "calendar-today":()=>{monthDate=dateKey();focusCalendarDay(monthDate);},
+  "select-day":value=>{monthDate=value;focusCalendarDay(value);},
+  "clear-filter":key=>{filters[key].clear();updateFilter(key);},
   "cal-mode":value=>{calendarMode=value;render();},
   "month-mode":value=>{prefs.monthMode=value;savePrefs();render();},
   theme:value=>{prefs.theme=value;savePrefs();setTheme();render();},
@@ -562,7 +768,7 @@ const clicks = {
       tag:plan.tag,tags:plan.tags,notes:plan.notes,icon:plan.icon,planId:plan.id});
   },
   "goal-step":key=>planEditor({id:id(),title:"",kind:"task",priority:get("plans",key)?.priority??50,minutes:30,parentId:key}),
-  "preset-priority":value=>editor.querySelector('[name="priority"]').value=value,
+  "preset-priority":value=>{const input=editor.querySelector('[name="priority"]');input.value=value;setPriorityColour(input);},
   "timing-mode":()=>toggleTiming(editor.querySelector("form")),
   "choose-icon":(value,element)=>{
     const field=editor.querySelector('[name="icon"]');
@@ -574,13 +780,17 @@ const clicks = {
   },
   "find-slot":()=>{
     const form=editor.querySelector("form"), current=options.get("event").item;
-    const found=availableSlots(data.events,form.elements.date.value,durationFrom(form),current.id);
-    $("#slots").innerHTML=found.length?found.map(start=>button(start+"–"+clock(hm(start)+durationFrom(form)),"select-slot",start,"quiet")).join(""):'<span class="muted">没有足够长的空档。</span>';
+    const duration=durationFrom(form), start=form.elements.start.value;
+    const found=availableSlots(data.events,form.elements.date.value,duration,current.id,start?hm(start):540);
+    $("#slots").innerHTML=found.length?found.map(start=>button(start+"–"+
+      (hm(start)+duration===1440?"24:00":clock(hm(start)+duration)),"select-slot",start,"quiet")).join(""):
+      '<span class="muted">这一天没有足够长的连续空档。</span>';
   },
   "select-slot":start=>{
     const form=editor.querySelector("form"), duration=durationFrom(form);
     form.elements.start.value=start;
     if (form.elements.timing.value==="end") form.elements.timeEnd.value=clock(hm(start)+duration);
+    renderOccupancy(form);
   },
   "delete-event":async key=>{if(confirm("删除这条日程？")){await remove("events",key);editor.close();render();}},
   "delete-plan":async key=>{if(confirm("删除这条计划？")){await remove("plans",key);editor.close();render();}},
@@ -614,7 +824,7 @@ const clicks = {
       next.tags=next.tags.filter(t=>t.id!==key);
       for (const item of [...next.events,...next.plans]) {if(item.tag===key)item.tag="";if(item.tags)item.tags=item.tags.filter(id=>id!==key);}
     });
-    if(tagFilter===key)tagFilter="";
+    for(const filter of Object.values(filters)) filter.delete(key);
     editor.close();render();
   },
   "refresh-feed":key=>refreshFeed(get("feeds",key)),
@@ -629,9 +839,13 @@ const clicks = {
   "apply-template":key=>openTemplate(get("templates",key),true),
   "template-from-day":()=>openTemplate({title:shortDay(day)+"模板",blocks:eventsOn(data.events,day).filter(e=>!e.source && e.date===day)}),
   "new-template-block":()=>{readTemplateForm();eventEditor({id:id(),title:"",date:templateDraft.date,start:"09:00",end:"09:30"},{template:true,index:templateDraft.blocks.length});},
-  "edit-template-block":index=>{readTemplateForm();eventEditor({...templateDraft.blocks[index],date:templateDraft.date},{template:true,index:Number(index)});},
-  "remove-template-block":index=>{readTemplateForm();templateDraft.blocks.splice(index,1);templateForm();},
-  "cancel-template":()=>{templateDraft=null;editor.close();},
+  "edit-template-block":key=>{
+    readTemplateForm();
+    const index=templateDraft.blocks.findIndex(block=>block.id===key);
+    if(index>=0)eventEditor({...templateDraft.blocks[index],date:templateDraft.date},{template:true,index});
+  },
+  "remove-template-block":key=>{readTemplateForm();templateDraft.blocks=templateDraft.blocks.filter(block=>block.id!==key);render();},
+  "cancel-template":()=>{templateDraft=null;goto("templates");},
   "copy-link":async value=>{await navigator.clipboard.writeText(value);notice("已复制订阅链接");},
   "revoke-subscription":async value=>{if(confirm("吊销这个订阅链接？")){await api("/api/subscriptions/revoke",{body:{id:value}});editor.close();notice("链接已吊销");}},
 };
@@ -647,6 +861,7 @@ document.addEventListener("pointerdown",event=>{
 document.addEventListener("input",event=>{
   if (event.target.id==="note-search") $("#note-rows").innerHTML=noteRows(event.target.value);
   if (event.target.closest("#export-form")) showExportCount();
+  if (event.target.name==="priority") setPriorityColour(event.target);
 });
 document.addEventListener("change",async event=>{
   const target=event.target, action=target.dataset.change;
@@ -658,18 +873,22 @@ document.addEventListener("change",async event=>{
     } else if (target.hasAttribute("data-plan-done")) {
       await setItem("plans",{...get("plans",target.dataset.planDone),done:target.checked});
       render();
-    } else if (action==="tag-filter") {tagFilter=target.value;render();}
+    } else if (target.dataset.filter && filters[target.dataset.filter]) {
+      const key=target.dataset.filter;
+      if (target.checked) filters[key].add(target.value); else filters[key].delete(target.value);
+      updateFilter(key,target.value);
+    }
     else if (action==="plan-sort") {planSort=target.value;render();}
     else if (action==="plan-filter") {planFilter=target.value;render();}
-    else if (action==="default-session") {prefs.defaultSession=target.value;savePrefs();}
+    else if (action==="timing-default") {prefs.timing=target.value;savePrefs();}
+    else if (action==="slot") {await openArchive(target.value);render();}
     else if (action==="note-color") formatNote("foreColor",target.value);
     else if (action==="note-size" && /^[235]$/.test(target.value)) formatNote("fontSize",target.value);
-    else if (target.name==="allDay"||target.name==="reminder") adjustEventForm(target.form);
-    else if (target.name==="planImport"&&target.value) {
-      const item=get("plans",target.value), start=target.form.elements.start.value;
-      target.form.elements.title.value=item.title;
-      target.form.elements.tag.value=item.tag||"";
-      target.form.elements.timeEnd.value=target.form.elements.timing.value==="duration"?item.minutes||30:clock(hm(start)+(item.minutes||30));
+    else if (target.form?.dataset.form==="event"&&["allDay","reminder","start","timeEnd","date"].includes(target.name)) {
+      if (target.form.querySelector("#slots") && ["start","timeEnd","date"].includes(target.name)) $("#slots").innerHTML="";
+      adjustEventForm(target.form);
+    } else if (target.form?.dataset.form==="template"&&target.name==="date"&&target.value) {
+      readTemplateForm();render();
     } else if (target.id==="import-ics"&&target.files[0]) {
       await updateIcs(await target.files[0].text(),"file:"+target.files[0].name);
     } else if (target.id==="restore"&&target.files[0]&&confirm("恢复备份会替换当前会话的数据。继续？")) {
@@ -679,6 +898,7 @@ document.addEventListener("change",async event=>{
     }
   } catch (error) {
     if (target.hasAttribute("data-complete")||target.hasAttribute("data-plan-done")) target.checked=!target.checked;
+    if (action==="slot") target.value=activeSlot;
     notice(error.message);
   }
 });
@@ -687,6 +907,18 @@ function selectedTags(fields) {
 }
 async function saveForm(form, fields, value) {
   const kind=form.dataset.form;
+  if(kind==="archive-new") return saveNewArchive(value.name,newData());
+  if(kind==="archive-merge") {
+    const merged=mergeArchives(data,await mergeSource(value.source),value.preference==="other");
+    const signature=canonicalJSON({slot:activeSlot,revision,name:value.name,source:value.source,preference:value.preference,data:merged.data});
+    if (signature===options.get("merge-preview")) return saveNewArchive(value.name,merged.data);
+    options.set("merge-preview",signature);
+    const preview=form.querySelector("[data-merge-preview]");
+    preview.textContent="会新增 "+merged.added+" 条记录，处理 "+merged.conflicting+" 条同 ID 差异。两个原存档都会保留。";
+    preview.hidden=false;
+    form.querySelector('[type="submit"], button:not([type])').textContent="创建合并存档";
+    return;
+  }
   if (kind==="tag") {
     await setItem("tags",{...options.get("tag"),name:value.name.trim(),tone:value.tone,month:fields.has("month")});
   }
@@ -703,11 +935,11 @@ async function saveForm(form, fields, value) {
     if (!allDay && value.timing==="end" && start===end) throw new Error("开始和结束不能相同");
     const endDate=allDay || end<=start ? shiftDay(value.date,1):value.date;
     const entry={...item,title:value.title.trim(),date:value.date,start,end,endDate,allDay,timing:value.timing,
-      tag:value.tag,tags:selectedTags(fields),notes:fields.getAll("notes"),icon:value.icon,planId:value.planImport ||
-      (context.template?item.planId:undefined),memo:value.memo,override:!!item.source,
+      tag:value.tag,tags:selectedTags(fields),notes:fields.getAll("notes"),icon:value.icon,planId:item.planId,
+      memo:value.memo,override:!!item.source,
       reminder:{enabled:fields.has("reminder"),urgent:value.reminderKind==="urgent",minutes:Number(value.reminderBefore??10)}};
     if (context.template) {
-      templateDraft.blocks[context.index]=entry;templateForm();return;
+      templateDraft.blocks[context.index]=entry;editor.close();render();return;
     }
     await setItem("events",entry);
     day=entry.date;
@@ -719,11 +951,10 @@ async function saveForm(form, fields, value) {
       const date=templateDraft.date;
       const pending=templateDraft.blocks.map(({source,externalUid,...block})=>({...block,id:id(),date,
         endDate:block.allDay||block.end<=block.start?shiftDay(date,1):date,completedAt:null}));
-      if (pending.some((e,i)=>!e.allDay&&[...data.events,...pending.slice(0,i)].some(other=>!other.allDay&&overlap(eventMoments(e),eventMoments(other))))) {
-        throw new Error("仍有冲突，请编辑或移除后再套用");
-      }
       await commit(next=>next.events.push(...pending));day=date;goto("today");
-    } else await setItem("templates",{id:templateDraft.id,title:templateDraft.title,blocks:templateDraft.blocks});
+    } else {
+      await setItem("templates",{id:templateDraft.id,title:templateDraft.title,blocks:templateDraft.blocks});goto("templates");
+    }
     templateDraft=null;
   }
   editor.close();
@@ -732,21 +963,21 @@ async function saveForm(form, fields, value) {
 document.addEventListener("submit",async event=>{
   const form=event.target, fields=new FormData(form), values=formData(form);
   event.preventDefault();
+  if (form.dataset.submitting) return;
+  form.dataset.submitting="true";
   try {
     if (form.dataset.form) return await saveForm(form,fields,values);
-    if (form.id==="home-form") {
-      const address=endpoint("/",values.address).origin;
-      secret=values.key;
-      const response=await api("/api/state",{address});
-      homeAddress=address;prefs.address=address;savePrefs();revision=response.revision;data=normalize(response.data);start("home");
-    }
     if (form.id==="connection-form") {
       const address=values.address?endpoint("/",values.address).origin:"";
       if (event.submitter?.value==="test") {
         if(!address)throw new Error("请输入服务地址");
         await api("/api/health",{address,anonymous:true});notice("家中服务可达");
       } else {
-        prefs.address=address;savePrefs();notice("连接地址已保存");
+        const previous=homeSession();
+        const key=values.key.trim()||(previous.origin===address?previous.key:"");
+        if (address&&key) sessionStorage.setItem("pp.home",JSON.stringify({origin:address,key}));
+        else sessionStorage.removeItem("pp.home");
+        prefs.address=address;savePrefs();notice(address&&!key?"地址已保存，填写访问密钥后刷新":"设置已保存，刷新后生效");
       }
     }
     if (form.id==="note-form") {
@@ -759,7 +990,7 @@ document.addEventListener("submit",async event=>{
       const {tags,external,list}=exportFilter(form);
       if (event.submitter?.value==="subscribe") {
         if (!confirm("生成持续更新的私有链接？文件日期范围仅用于下载。")) return;
-        const result=await api("/api/subscriptions",{body:{tags,external,zone:Intl.DateTimeFormat().resolvedOptions().timeZone}});
+        const result=await api("/api/subscriptions",{body:{archive:activeSlot,tags,external,zone:Intl.DateTimeFormat().resolvedOptions().timeZone}});
         const url=endpoint(result.path).href;
         dialog(title("Apple 日历订阅链接")+'<p>复制后，在 Apple 日历中选择「添加订阅日历」。</p>'+
           field("link","私有链接",url,"url","readonly")+'<div class="toolbar">'+button("复制链接","copy-link",url,"primary")+
@@ -768,9 +999,10 @@ document.addEventListener("submit",async event=>{
     }
     if (form.id==="command") command(values.query.trim());
   } catch (error) {notice(error.message);}
+  finally {delete form.dataset.submitting;}
 });
 
-render();
+boot();
 setInterval(()=>{
   if (mode && page==="today" && !editor.open && !moduleMenu && !app.contains(document.activeElement)) render();
 },30000);
