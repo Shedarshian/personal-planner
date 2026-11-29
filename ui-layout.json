@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.10.7",
+  "revision": "0.10.8",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -795,6 +795,7 @@
       "placement": "absolute marker between adjacent clock cells",
       "occupiesSpace": false,
       "pointEvents": "Flag equal instants and instants at or after a timed event's start and before its end. Keep the diamond edge.",
+      "sourceSetting": "For each imported file or subscription, suppress warning icons for its events. Keep conflict colors and individual ignore preferences; apply to future imports and refreshes of the source.",
       "ignore": "hide icons for pairs involving this event; keep conflicting time cells purple"
     },
     "agendaSpacing": {
@@ -17490,23 +17491,26 @@
     {
       "id": "calendar-sources",
       "label": "日历导入",
-      "caption": "导入文件或订阅会生成可编辑的来源标签。",
+      "caption": "导入文件或订阅会生成可编辑的来源标签。可按来源忽略冲突提示。",
       "image": "06-calendar-sources.png",
       "tab": "日历",
       "commandBar": true,
       "regions": [
         "import-file",
         "subscribe",
-        "feed-help"
+        "feed-help",
+        "imported-sources"
       ],
       "actions": [
         "importFile",
         "subscribeToFeed",
         "refreshFeed",
-        "openFeedUrl"
+        "openFeedUrl",
+        "toggleSourceConflictWarnings"
       ],
       "state": {
-        "attachSourceTag": true
+        "attachSourceTag": true,
+        "sourceConflictWarnings": "per imported source"
       },
       "views": {
         "desktop": {
@@ -18002,42 +18006,204 @@
               ]
             },
             {
-              "id": "rect-039",
-              "type": "rect",
-              "bounds": [
-                23,
-                506,
-                982,
-                83
-              ],
-              "fill": "$surfaceMuted",
-              "stroke": "$border",
-              "radius": 9,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-040",
-              "type": "text",
-              "position": [
-                34,
-                518
-              ],
-              "value": "连接家中服务可刷新 Eventernote",
-              "size": 16,
-              "color": "$ink",
-              "weight": 700
-            },
-            {
-              "id": "text-041",
-              "type": "text",
-              "position": [
-                34,
-                550
-              ],
-              "value": "日历源链接 · 另存为 .ics 后导入",
-              "size": 16,
-              "color": "$accent",
-              "weight": 700
+              "id": "imported-calendar-source-list",
+              "type": "component",
+              "role": "calendar-import-source-list",
+              "props": {
+                "ignore": "per source"
+              },
+              "children": [
+                {
+                  "id": "imported-calendars-panel",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    506,
+                    982,
+                    114
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": "$border",
+                  "radius": 8,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "imported-calendars-title",
+                  "type": "text",
+                  "position": [
+                    34,
+                    513
+                  ],
+                  "value": "已导入的日历",
+                  "size": 19,
+                  "color": "$ink",
+                  "weight": 700
+                },
+                {
+                  "id": "imported-calendar-feed",
+                  "type": "text",
+                  "position": [
+                    34,
+                    546
+                  ],
+                  "value": "iCloud 日历",
+                  "size": 16,
+                  "color": "$ink",
+                  "weight": 700
+                },
+                {
+                  "id": "imported-calendar-file",
+                  "type": "text",
+                  "position": [
+                    34,
+                    588
+                  ],
+                  "value": "课程表.ics",
+                  "size": 16,
+                  "color": "$ink",
+                  "weight": 700
+                },
+                {
+                  "id": "imported-calendar-separator",
+                  "type": "line",
+                  "points": [
+                    [
+                      34,
+                      578
+                    ],
+                    [
+                      995,
+                      578
+                    ]
+                  ],
+                  "color": "$border",
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "imported-feed-ignore-box",
+                  "type": "rect",
+                  "bounds": [
+                    775,
+                    549,
+                    16,
+                    16
+                  ],
+                  "fill": "$accent",
+                  "stroke": "$accent",
+                  "radius": 4,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "imported-feed-ignore-check",
+                  "type": "line",
+                  "points": [
+                    [
+                      778,
+                      557
+                    ],
+                    [
+                      782,
+                      561
+                    ],
+                    [
+                      788,
+                      552
+                    ]
+                  ],
+                  "color": "$surface",
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "imported-feed-ignore-label",
+                  "type": "text",
+                  "position": [
+                    798,
+                    546
+                  ],
+                  "value": "忽略冲突提示",
+                  "size": 15,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
+                  "id": "imported-file-ignore-box",
+                  "type": "rect",
+                  "bounds": [
+                    775,
+                    591,
+                    16,
+                    16
+                  ],
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "radius": 4,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "imported-file-ignore-label",
+                  "type": "text",
+                  "position": [
+                    798,
+                    588
+                  ],
+                  "value": "忽略冲突提示",
+                  "size": 15,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
+                  "id": "imported-calendar-action-0",
+                  "type": "rect",
+                  "bounds": [
+                    905,
+                    541,
+                    40,
+                    27
+                  ],
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "radius": 6,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "imported-calendar-label-0",
+                  "type": "text",
+                  "position": [
+                    911,
+                    545
+                  ],
+                  "value": "刷新",
+                  "size": 14,
+                  "color": "$muted",
+                  "weight": 700
+                },
+                {
+                  "id": "imported-calendar-action-1",
+                  "type": "rect",
+                  "bounds": [
+                    950,
+                    541,
+                    40,
+                    27
+                  ],
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "radius": 6,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "imported-calendar-label-1",
+                  "type": "text",
+                  "position": [
+                    956,
+                    545
+                  ],
+                  "value": "移除",
+                  "size": 14,
+                  "color": "#a1143d",
+                  "weight": 700
+                }
+              ]
             },
             {
               "id": "component-042",
@@ -18639,42 +18805,204 @@
               ]
             },
             {
-              "id": "rect-040",
-              "type": "rect",
-              "bounds": [
-                23,
-                506,
-                354,
-                83
-              ],
-              "fill": "$surfaceMuted",
-              "stroke": "$border",
-              "radius": 9,
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-041",
-              "type": "text",
-              "position": [
-                34,
-                518
-              ],
-              "value": "连接家中服务可刷新 Eventernote",
-              "size": 16,
-              "color": "$ink",
-              "weight": 700
-            },
-            {
-              "id": "text-042",
-              "type": "text",
-              "position": [
-                34,
-                550
-              ],
-              "value": "日历源链接 · 另存为 .ics 后导入",
-              "size": 16,
-              "color": "$accent",
-              "weight": 700
+              "id": "imported-calendar-source-list",
+              "type": "component",
+              "role": "calendar-import-source-list",
+              "props": {
+                "ignore": "per source"
+              },
+              "children": [
+                {
+                  "id": "imported-calendars-panel",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    506,
+                    354,
+                    114
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": "$border",
+                  "radius": 8,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "imported-calendars-title",
+                  "type": "text",
+                  "position": [
+                    34,
+                    513
+                  ],
+                  "value": "已导入的日历",
+                  "size": 19,
+                  "color": "$ink",
+                  "weight": 700
+                },
+                {
+                  "id": "imported-calendar-feed",
+                  "type": "text",
+                  "position": [
+                    34,
+                    546
+                  ],
+                  "value": "iCloud 日历",
+                  "size": 16,
+                  "color": "$ink",
+                  "weight": 700
+                },
+                {
+                  "id": "imported-calendar-file",
+                  "type": "text",
+                  "position": [
+                    34,
+                    588
+                  ],
+                  "value": "课程表.ics",
+                  "size": 16,
+                  "color": "$ink",
+                  "weight": 700
+                },
+                {
+                  "id": "imported-calendar-separator",
+                  "type": "line",
+                  "points": [
+                    [
+                      34,
+                      578
+                    ],
+                    [
+                      367,
+                      578
+                    ]
+                  ],
+                  "color": "$border",
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "imported-feed-ignore-box",
+                  "type": "rect",
+                  "bounds": [
+                    139,
+                    549,
+                    16,
+                    16
+                  ],
+                  "fill": "$accent",
+                  "stroke": "$accent",
+                  "radius": 4,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "imported-feed-ignore-check",
+                  "type": "line",
+                  "points": [
+                    [
+                      142,
+                      557
+                    ],
+                    [
+                      146,
+                      561
+                    ],
+                    [
+                      152,
+                      552
+                    ]
+                  ],
+                  "color": "$surface",
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "imported-feed-ignore-label",
+                  "type": "text",
+                  "position": [
+                    162,
+                    546
+                  ],
+                  "value": "忽略冲突提示",
+                  "size": 15,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
+                  "id": "imported-file-ignore-box",
+                  "type": "rect",
+                  "bounds": [
+                    139,
+                    591,
+                    16,
+                    16
+                  ],
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "radius": 4,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "imported-file-ignore-label",
+                  "type": "text",
+                  "position": [
+                    162,
+                    588
+                  ],
+                  "value": "忽略冲突提示",
+                  "size": 15,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
+                  "id": "imported-calendar-action-0",
+                  "type": "rect",
+                  "bounds": [
+                    277,
+                    541,
+                    40,
+                    27
+                  ],
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "radius": 6,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "imported-calendar-label-0",
+                  "type": "text",
+                  "position": [
+                    283,
+                    545
+                  ],
+                  "value": "刷新",
+                  "size": 14,
+                  "color": "$muted",
+                  "weight": 700
+                },
+                {
+                  "id": "imported-calendar-action-1",
+                  "type": "rect",
+                  "bounds": [
+                    322,
+                    541,
+                    40,
+                    27
+                  ],
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "radius": 6,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "imported-calendar-label-1",
+                  "type": "text",
+                  "position": [
+                    328,
+                    545
+                  ],
+                  "value": "移除",
+                  "size": 14,
+                  "color": "#a1143d",
+                  "weight": 700
+                }
+              ]
             },
             {
               "id": "component-043",
@@ -65042,7 +65370,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.10.7",
+                  "value": "软件版本 v0.10.8",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -65654,7 +65982,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.10.7",
+                  "value": "软件版本 v0.10.8",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400

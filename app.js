@@ -3,7 +3,7 @@ import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockD
   writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.3";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.7").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.10.8").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.10.6").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
@@ -52,6 +52,8 @@ const shortDay = value => new Intl.DateTimeFormat("zh-CN",{month:"numeric",day:"
 const get = (kind, key) => data[kind].find(item=>item.id===key);
 const untagged = {name:"",tone:"external"};
 const tag = key => get("tags",key) || untagged;
+const sourceIgnoresConflicts = source => Boolean(source&&tag(sourceTagId(source)).ignoreConflicts);
+const ignoresConflicts = item => item.ignoreConflict||sourceIgnoresConflicts(item.source);
 const hex = value => /^#[\da-f]{6}$/i.test(value) ? value : "";
 const rgb = color => [1,3,5].map(offset=>parseInt(color.slice(offset,offset+2),16));
 const customColour = (color, target, ratio) => "#"+rgb(color).map(channel=>Math.round(channel*(1-ratio)+target*ratio).toString(16).padStart(2,"0")).join("");
@@ -322,8 +324,8 @@ function agenda(events, {date=day,compact=false,draft=false,source=events,showDe
     const meta=eventMeta(item);
     const thisSlot=intervals.get(item.id), previous=intervals.get(events[i-1]?.id);
     const collisions=thisSlot?[...intervals.values()].filter(other=>other!==thisSlot && overlap(other,thisSlot)):[];
-    const warning=!item.ignoreConflict && collisions.some(other=>!other.event.ignoreConflict);
-    const adjacent=warning && previous && !previous.event.ignoreConflict && overlap(thisSlot,previous);
+    const warning=!ignoresConflicts(item) && collisions.some(other=>!ignoresConflicts(other.event));
+    const adjacent=warning && previous && !ignoresConflicts(previous.event) && overlap(thisSlot,previous);
     const rowClasses=["event-row"];
     if (activeItem) rowClasses.push("now-active");
     else if (i===nextIndex) rowClasses.push("now-between");
@@ -596,14 +598,23 @@ function feedHelpMarkup() {
   return feedHelp?'<p>'+esc(feedHelp.message)+'</p><p><a href="'+esc(feedHelp.url)+
     '" target="_blank" rel="noopener noreferrer">日历源链接</a>。电脑上可右键选择「链接另存为」，文件名填 calendar.ics，再在上方导入。</p>':"";
 }
+function calendarSourceRows() {
+  const sourceTags=data.tags.filter(activeSourceTag);
+  if (!sourceTags.length) return "";
+  const subscriptions=new Set(data.feeds.map(feed=>feed.id));
+  return '<section class="panel stack"><h2>已导入的日历</h2>'+sourceTags.map(item=>'<div class="data-row calendar-source-row"><strong>'+esc(item.name)+'</strong>'+
+    '<div class="row"><label class="checkbox"><input type="checkbox" data-change="source-ignore-conflicts" value="'+esc(item.id)+
+    '" aria-label="'+esc(item.name)+' · 忽略冲突提示"'+check(item.ignoreConflicts)+'>忽略冲突提示</label>'+
+    (subscriptions.has(item.importSource)?button("刷新","refresh-feed",item.importSource)+button("移除","remove-feed",item.importSource,"danger"):"")+
+    '</div></div>').join("")+'</section>';
+}
 function sources() {
   return '<div class="stack">'+heading("导入")+'<p class="muted">导入后会自动创建来源标签，可在「标签」中改名、配色和调整月历显示。</p>'+
     '<section class="panel stack"><h2>导入 .ics</h2><label>选择日历文件<input id="import-ics" type="file" accept=".ics,text/calendar"></label></section>'+
     '<form class="panel stack" id="feed-form"><h2>订阅日历</h2>'+field("name","名称")+
     field("url","HTTPS 或 webcal 网址","","text","required")+'<div><button class="primary">新增订阅并刷新</button></div></form>'+
     '<div id="feed-help" class="panel stack" role="status"'+(feedHelp?"":" hidden")+'>'+feedHelpMarkup()+'</div>'+
-    data.feeds.map(feed=>'<div class="data-row"><strong>'+esc(feed.name)+'</strong><div class="row">'+button("刷新","refresh-feed",feed.id)+button("移除","remove-feed",feed.id,"danger")+'</div></div>').join("")+
-    '</div>';
+    calendarSourceRows()+'</div>';
 }
 function exportView() {
   return '<form class="stack" id="export-form">'+heading("日历导出")+
@@ -805,7 +816,8 @@ function eventEditor(item=null, context={}) {
     (!context.template?'<button type="button" data-action="find-slot" aria-controls="slots">找空档</button>'+
       '<label class="checkbox" data-reminder-label><input name="reminder" aria-label="同步到 Apple 提醒事项" type="checkbox"'+check(item.reminder?.enabled)+
       '><span class="desktop-only">同步到 Apple 提醒事项</span><span class="mobile-only">Apple 提醒</span></label>':"")+'</div>'+
-    (context.template?"":reminder)+(existing?'<label class="checkbox" data-event-fields="conflicts"><input name="ignoreConflict" type="checkbox"'+check(item.ignoreConflict)+'>忽略冲突图标</label>':"")+
+    (context.template?"":reminder)+(existing?(sourceIgnoresConflicts(item.source)?'<p class="muted" data-event-fields="conflicts">此日历来源已忽略冲突提示。</p>':
+      '<label class="checkbox" data-event-fields="conflicts"><input name="ignoreConflict" type="checkbox"'+check(item.ignoreConflict)+'>忽略冲突图标</label>'):"")+
     metadata+tagFields(item)+iconField(item)+linksField(item)+
     '<details><summary>高级设置</summary><label>备注<textarea name="memo">'+esc(item.memo)+'</textarea></label></details>'+transition+'</div></div>',
     (existing&&linked?button("退回待排","return-to-plan",item.id,"quiet"):"")+(existing?button("删除","delete-event",item.id,"danger"):"")),!context.template);
@@ -1489,6 +1501,14 @@ document.addEventListener("change",async event=>{
     else if (action==="calendar-default") {calendarMode=prefs.calendarMode=target.value;savePrefs();}
     else if (action==="month-default") {monthMode=prefs.monthMode=target.value;savePrefs();}
     else if (action==="week-start") {prefs.weekStart=target.value;savePrefs();}
+    else if (action==="source-ignore-conflicts") {
+      const item=get("tags",target.value);
+      if (!activeSourceTag(item)) return;
+      const ignoreConflicts=target.checked;
+      target.disabled=true;
+      try {await setItem("tags",{...item,ignoreConflicts});}
+      finally {target.disabled=false;}
+    }
     else if (action==="extended-day"||action==="time-zone") {
       const previous=todayDate();
       if (action==="extended-day") prefs.extendedDay=target.checked;
@@ -1527,6 +1547,7 @@ document.addEventListener("change",async event=>{
   } catch (error) {
     if (target.hasAttribute("data-complete")||target.hasAttribute("data-plan-done")) target.checked=!target.checked;
     if (action==="slot") target.value=activeSlot;
+    if (action==="source-ignore-conflicts") target.checked=Boolean(get("tags",target.value)?.ignoreConflicts);
     notice(error.message);
   }
 });
@@ -1575,7 +1596,7 @@ async function saveForm(form, fields, value) {
       durationMinutes:flexible&&!point?Number(value.floatMinutes):undefined,
       priority:fields.has("usePriority")?Number(value.priority):null,due:fields.has("useDue")?value.due:"",showDue:fields.has("showDue"),
       tag:value.tag,tags:selectedTags(fields),notes:fields.getAll("notes"),icon:value.icon,planId:item.planId,
-      memo:value.memo,override:!!item.source,ignoreConflict:form.elements.ignoreConflict?.checked??false,
+      memo:value.memo,override:!!item.source,ignoreConflict:form.elements.ignoreConflict?.checked??item.ignoreConflict??false,
       reminder:{enabled:form.elements.reminder?.checked??false,urgent:value.reminderKind?value.reminderKind==="urgent":!!item.reminder?.urgent,
         minutes:Number(value.reminderBefore??item.reminder?.minutes??10)}};
     if (context.template) {

@@ -132,6 +132,7 @@ pre{overflow:auto;padding:.7rem;background:var(--surfaceMuted);border-radius:8px
 .drop-after .plan-title::after{bottom:-3px}
 .plan-labels{display:flex;gap:.23rem;flex-wrap:wrap}
 .note-row,.data-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;border-bottom:1px solid var(--border);padding:.5rem 0}
+.calendar-source-row{flex-wrap:wrap;overflow-wrap:anywhere}
 .template-list-row{display:grid;grid-template-columns:minmax(0,1fr) auto}
 .template-list-actions{justify-content:flex-end}
 .template-identity{display:flex;align-items:center;gap:1rem;min-width:0}
