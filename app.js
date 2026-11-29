@@ -3,7 +3,7 @@ import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockD
   writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.3";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.6").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.10.7").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.10.6").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
@@ -13,7 +13,8 @@ const app = $("#app"), editor = $("#editor");
 const mobile = matchMedia("(max-width:"+ (layout.responsive.breakpointPx-1) +"px)");
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const saveLocal = (key, value) => localStorage.setItem(key, JSON.stringify(value));
-const prefs = {...{theme:"iris",address:"",calendarMode:"week",monthMode:"compact",timing:"end",extendedDay:false,timeZone:"",localSlot:"local-main",homeSlot:"main"},...read("pp.settings",{})};
+const weekStartSetting=layout.sharedRules.weekStart;
+const prefs = {...{theme:"iris",address:"",calendarMode:"week",monthMode:"compact",weekStart:weekStartSetting.default,timing:"end",extendedDay:false,timeZone:"",localSlot:"local-main",homeSlot:"main"},...read("pp.settings",{})};
 const savePrefs = () => saveLocal("pp.settings",prefs);
 const deviceZone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
 const timeZone=()=>prefs.timeZone||deviceZone;
@@ -449,9 +450,12 @@ function plans() {
 }
 
 function calendar() {
-  const weekStart = shiftDay(monthDate,-((localDate(monthDate).getDay()+6)%7));
+  const firstWeekday=prefs.weekStart==="sunday"?0:1, weekdays="日一二三四五六";
+  const weekdayLabels=(weekdays.slice(firstWeekday)+weekdays.slice(0,firstWeekday)).split("");
+  const startOfWeek=value=>shiftDay(value,-((localDate(value).getDay()-firstWeekday+7)%7));
+  const weekStart=startOfWeek(monthDate);
   const monthStart=monthDate.slice(0,8)+"01";
-  const gridStart=shiftDay(monthStart,-((localDate(monthStart).getDay()+6)%7));
+  const gridStart=startOfWeek(monthStart);
   const calEvents = value => agendaEvents(data.events,value).filter(item=>{
     if (!matchesTags(item,"calendar")) return false;
     const source=sourceTagId(item.source);
@@ -471,7 +475,7 @@ function calendar() {
     esc(shortDay(value))+(value===today?' <span class="chip">今天</span>':"")+'</h2>'+
     (calendarMode==="week"&&!items.length?'<p class="muted">无日程</p>':agenda(items,{date:value,compact:true,source:agendaEvents(data.events,value)}))+'</section>';
   if (calendarMode==="week") {
-    return title("周列表")+tools+'<div class="calendar-list week-list" role="region" aria-label="周一至周日" tabindex="0">'+
+    return title("周列表")+tools+'<div class="calendar-list week-list" role="region" aria-label="周'+weekdayLabels[0]+'至周'+weekdayLabels[6]+'" tabindex="0">'+
       Array.from({length:7},(_,i)=>shiftDay(weekStart,i)).map(value=>daySection(value,calEvents(value))).join("")+'</div>';
   }
   const cells=Array.from({length:42},(_,i)=>shiftDay(gridStart,i)).map(value=>{
@@ -488,7 +492,7 @@ function calendar() {
     const items=calEvents(value);
     return items.length||value===monthDate||value===today?daySection(value,items):"";
   });
-  return title("月列表")+tools+'<div class="month-grid">'+"一二三四五六日".split("").map(x=>'<span class="month-label">'+x+'</span>').join("")+cells+
+  return title("月列表")+tools+'<div class="month-grid">'+weekdayLabels.map(label=>'<span class="month-label">'+label+'</span>').join("")+cells+
     '</div><div class="calendar-list">'+list.join("")+'</div>';
 }
 
@@ -566,7 +570,9 @@ function settings() {
     '>输入结束时间</option><option value="duration"'+selected(prefs.timing==="duration")+'>输入持续时长</option></select></label></section>'+
     '<section class="panel stack"><h2>日历显示</h2><div class="form-grid"><label>默认日历视图<select data-change="calendar-default"><option value="week"'+selected(prefs.calendarMode==="week")+
     '>周列表</option><option value="month"'+selected(prefs.calendarMode==="month")+'>月列表</option></select></label><label>默认月历密度<select data-change="month-default"><option value="compact"'+
-    selected(prefs.monthMode==="compact")+'>简洁</option><option value="detailed"'+selected(prefs.monthMode==="detailed")+'>详情</option></select></label></div></section>'+
+    selected(prefs.monthMode==="compact")+'>简洁</option><option value="detailed"'+selected(prefs.monthMode==="detailed")+'>详情</option></select></label>'+
+    '<label>每周起始日<select data-change="week-start">'+weekStartSetting.options.map(([key,label])=>
+      '<option value="'+esc(key)+'"'+selected(prefs.weekStart===key)+'>'+esc(label)+'</option>').join("")+'</select></label></div></section>'+
     '<section class="panel stack"><h2>Apple 提醒事项</h2>'+onlyHome+'<p><a href="./reminders-setup.md" target="_blank" rel="noopener">查看 iPhone 快捷指令配置</a></p></section>';
   const appearance='<section class="panel stack"><h2>主题颜色</h2><div class="theme-options">'+themeOptions+'</div></section>';
   const about='<section class="panel stack"><h2>关于 Personal Planner</h2><p>用于整理日程、长期计划和备忘录。</p><p>软件版本 <strong>v'+esc(layout.revision)+
@@ -1482,6 +1488,7 @@ document.addEventListener("change",async event=>{
     else if (action==="timing-default") {prefs.timing=target.value;savePrefs();}
     else if (action==="calendar-default") {calendarMode=prefs.calendarMode=target.value;savePrefs();}
     else if (action==="month-default") {monthMode=prefs.monthMode=target.value;savePrefs();}
+    else if (action==="week-start") {prefs.weekStart=target.value;savePrefs();}
     else if (action==="extended-day"||action==="time-zone") {
       const previous=todayDate();
       if (action==="extended-day") prefs.extendedDay=target.checked;

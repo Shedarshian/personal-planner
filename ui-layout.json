@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.10.6",
+  "revision": "0.10.7",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -786,6 +786,11 @@
   },
   "sharedRules": {
     "tags": "Stable tag IDs shared by events and plans. Imported calendars get an editable source tag. Primary tag supplies row color. Month visibility only filters month events.",
+    "weekStart": {
+      "default": "monday",
+      "options": [["monday", "周一"], ["sunday", "周日"]],
+      "appliesTo": "Week columns and month grid headings and date positions."
+    },
     "conflicts": {
       "placement": "absolute marker between adjacent clock cells",
       "occupiesSpace": false,
@@ -15403,7 +15408,7 @@
     {
       "id": "calendar",
       "label": "日历周视图",
-      "caption": "周一到周日从左到右各占一栏，栏内日程竖排，手机可横滑。",
+      "caption": "从所选的每周起始日开始，每天一栏。栏内日程竖排，手机可横滑。",
       "image": "05-calendar.png",
       "tab": "日历",
       "commandBar": true,
@@ -55518,7 +55523,7 @@
     {
       "id": "settings-schedule",
       "label": "日程与提醒",
-      "caption": "可开启 30 小时制，设置时区、时间输入和日历显示。",
+      "caption": "可设置时区、30 小时制、默认时间输入方式，以及每周起始日等日历显示选项。",
       "image": "24-settings-schedule.png",
       "tab": "设置",
       "commandBar": true,
@@ -56126,7 +56131,7 @@
                       "bounds": [
                         240,
                         390,
-                        370,
+                        240,
                         43
                       ],
                       "fill": "$surface",
@@ -56161,7 +56166,7 @@
                       "id": "text-049",
                       "type": "text",
                       "position": [
-                        621,
+                        492,
                         363
                       ],
                       "value": "默认月历密度",
@@ -56173,9 +56178,9 @@
                       "id": "rect-050",
                       "type": "rect",
                       "bounds": [
-                        621,
+                        492,
                         390,
-                        370,
+                        240,
                         43
                       ],
                       "fill": "$surface",
@@ -56187,10 +56192,59 @@
                       "id": "text-051",
                       "type": "text",
                       "position": [
-                        633,
+                        504,
                         397
                       ],
                       "value": "简洁  ▾",
+                      "size": 22,
+                      "color": "$ink",
+                      "weight": 400
+                    }
+                  ]
+                },
+                {
+                  "id": "settings-week-start",
+                  "type": "component",
+                  "role": "field",
+                  "props": {
+                    "label": "每周起始日",
+                    "exampleValue": "周一  ▾"
+                  },
+                  "children": [
+                    {
+                      "id": "settings-week-start-0",
+                      "type": "text",
+                      "position": [
+                        744,
+                        363
+                      ],
+                      "value": "每周起始日",
+                      "size": 19,
+                      "color": "$muted",
+                      "weight": 700
+                    },
+                    {
+                      "id": "settings-week-start-1",
+                      "type": "rect",
+                      "bounds": [
+                        744,
+                        390,
+                        240,
+                        43
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "settings-week-start-2",
+                      "type": "text",
+                      "position": [
+                        756,
+                        397
+                      ],
+                      "value": "周一  ▾",
                       "size": 22,
                       "color": "$ink",
                       "weight": 400
@@ -56894,7 +56948,7 @@
                         495
                       ],
                       "value": "默认日历视图",
-                      "size": 19,
+                      "size": 16,
                       "color": "$muted",
                       "weight": 700
                     },
@@ -56904,7 +56958,7 @@
                       "bounds": [
                         36,
                         522,
-                        158,
+                        104,
                         43
                       ],
                       "fill": "$surface",
@@ -56920,7 +56974,7 @@
                         529
                       ],
                       "value": "周列表  ▾",
-                      "size": 22,
+                      "size": 18,
                       "color": "$ink",
                       "weight": 400
                     }
@@ -56939,11 +56993,11 @@
                       "id": "text-050",
                       "type": "text",
                       "position": [
-                        205,
+                        147,
                         495
                       ],
                       "value": "默认月历密度",
-                      "size": 19,
+                      "size": 16,
                       "color": "$muted",
                       "weight": 700
                     },
@@ -56951,9 +57005,9 @@
                       "id": "rect-051",
                       "type": "rect",
                       "bounds": [
-                        205,
+                        147,
                         522,
-                        158,
+                        104,
                         43
                       ],
                       "fill": "$surface",
@@ -56965,11 +57019,60 @@
                       "id": "text-052",
                       "type": "text",
                       "position": [
-                        217,
+                        159,
                         529
                       ],
                       "value": "简洁  ▾",
-                      "size": 22,
+                      "size": 18,
+                      "color": "$ink",
+                      "weight": 400
+                    }
+                  ]
+                },
+                {
+                  "id": "settings-week-start",
+                  "type": "component",
+                  "role": "field",
+                  "props": {
+                    "label": "每周起始日",
+                    "exampleValue": "周一  ▾"
+                  },
+                  "children": [
+                    {
+                      "id": "settings-week-start-0",
+                      "type": "text",
+                      "position": [
+                        258,
+                        495
+                      ],
+                      "value": "每周起始日",
+                      "size": 16,
+                      "color": "$muted",
+                      "weight": 700
+                    },
+                    {
+                      "id": "settings-week-start-1",
+                      "type": "rect",
+                      "bounds": [
+                        258,
+                        522,
+                        104,
+                        43
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "settings-week-start-2",
+                      "type": "text",
+                      "position": [
+                        270,
+                        529
+                      ],
+                      "value": "周一  ▾",
+                      "size": 18,
                       "color": "$ink",
                       "weight": 400
                     }
@@ -64939,7 +65042,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.10.6",
+                  "value": "软件版本 v0.10.7",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -65551,7 +65654,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.10.6",
+                  "value": "软件版本 v0.10.7",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
