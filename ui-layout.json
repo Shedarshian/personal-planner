@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.10.1",
+  "revision": "0.10.2",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -807,7 +807,7 @@
     },
     "eventTypes": {
       "point": {
-        "edge": "octagon",
+        "edge": "diamond",
         "fields": [
           "date",
           "start"
@@ -851,12 +851,17 @@
     "templateShift": {
       "label": "整体平移（分钟）",
       "sliderLabel": "整体平移滑块（分钟）",
-      "minMinutes": 1,
-      "maxMinutes": 1439,
-      "sliderMaxMinutes": 180,
-      "defaultMinutes": 30,
-      "placement": "slider, exact minutes, earlier, later",
-      "applyOn": "direction button"
+      "sliderHalfRangeMinutes": 180,
+      "defaultMinutes": 0,
+      "placement": "centered slider, signed minutes, reset",
+      "applyOn": "input",
+      "resetLabel": "归零"
+    },
+    "templateBlockStart": {
+      "pickerLabel": "选择开始时间",
+      "buttonLabel": "选时间",
+      "stepMinutes": 15,
+      "placement": "beside the start label, above the exact time field"
     },
     "archives": {
       "initial": "local",
@@ -2293,32 +2298,7 @@
             {
               "id": "polygon-104",
               "type": "polygon",
-              "points": [
-                [
-                  23,
-                  458
-                ],
-                [
-                  33,
-                  450
-                ],
-                [
-                  34,
-                  450
-                ],
-                [
-                  34,
-                  482
-                ],
-                [
-                  33,
-                  482
-                ],
-                [
-                  23,
-                  474
-                ]
-              ],
+              "points": [[23,466],[33,450],[34,450],[34,482],[33,482]],
               "fill": "$accent"
             },
             {
@@ -2352,32 +2332,7 @@
             {
               "id": "polygon-107",
               "type": "polygon",
-              "points": [
-                [
-                  25,
-                  459
-                ],
-                [
-                  35,
-                  452
-                ],
-                [
-                  36,
-                  452
-                ],
-                [
-                  36,
-                  480
-                ],
-                [
-                  35,
-                  480
-                ],
-                [
-                  25,
-                  473
-                ]
-              ],
+              "points": [[25,466],[35,452],[36,452],[36,480],[35,480]],
               "fill": "$accentSoft"
             },
             {
@@ -5187,32 +5142,7 @@
             {
               "id": "polygon-114",
               "type": "polygon",
-              "points": [
-                [
-                  19,
-                  458
-                ],
-                [
-                  29,
-                  450
-                ],
-                [
-                  30,
-                  450
-                ],
-                [
-                  30,
-                  482
-                ],
-                [
-                  29,
-                  482
-                ],
-                [
-                  19,
-                  474
-                ]
-              ],
+              "points": [[19,466],[29,450],[30,450],[30,482],[29,482]],
               "fill": "$accent"
             },
             {
@@ -5246,32 +5176,7 @@
             {
               "id": "polygon-117",
               "type": "polygon",
-              "points": [
-                [
-                  21,
-                  459
-                ],
-                [
-                  31,
-                  452
-                ],
-                [
-                  32,
-                  452
-                ],
-                [
-                  32,
-                  480
-                ],
-                [
-                  31,
-                  480
-                ],
-                [
-                  21,
-                  473
-                ]
-              ],
+              "points": [[21,466],[31,452],[32,452],[32,480],[31,480]],
               "fill": "$accentSoft"
             },
             {
@@ -27826,7 +27731,7 @@
     {
       "id": "day-templates",
       "label": "日模板",
-      "caption": "拖动滑块或输入分钟数，点提前或推迟后更新套用预览和冲突。",
+      "caption": "滑块从中间的 0 开始，左拖提前、右拖推迟，实时更新预览和冲突。点归零撤销整体平移。",
       "image": "11-day-templates.png",
       "tab": "今日",
       "commandBar": true,
@@ -27838,6 +27743,7 @@
       ],
       "actions": [
         "shiftDraftBlocks",
+        "resetDraftShift",
         "editDraftBlock",
         "resolveConflict",
         "applyTemplate"
@@ -28158,7 +28064,7 @@
               "role": "field",
               "props": {
                 "label": "整体平移（分钟）",
-                "exampleValue": "30"
+                "exampleValue": "0"
               },
               "children": [
                 {
@@ -28176,21 +28082,21 @@
                 {
                   "id": "shift-slider-track",
                   "type": "line",
-                  "points": [[30, 269], [200, 269]],
+                  "points": [[30, 269], [262, 269]],
                   "color": "$border",
                   "strokeWidth": 5
                 },
                 {
                   "id": "shift-slider-progress",
                   "type": "line",
-                  "points": [[30, 269], [58, 269]],
+                  "points": [[30, 269], [146, 269]],
                   "color": "$accent",
                   "strokeWidth": 5
                 },
                 {
                   "id": "shift-slider-thumb",
                   "type": "rect",
-                  "bounds": [50, 261, 16, 16],
+                  "bounds": [138, 261, 16, 16],
                   "fill": "$accent",
                   "stroke": null,
                   "radius": 8,
@@ -28200,7 +28106,7 @@
                   "id": "rect-027",
                   "type": "rect",
                   "bounds": [
-                    211,
+                    275,
                     248,
                     67,
                     43
@@ -28214,50 +28120,13 @@
                   "id": "text-028",
                   "type": "text",
                   "position": [
-                    223,
+                    287,
                     255
                   ],
-                  "value": "30",
+                  "value": "0",
                   "size": 22,
                   "color": "$ink",
                   "weight": 400
-                }
-              ]
-            },
-            {
-              "id": "component-029",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "提前",
-                "tone": "neutral"
-              },
-              "children": [
-                {
-                  "id": "rect-030",
-                  "type": "rect",
-                  "bounds": [
-                    286,
-                    250,
-                    58,
-                    35
-                  ],
-                  "fill": "$surfaceMuted",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-031",
-                  "type": "text",
-                  "position": [
-                    298,
-                    257
-                  ],
-                  "value": "提前",
-                  "size": 17,
-                  "color": "$muted",
-                  "weight": 700
                 }
               ]
             },
@@ -28266,7 +28135,7 @@
               "type": "component",
               "role": "chip",
               "props": {
-                "label": "推迟",
+                "label": "归零",
                 "tone": "neutral"
               },
               "children": [
@@ -28291,7 +28160,7 @@
                     363,
                     257
                   ],
-                  "value": "推迟",
+                  "value": "归零",
                   "size": 17,
                   "color": "$muted",
                   "weight": 700
@@ -29241,7 +29110,7 @@
               "role": "field",
               "props": {
                 "label": "整体平移（分钟）",
-                "exampleValue": "30"
+                "exampleValue": "0"
               },
               "children": [
                 {
@@ -29259,21 +29128,21 @@
                 {
                   "id": "shift-slider-track",
                   "type": "line",
-                  "points": [[30, 269], [166, 269]],
+                  "points": [[30, 269], [226, 269]],
                   "color": "$border",
                   "strokeWidth": 5
                 },
                 {
                   "id": "shift-slider-progress",
                   "type": "line",
-                  "points": [[30, 269], [52, 269]],
+                  "points": [[30, 269], [128, 269]],
                   "color": "$accent",
                   "strokeWidth": 5
                 },
                 {
                   "id": "shift-slider-thumb",
                   "type": "rect",
-                  "bounds": [44, 261, 16, 16],
+                  "bounds": [120, 261, 16, 16],
                   "fill": "$accent",
                   "stroke": null,
                   "radius": 8,
@@ -29283,7 +29152,7 @@
                   "id": "rect-028",
                   "type": "rect",
                   "bounds": [
-                    174,
+                    239,
                     248,
                     67,
                     43
@@ -29297,50 +29166,13 @@
                   "id": "text-029",
                   "type": "text",
                   "position": [
-                    186,
+                    251,
                     255
                   ],
-                  "value": "30",
+                  "value": "0",
                   "size": 22,
                   "color": "$ink",
                   "weight": 400
-                }
-              ]
-            },
-            {
-              "id": "component-030",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "提前",
-                "tone": "neutral"
-              },
-              "children": [
-                {
-                  "id": "rect-031",
-                  "type": "rect",
-                  "bounds": [
-                    249,
-                    250,
-                    58,
-                    35
-                  ],
-                  "fill": "$surfaceMuted",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-032",
-                  "type": "text",
-                  "position": [
-                    261,
-                    257
-                  ],
-                  "value": "提前",
-                  "size": 17,
-                  "color": "$muted",
-                  "weight": 700
                 }
               ]
             },
@@ -29349,7 +29181,7 @@
               "type": "component",
               "role": "chip",
               "props": {
-                "label": "推迟",
+                "label": "归零",
                 "tone": "neutral"
               },
               "children": [
@@ -29374,7 +29206,7 @@
                     326,
                     257
                   ],
-                  "value": "推迟",
+                  "value": "归零",
                   "size": 17,
                   "color": "$muted",
                   "weight": 700
@@ -34271,32 +34103,7 @@
             {
               "id": "polygon-104",
               "type": "polygon",
-              "points": [
-                [
-                  23,
-                  458
-                ],
-                [
-                  33,
-                  450
-                ],
-                [
-                  34,
-                  450
-                ],
-                [
-                  34,
-                  482
-                ],
-                [
-                  33,
-                  482
-                ],
-                [
-                  23,
-                  474
-                ]
-              ],
+              "points": [[23,466],[33,450],[34,450],[34,482],[33,482]],
               "fill": "$accent"
             },
             {
@@ -34330,32 +34137,7 @@
             {
               "id": "polygon-107",
               "type": "polygon",
-              "points": [
-                [
-                  25,
-                  459
-                ],
-                [
-                  35,
-                  452
-                ],
-                [
-                  36,
-                  452
-                ],
-                [
-                  36,
-                  480
-                ],
-                [
-                  35,
-                  480
-                ],
-                [
-                  25,
-                  473
-                ]
-              ],
+              "points": [[25,466],[35,452],[36,452],[36,480],[35,480]],
               "fill": "$accentSoft"
             },
             {
@@ -37163,32 +36945,7 @@
             {
               "id": "polygon-114",
               "type": "polygon",
-              "points": [
-                [
-                  19,
-                  458
-                ],
-                [
-                  29,
-                  450
-                ],
-                [
-                  30,
-                  450
-                ],
-                [
-                  30,
-                  482
-                ],
-                [
-                  29,
-                  482
-                ],
-                [
-                  19,
-                  474
-                ]
-              ],
+              "points": [[19,466],[29,450],[30,450],[30,482],[29,482]],
               "fill": "$accent"
             },
             {
@@ -37222,32 +36979,7 @@
             {
               "id": "polygon-117",
               "type": "polygon",
-              "points": [
-                [
-                  21,
-                  459
-                ],
-                [
-                  31,
-                  452
-                ],
-                [
-                  32,
-                  452
-                ],
-                [
-                  32,
-                  480
-                ],
-                [
-                  31,
-                  480
-                ],
-                [
-                  21,
-                  473
-                ]
-              ],
+              "points": [[21,466],[31,452],[32,452],[32,480],[31,480]],
               "fill": "$accentSoft"
             },
             {
@@ -63778,7 +63510,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.10.1",
+                  "value": "软件版本 v0.10.2",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -64378,7 +64110,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.10.1",
+                  "value": "软件版本 v0.10.2",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400

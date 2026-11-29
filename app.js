@@ -3,7 +3,7 @@ import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockD
   writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.0";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.1").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.10.2").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.9").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
@@ -33,6 +33,7 @@ const filters = {today:new Set(),plans:new Set(),calendar:new Set(),kinds:new Se
 const planKinds = layout.planKinds;
 const settingsPages = layout.navigation.settings;
 const templateShift = layout.sharedRules.templateShift;
+const templateBlockStart = layout.sharedRules.templateBlockStart;
 const pagesBack = {review:"today",templates:"today","template-edit":"templates",sources:"calendar",export:"calendar"};
 const archivePath = (path,key=activeSlot) => path+"?archive="+encodeURIComponent(key);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -285,7 +286,8 @@ function agenda(events, {date=day,compact=false,draft=false,source=events,showDe
     const point=isPoint(item), activeItem=activeItems.has(item.id);
     const continuation=itemDay(item)<date;
     const time=item.flexible?(point?"时刻待定":"不定时"):item.allDay?"全天":continuation?"延续":point?startClock(item):startClock(item)+"–"+endClock(item);
-    const shape=item.flexible?"circle":point?"octagon":"";
+    const types=layout.sharedRules.eventTypes;
+    const shape=item.flexible?types.flexible.edge:point?types.point.edge:"";
     const meta=eventMeta(item);
     const thisSlot=intervals.get(item.id), previous=intervals.get(events[i-1]?.id);
     const collisions=thisSlot?[...intervals.values()].filter(other=>other!==thisSlot && overlap(other,thisSlot)):[];
@@ -685,6 +687,14 @@ function readClock(value,end=false) {
 }
 const editorEndClock = minute => prefs.extendedDay?displayClock(minute>1800?minute-1440:minute):clock(minute);
 
+function templateStartPicker() {
+  const {pickerLabel,buttonLabel,stepMinutes}=templateBlockStart;
+  const first=boundary();
+  const times=Array.from({length:1440/stepMinutes},(_,index)=>displayClock(first+index*stepMinutes));
+  return '<select class="template-start-picker" name="quickStart" aria-label="'+esc(pickerLabel)+'"><option value="">'+esc(buttonLabel)+'</option>'+
+    times.map(time=>'<option>'+time+'</option>').join("")+'</select>';
+}
+
 function eventEditor(item=null, context={}) {
   item ||= {id:id(),title:"",date:day,start:"09:00",end:"09:30",tags:[],notes:[]};
   options.set("event",{item,context});
@@ -706,12 +716,15 @@ function eventEditor(item=null, context={}) {
   const duration=item.durationMinutes||(clocked(item)&&!point&&item.end?clockDuration(rawStart,item.end):30);
   const end=editorEndClock(hm(start)+duration);
   const timeAttrs=prefs.extendedDay?' pattern="'+inputClockPattern+'" placeholder="例如 26:00"':"";
+  const startInput='<input id="time-start" type="'+inputClockType()+'" name="start" value="'+esc(start)+'"'+timeAttrs+' required>';
+  const startField=context.template?'<div data-event-fields="start"><div class="field-top"><label for="time-start" data-start-label>开始</label>'+
+    templateStartPicker()+'</div>'+startInput+'</div>':'<div class="time-input" data-event-fields="start"><label><span data-start-label>开始</span>'+startInput+'</label></div>';
   dialog(dialogForm("event",context.template?"编辑模板时间块":existing?"编辑日程":"新建日程",
     '<div class="event-editor-grid">'+(!context.template?'<aside id="day-occupancy" class="panel"><div data-axis></div><div id="slots" class="slot-list" aria-live="polite" hidden></div></aside>':"")+
     '<div class="editor-fields">'+(linked?'<p class="muted">来自计划 · '+esc(linked.title)+'</p>':"")+
     field("title","标题",item.title,"text","required maxlength=200")+
     '<div class="form-grid">'+(!context.template?field("date",prefs.extendedDay?"计划日":"日期",date,"date","required"):'<input type="hidden" name="date" value="'+esc(date)+'">')+
-    '<div class="time-input" data-event-fields="start"><label><span data-start-label>开始</span><input type="'+inputClockType()+'" name="start" value="'+esc(start)+'"'+timeAttrs+' required></label></div>'+
+    startField+
     '<div data-event-fields="range"><div class="field-top"><label id="ends-label" for="time-end">'+(timing?"持续分钟":"结束")+'</label>'+
     button(timing?"改用结束":"改用时长","timing-mode")+'</div><input id="time-end" name="timeEnd" type="'+(timing?"number":inputClockType())+'" value="'+
     esc(timing?duration:end)+'" '+(timing?"min=1 max=1440":timeAttrs)+' required></div><input type="hidden" name="timing" value="'+(timing?"duration":"end")+'">'+
@@ -847,13 +860,37 @@ function placeTemplateBlock(block,date) {
   const entry={...block,date:civil,point:isPoint(block),endDate:undefined};
   return {...entry,endDate:eventEndDate(entry)};
 }
-function templateShiftMinutes(value) {
-  const amount=Number(value);
-  return /^\d+$/.test(value)&&amount>=templateShift.minMinutes&&amount<=templateShift.maxMinutes?amount:null;
+function shiftedTemplateBlocks() {
+  const {blocks,shiftMinutes}=templateDraft;
+  return shiftMinutes?shiftTemplateBlocks(blocks,shiftMinutes,boundary()):blocks;
 }
-function templateView() {
-  if (!templateDraft) return heading("日模板");
-  const {title:name,blocks,date,apply,shiftAmount}=templateDraft;
+function templateShiftLimits() {
+  const first=boundary(), last=first+1439;
+  const starts=templateDraft.blocks.filter(clocked).map(block=>planningMinute(hm(block.start||""),first));
+  if (!starts.length||!starts.every(start=>start>=first&&start<=last)) return [0,0];
+  return [first-Math.min(...starts),last-Math.max(...starts)];
+}
+function updateTemplateShift(form,requested,control) {
+  const [min,max]=templateShiftLimits();
+  const offset=Math.max(min,Math.min(max,requested));
+  const {shiftRange,shiftAmount}=form.elements;
+  if (control!==shiftRange) {
+    const range=Math.max(templateShift.sliderHalfRangeMinutes,Math.abs(offset));
+    shiftRange.min=-range;
+    shiftRange.max=range;
+  }
+  shiftRange.value=offset;
+  if (control!==shiftAmount) shiftAmount.value=offset;
+  if (offset!==templateDraft.shiftMinutes) {
+    templateDraft.shiftMinutes=offset;
+    form.querySelector("#template-preview").innerHTML=templatePreview();
+  }
+  const status=form.querySelector("#template-shift-status");
+  status.hidden=offset===requested;
+  status.textContent=status.hidden?"":min===0&&max===0?"这份模板没有可平移的时间范围。":"已到所选日期的时间边界。";
+}
+function templatePreview() {
+  const {date,apply}=templateDraft, blocks=shiftedTemplateBlocks();
   const entries=agendaEvents(blocks.map(block=>placeTemplateBlock(block,date)),date);
   const existing=apply?agendaEvents(data.events,date):[];
   const source=apply?entries.concat(data.events):entries;
@@ -863,18 +900,22 @@ function templateView() {
     for (const slot of intervals) if (entryIds.has(slot.event.id)&&intervals.some(other=>slot!==other&&overlap(slot,other))) conflictIds.add(slot.event.id);
   }
   const conflicts=conflictIds.size;
-  const sliderValue=templateShiftMinutes(shiftAmount)??templateShift.defaultMinutes;
+  return '<div class="toolbar">'+button("＋ 新建时间块","new-template-block","", "quiet")+
+    (conflicts?'<span class="muted">'+conflicts+' 项存在时间冲突'+(apply?"。仍可套用，套用后在今日处理。":"。可点击安排修改。")+'</span>':"")+
+    '</div><div class="cols '+(apply?"":"template-only")+'"><section><h2>'+ (apply?"待套用时间表":"模板时间表")+'</h2>'+agenda(entries,{date,draft:true,source})+
+    '</section>'+(apply?'<section><h2>已有安排</h2>'+agenda(existing,{date,compact:true,source})+'</section>':"")+'</div>';
+}
+function templateView() {
+  if (!templateDraft) return heading("日模板");
+  const {title:name,date,apply,shiftMinutes}=templateDraft;
+  const range=Math.max(templateShift.sliderHalfRangeMinutes,Math.abs(shiftMinutes));
   return '<form id="template-form" class="stack" data-form="template">'+heading(apply?"套用日模板":"编辑日模板")+
     (apply?field("date","套用日期",date,"date","required"):field("title","模板名称",name,"text","required"))+
     (apply?'<div class="template-shift"><label for="template-shift-amount">'+esc(templateShift.label)+'</label><div class="template-shift-controls">'+
-      '<input name="shiftRange" type="range" min="'+templateShift.minMinutes+'" max="'+Math.max(templateShift.sliderMaxMinutes,sliderValue)+
-      '" value="'+sliderValue+'" aria-label="'+esc(templateShift.sliderLabel)+'">'+
-      '<input id="template-shift-amount" name="shiftAmount" type="text" inputmode="numeric" pattern="[0-9]*" value="'+esc(shiftAmount)+'">'+
-      button("提前","shift-template","-1")+button("推迟","shift-template","1")+'</div></div>':"")+
-    '<div class="toolbar">'+button("＋ 新建时间块","new-template-block","", "quiet")+
-    (conflicts?'<span class="muted">'+conflicts+' 项存在时间冲突'+(apply?"。仍可套用，套用后在今日处理。":"。可点击安排修改。")+'</span>':"")+
-    '</div><div class="cols '+(apply?"":"template-only")+'"><section><h2>'+ (apply?"待套用时间表":"模板时间表")+'</h2>'+agenda(entries,{date,draft:true,source})+
-    '</section>'+(apply?'<section><h2>已有安排</h2>'+agenda(existing,{date,compact:true,source})+'</section>':"")+'</div>'+
+      '<input name="shiftRange" type="range" min="'+(-range)+'" max="'+range+'" value="'+shiftMinutes+'" aria-label="'+esc(templateShift.sliderLabel)+'">'+
+      '<input id="template-shift-amount" name="shiftAmount" type="text" value="'+shiftMinutes+'">'+
+      button(templateShift.resetLabel,"reset-template-shift")+'</div><p id="template-shift-status" class="muted" role="status" hidden></p></div>':"")+
+    '<div id="template-preview">'+templatePreview()+'</div>'+
     '<div class="toolbar">'+button("取消","cancel-template")+'<button class="primary">'+(apply?"套用到当天":"保存模板")+'</button></div></form>';
 }
 function readTemplateForm() {
@@ -882,10 +923,13 @@ function readTemplateForm() {
   if (!form) return;
   if (form.elements.date) templateDraft.date=form.elements.date.value;
   if (form.elements.title) templateDraft.title=form.elements.title.value;
-  if (form.elements.shiftAmount) templateDraft.shiftAmount=form.elements.shiftAmount.value;
+}
+function refreshTemplateDraft() {
+  if (!templateDraft.blocks.some(clocked)) templateDraft.shiftMinutes=0;
+  render();
 }
 function openTemplate(item, apply=false) {
-  templateDraft={id:item?.id||id(),title:item?.title||"",blocks:structuredClone(item?.blocks||[]).map(block=>({...block,id:id()})),date:day,apply,shiftAmount:String(templateShift.defaultMinutes)};
+  templateDraft={id:item?.id||id(),title:item?.title||"",blocks:structuredClone(item?.blocks||[]).map(block=>({...block,id:id()})),date:day,apply,shiftMinutes:templateShift.defaultMinutes};
   goto("template-edit");
 }
 async function updateIcs(text,source,feed) {
@@ -1183,23 +1227,19 @@ const clicks = {
     notice("已删除日模板");
   },
   "template-from-day":()=>openTemplate({title:shortDay(day)+"模板",blocks:agendaEvents(data.events,day).filter(e=>!e.source&&itemDay(e)===day)}),
-  "shift-template":(direction,button)=>{
+  "reset-template-shift":(_,target)=>updateTemplateShift(target.form,0),
+  "new-template-block":()=>{
     readTemplateForm();
-    if (!templateDraft?.apply||!templateDraft.date) return notice("请先选择套用日期");
-    const amount=templateDraft.shiftAmount;
-    if (!/^\d+$/.test(amount)) return notice("请输入正整数分钟数");
-    templateDraft.blocks=shiftTemplateBlocks(templateDraft.blocks,Number(direction)*Number(amount),boundary());
-    render();
-    app.querySelector('[data-action="shift-template"][data-id="'+button.dataset.id+'"]')?.focus({preventScroll:true});
-    notice("本次预览已整体"+(direction==="-1"?"提前 ":"推迟 ")+Number(amount)+" 分钟");
+    const first=boundary(), last=first+1439, offset=templateDraft.shiftMinutes;
+    const start=Math.max(first+Math.max(0,offset),Math.min(540,last+Math.min(0,offset)));
+    eventEditor({id:id(),title:"",date:templateDraft.date,start:clock(start),end:clock(start+30)},{template:true,index:templateDraft.blocks.length});
   },
-  "new-template-block":()=>{readTemplateForm();eventEditor({id:id(),title:"",date:templateDraft.date,start:"09:00",end:"09:30"},{template:true,index:templateDraft.blocks.length});},
   "edit-template-block":key=>{
     readTemplateForm();
-    const index=templateDraft.blocks.findIndex(block=>block.id===key);
-    if(index>=0)eventEditor(placeTemplateBlock(templateDraft.blocks[index],templateDraft.date),{template:true,index});
+    const blocks=shiftedTemplateBlocks(), index=blocks.findIndex(block=>block.id===key);
+    if(index>=0)eventEditor(placeTemplateBlock(blocks[index],templateDraft.date),{template:true,index});
   },
-  "remove-template-block":key=>{readTemplateForm();templateDraft.blocks=templateDraft.blocks.filter(block=>block.id!==key);render();},
+  "remove-template-block":key=>{readTemplateForm();templateDraft.blocks=templateDraft.blocks.filter(block=>block.id!==key);refreshTemplateDraft();},
   "cancel-template":()=>{templateDraft=null;goto("templates");},
   "copy-link":async value=>{await navigator.clipboard.writeText(value);notice("已复制订阅链接");},
   "revoke-subscription":async value=>{if(confirm("吊销这个订阅链接？")){await api("/api/subscriptions/revoke",{body:{id:value}});editor.close();notice("链接已吊销");}},
@@ -1216,7 +1256,7 @@ document.addEventListener("pointerdown",event=>{
 document.addEventListener("keydown",event=>{
   if (event.key==="Enter"&&["shiftAmount","shiftRange"].includes(event.target.name)&&event.target.form?.id==="template-form") {
     event.preventDefault();
-    event.target.form.querySelector('[data-action="shift-template"]')?.focus();
+    event.target.form.querySelector('[data-action="reset-template-shift"]')?.focus();
   }
 });
 function slotHover(event,entering) {
@@ -1278,16 +1318,9 @@ document.addEventListener("input",event=>{
   if (event.target.closest("#export-form")) showExportCount();
   if (event.target.name==="priority") setPriorityColour(event.target);
   const form=event.target.form;
-  if (form?.id==="template-form") {
-    if (event.target.name==="shiftRange") form.elements.shiftAmount.value=event.target.value;
-    else if (event.target.name==="shiftAmount") {
-      const amount=templateShiftMinutes(event.target.value);
-      if (amount!==null) {
-        const slider=form.elements.shiftRange;
-        slider.max=Math.max(templateShift.sliderMaxMinutes,amount);
-        slider.value=amount;
-      }
-    }
+  if (form?.id==="template-form"&&["shiftAmount","shiftRange"].includes(event.target.name)) {
+    const value=event.target.value.trim(), amount=Number(value);
+    if (/^[+-]?\d+$/.test(value)&&Number.isSafeInteger(amount)) updateTemplateShift(form,amount,event.target);
   }
   if (form?.dataset.form==="tag") {
     if (event.target.name==="color") setTagColour(form,event.target.value);
@@ -1329,9 +1362,15 @@ document.addEventListener("change",async event=>{
     else if (action==="slot") {await openArchive(target.value);render();}
     else if (action==="note-color") formatNote("foreColor",target.value);
     else if (action==="note-size" && /^[235]$/.test(target.value)) formatNote("fontSize",target.value);
-    else if (target.form?.dataset.form==="event"&&["allDay","point","flexible","reminder","useDue","usePriority","start","timeEnd","date"].includes(target.name)) {
+    else if (target.name==="quickStart"&&target.form?.dataset.form==="event"&&target.value) {
+      target.form.elements.start.value=target.value;
+      target.value="";
+      adjustEventForm(target.form,"start");
+    } else if (target.form?.dataset.form==="event"&&["allDay","point","flexible","reminder","useDue","usePriority","start","timeEnd","date"].includes(target.name)) {
       if (["allDay","point","flexible","start","timeEnd","date"].includes(target.name)) clearSlotSuggestions(target.form);
       adjustEventForm(target.form,target.name);
+    } else if (target.form?.id==="template-form"&&target.name==="shiftAmount") {
+      target.value=templateDraft.shiftMinutes;
     } else if (target.form?.dataset.form==="template"&&target.name==="date"&&target.value) {
       readTemplateForm();render();
     } else if (target.id==="import-ics"&&target.files[0]) {
@@ -1395,7 +1434,9 @@ async function saveForm(form, fields, value) {
       reminder:{enabled:form.elements.reminder?.checked??false,urgent:value.reminderKind?value.reminderKind==="urgent":!!item.reminder?.urgent,
         minutes:Number(value.reminderBefore??item.reminder?.minutes??10)}};
     if (context.template) {
-      templateDraft.blocks[context.index]=entry;editor.close();render();return;
+      const offset=templateDraft.shiftMinutes;
+      templateDraft.blocks[context.index]=offset&&clocked(entry)?shiftTemplateBlocks([entry],-offset,boundary())[0]:entry;
+      editor.close();refreshTemplateDraft();return;
     }
     await setItem("events",entry);
     day=value.date;
@@ -1405,7 +1446,7 @@ async function saveForm(form, fields, value) {
     if (!templateDraft.blocks.length) throw new Error("请添加至少一个时间块");
     if (templateDraft.apply) {
       const date=templateDraft.date;
-      const pending=templateDraft.blocks.map(({source,externalUid,...block})=>({...placeTemplateBlock(block,date),id:id(),completedAt:null,ignoreConflict:false}));
+      const pending=shiftedTemplateBlocks().map(({source,externalUid,...block})=>({...placeTemplateBlock(block,date),id:id(),completedAt:null,ignoreConflict:false}));
       await commit(next=>next.events.push(...pending));day=date;goto("today");
     } else {
       await setItem("templates",{id:templateDraft.id,title:templateDraft.title,blocks:templateDraft.blocks});goto("templates");

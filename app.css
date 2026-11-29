@@ -41,9 +41,10 @@ pre{overflow:auto;padding:.7rem;background:var(--surfaceMuted);border-radius:8px
 .row,.toolbar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
 .toolbar{margin:.65rem 0}
 .toolbar select{width:auto}
-.template-shift-controls{display:grid;grid-template-columns:minmax(0,1fr) 4.5rem max-content max-content;align-items:center;gap:.55rem;width:min(100%,25.75rem);margin-top:.3rem}
+.template-shift-controls{display:grid;grid-template-columns:minmax(0,1fr) 4.5rem max-content;align-items:center;gap:.55rem;width:min(100%,25.75rem);margin-top:.3rem}
 .template-shift-controls input[type=range]{width:100%;min-width:0;min-height:38px;margin:0;accent-color:var(--accent);cursor:ew-resize}
 .template-shift-controls button{white-space:nowrap}
+#template-preview{display:contents}
 .space{justify-content:space-between}
 .primary{color:white;background:var(--accent);border-color:var(--accent);font-weight:700}
 .quiet{color:var(--accent);background:var(--accentSoft);border-color:transparent}
@@ -107,7 +108,7 @@ pre{overflow:auto;padding:.7rem;background:var(--surfaceMuted);border-radius:8px
 .shape-edge::after{inset:1.25px;background:var(--edge-fill,var(--tag-bg,var(--surfaceMuted)))}
 .shape-edge[data-shape=circle]::before,.shape-edge[data-shape=circle]::after{border-radius:var(--edge-size,1.3rem) 7px 7px var(--edge-size,1.3rem) / 50% 7px 7px 50%}
 .shape-edge[data-shape=hexagon]::before,.shape-edge[data-shape=hexagon]::after{clip-path:polygon(0 50%,.88rem 0,100% 0,100% 100%,.88rem 100%)}
-.shape-edge[data-shape=octagon]::before,.shape-edge[data-shape=octagon]::after{clip-path:polygon(0 28%,var(--edge-size) 0,100% 0,100% 100%,var(--edge-size) 100%,0 72%)}
+.shape-edge[data-shape=diamond]::before,.shape-edge[data-shape=diamond]::after{clip-path:polygon(0 50%,var(--edge-size) 0,100% 0,100% 100%,var(--edge-size) 100%)}
 .plan-outline{padding-inline-start:1.12rem}
 .plan-outline::after{inset:0 0 0 4px}
 .due-date{white-space:nowrap}
@@ -215,6 +216,7 @@ pre{overflow:auto;padding:.7rem;background:var(--surfaceMuted);border-radius:8px
 .field-top{display:flex;align-items:center;gap:.27rem;justify-content:space-between;min-height:1.8rem}
 .field-top button{min-height:23px;padding:.1rem .26rem;font-size:.75rem;white-space:nowrap}
 .field-top label{white-space:nowrap}
+.field-top .template-start-picker{width:auto;min-height:23px;padding:.1rem .26rem;font-size:.75rem}
 .event-options{display:flex;align-items:center;gap:.4rem .75rem;flex-wrap:wrap}
 .event-options .checkbox{white-space:nowrap;gap:.3rem}
 .event-options button{padding-inline:.5rem}
