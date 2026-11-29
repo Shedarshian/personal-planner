@@ -73,6 +73,8 @@ pre{overflow:auto;padding:.7rem;background:var(--surfaceMuted);border-radius:8px
 .event-badges button{min-height:27px;padding:.15rem .45rem;font-size:.8rem;background:var(--surface)}
 .event-time.time-conflict{background:var(--conflict-background);color:var(--conflict-ink);font-weight:750}
 .event-row.now-active .event-time.time-conflict{background:var(--conflict-background);color:#a41747;box-shadow:inset 3px 0 0 var(--now)}
+.event-time[data-shape=diamond]{flex-direction:row;gap:.2rem}
+.event-time.event-time-shaped.time-conflict,.event-row.now-active .event-time.event-time-shaped.time-conflict{background:transparent;box-shadow:none;--edge-fill:var(--conflict-background);--edge-ink:var(--conflict-accent)}
 .time-warning{display:inline-grid;place-items:center;border-radius:50%;color:white;background:var(--conflict-accent);font-size:.65rem;font-weight:850;width:13px;height:13px;line-height:1;flex:none}
 .overlap-marker{position:absolute;top:-1.5px;left:50%;transform:translate(-50%,-50%) rotate(45deg);z-index:1;width:7px;height:7px;border-radius:1px;background:var(--conflict-accent);box-shadow:0 0 0 1px white;pointer-events:none}
 .event-row.now-active .event-body{border-inline-start-color:var(--now)}

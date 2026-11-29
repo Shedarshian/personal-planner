@@ -1,9 +1,9 @@
 import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockDuration, localDate, shiftDay, hm, clock, isPoint, eventEndDate, eventMoments, eventsOn,
   availableSlots, dayIntervals, canonicalJSON, mergeArchives, newData, normalize, sourceTagId, ensureSourceTags,
-  writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.0";
+  writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.3";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.2").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.10.3").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.9").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
@@ -22,6 +22,7 @@ const todayDate=()=>planningDate(new Date(),timeZone(),boundary());
 const civilToday=()=>dateKey(new Date(),timeZone());
 const agendaEvents=(items,date)=>eventsOn(items,date,boundary());
 const busyIntervals=(items,date,except)=>dayIntervals(items,date,except,boundary());
+const conflictIntervals=(items,date)=>dayIntervals(items,date,undefined,boundary(),{includePoints:true});
 const moments=item=>eventMoments(item,timeZone(),boundary());
 let data = newData(), mode = "local", revision = 0, secret = "", homeAddress = "", page = "today", module = "planner";
 let day = todayDate(), monthDate = day, calendarMode = prefs.calendarMode, monthMode = prefs.monthMode, planFilter = "", planSort = "manual";
@@ -281,7 +282,7 @@ function agenda(events, {date=day,compact=false,draft=false,source=events,showDe
   }).map(item=>item.id):[]);
   const nextIndex = current && !activeItems.size ? events.findIndex(item=>clocked(item) && now<+moments(item).start) : -1;
   const lastTimed = events.findLastIndex(clocked);
-  const intervals=new Map(busyIntervals(source,date).map(item=>[item.event.id,item]));
+  const intervals=new Map(conflictIntervals(source,date).map(item=>[item.event.id,item]));
   return '<div class="agenda">'+events.map((item,i)=>{
     const point=isPoint(item), activeItem=activeItems.has(item.id);
     const continuation=itemDay(item)<date;
@@ -747,7 +748,7 @@ function adjustEventForm(form,changed="") {
   if ((changed==="point"&&point.checked)||(changed==="flexible"&&flexible.checked)) allDay.checked=false;
   const hasStart=!allDay.checked&&!flexible.checked, hasRange=hasStart&&!point.checked;
   form.querySelector("[data-start-label]").textContent=point.checked?"时刻":"开始";
-  const visible={start:hasStart,range:hasRange,"float-duration":flexible.checked&&!point.checked,conflicts:hasRange,
+  const visible={start:hasStart,range:hasRange,"float-duration":flexible.checked&&!point.checked,conflicts:hasStart,
     reminder:reminder?.checked&&!flexible.checked, priority:usePriority.checked,due:useDue.checked};
   for (const field of form.querySelectorAll("[data-event-fields]")) {
     field.hidden=!visible[field.dataset.eventFields];
@@ -896,7 +897,7 @@ function templatePreview() {
   const source=apply?entries.concat(data.events):entries;
   const entryIds=new Set(entries.map(item=>item.id)), conflictIds=new Set();
   for (const value of [date,shiftDay(date,1)]) {
-    const intervals=busyIntervals(source,value);
+    const intervals=conflictIntervals(source,value);
     for (const slot of intervals) if (entryIds.has(slot.event.id)&&intervals.some(other=>slot!==other&&overlap(slot,other))) conflictIds.add(slot.event.id);
   }
   const conflicts=conflictIds.size;

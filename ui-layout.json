@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.10.2",
+  "revision": "0.10.3",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -785,6 +785,7 @@
     "conflicts": {
       "placement": "absolute marker between adjacent clock cells",
       "occupiesSpace": false,
+      "pointEvents": "Flag equal instants and instants at or after a timed event's start and before its end. Keep the diamond edge.",
       "ignore": "hide icons for pairs involving this event; keep conflicting time cells purple"
     },
     "planOrder": {
@@ -63510,7 +63511,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.10.2",
+                  "value": "软件版本 v0.10.3",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -64110,7 +64111,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.10.2",
+                  "value": "软件版本 v0.10.3",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400

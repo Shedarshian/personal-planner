@@ -49,7 +49,8 @@ function zonedDate(date,time,zone) {
 function relativeMinute(date,time,base) {
   return (Date.parse(date+"T00:00Z")-Date.parse(base+"T00:00Z"))/60000+hm(time||"");
 }
-export const overlap = (a, b) => a.start < b.end && b.start < a.end;
+// An instant has equal start and end. It can coincide with another start.
+export const overlap = (a, b) => a.start===b.start || (a.start<b.end && b.start<a.end);
 export const defaultNames = {study:"学习", work:"工作", life:"生活", exercise:"运动", routine:"日常", rest:"游玩"};
 
 export function newData() {
@@ -137,11 +138,15 @@ export function eventsOn(events,day,boundary=0) {
   }).sort((a,b)=>key(a)-key(b));
 }
 
-export function dayIntervals(events,day,except,boundary=0) {
-  return eventsOn(events,day,boundary).filter(event=>!event.allDay&&!event.flexible&&!isPoint(event)&&event.id!==except).map(event=>({
-    event,start:Math.max(0,relativeMinute(event.date,event.start,day)-boundary),
-    end:Math.min(1440,relativeMinute(eventEndDate(event),event.end,day)-boundary),
-  })).filter(slot=>slot.end>slot.start);
+export function dayIntervals(events,day,except,boundary=0,{includePoints=false}={}) {
+  return eventsOn(events,day,boundary).flatMap(event=>{
+    if (event.allDay||event.flexible||event.id===except) return [];
+    const point=isPoint(event);
+    if (point&&!includePoints) return [];
+    const start=Math.max(0,relativeMinute(event.date,event.start,day)-boundary);
+    const end=point?start:Math.min(1440,relativeMinute(eventEndDate(event),event.end,day)-boundary);
+    return point||end>start?[{event,start,end}]:[];
+  });
 }
 
 export function availableSlots(events,day,duration,except,preferred=9*60,boundary=0) {
