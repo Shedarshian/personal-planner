@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.10.4",
+  "revision": "0.10.5",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -343,6 +343,10 @@
       [
         "today",
         "今日"
+      ],
+      [
+        "templates",
+        "日模板"
       ],
       [
         "plans",
@@ -860,7 +864,7 @@
     "templateAppearance": {
       "controls": "Collapsible appearance section below the template name. Reuse the color palette, shared primary and additional labels, and the icon picker.",
       "colorPrecedence": "Custom color, primary tag color, then neutral.",
-      "display": "Colored identity with icon, name and tag chips in the template list and apply page.",
+      "display": "Left-aligned colored name and icon, with separate, right-aligned tag chips in the template list and apply page. List actions sit to the right on desktop and below on mobile.",
       "scope": "Store on the template, independent of each scheduled block."
     },
     "templateOptionGroups": {
@@ -922,7 +926,7 @@
         "heading",
         "unordered-list"
       ],
-      "links": "Store stable note IDs on plans and events in the same session"
+      "links": "Store stable note IDs on plans and events in the same session. On agenda rows, place a note button immediately before the tag. Open a single linked note directly and offer a choice for multiple linked notes."
     },
     "reminders": {
       "optInPerEvent": true,
@@ -1067,10 +1071,22 @@
                   "weight": 700
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -1082,7 +1098,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -1094,7 +1110,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -1106,7 +1122,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -1268,43 +1284,6 @@
               ]
             },
             {
-              "id": "component-025",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "套用日模板",
-                "tone": "study"
-              },
-              "children": [
-                {
-                  "id": "rect-026",
-                  "type": "rect",
-                  "bounds": [
-                    482,
-                    119,
-                    124,
-                    35
-                  ],
-                  "fill": "#e3c6ff",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-027",
-                  "type": "text",
-                  "position": [
-                    494,
-                    124
-                  ],
-                  "value": "套用日模板",
-                  "size": 20,
-                  "color": "#4820a6",
-                  "weight": 700
-                }
-              ]
-            },
-            {
               "id": "component-028",
               "type": "component",
               "role": "chip",
@@ -1317,7 +1296,7 @@
                   "id": "rect-029",
                   "type": "rect",
                   "bounds": [
-                    650,
+                    516,
                     119,
                     104,
                     35
@@ -1331,7 +1310,7 @@
                   "id": "text-030",
                   "type": "text",
                   "position": [
-                    662,
+                    528,
                     124
                   ],
                   "value": "每日回顾",
@@ -1354,7 +1333,7 @@
                   "id": "rect-032",
                   "type": "rect",
                   "bounds": [
-                    844,
+                    710,
                     119,
                     90,
                     35
@@ -1368,7 +1347,7 @@
                   "id": "text-033",
                   "type": "text",
                   "position": [
-                    856,
+                    722,
                     124
                   ],
                   "value": "＋ 新建",
@@ -2599,6 +2578,99 @@
               "size": 20,
               "color": "$ink",
               "weight": 700
+            },
+            {
+              "id": "agenda-note-shortcut",
+              "type": "component",
+              "role": "event-note-link",
+              "props": {
+                "placement": "before event tag",
+                "icon": "notebook-pen"
+              },
+              "children": [
+                {
+                  "id": "agenda-note-shortcut-button",
+                  "type": "rect",
+                  "bounds": [
+                    552,
+                    512,
+                    24,
+                    22
+                  ],
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "radius": 5,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "agenda-note-shortcut-page",
+                  "type": "line",
+                  "points": [
+                    [
+                      560,
+                      517
+                    ],
+                    [
+                      568,
+                      517
+                    ],
+                    [
+                      568,
+                      529
+                    ],
+                    [
+                      560,
+                      529
+                    ],
+                    [
+                      560,
+                      517
+                    ]
+                  ],
+                  "color": "$accent",
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "agenda-note-shortcut-pen",
+                  "type": "line",
+                  "points": [
+                    [
+                      563,
+                      526
+                    ],
+                    [
+                      570,
+                      519
+                    ]
+                  ],
+                  "color": "$accent",
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "agenda-note-shortcut-binding",
+                  "type": "line",
+                  "points": [
+                    [
+                      558,
+                      520
+                    ],
+                    [
+                      560,
+                      520
+                    ],
+                    [
+                      558,
+                      524
+                    ],
+                    [
+                      560,
+                      524
+                    ]
+                  ],
+                  "color": "$accent",
+                  "strokeWidth": 1
+                }
+              ]
             },
             {
               "id": "text-124",
@@ -3901,7 +3973,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -3910,10 +3982,22 @@
                   "weight": 700
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -3925,7 +4009,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -3937,7 +4021,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -3949,7 +4033,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -4058,43 +4142,6 @@
               ]
             },
             {
-              "id": "component-026",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "日模板",
-                "tone": "study"
-              },
-              "children": [
-                {
-                  "id": "rect-027",
-                  "type": "rect",
-                  "bounds": [
-                    93,
-                    165,
-                    78,
-                    35
-                  ],
-                  "fill": "#e3c6ff",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-028",
-                  "type": "text",
-                  "position": [
-                    105,
-                    171
-                  ],
-                  "value": "日模板",
-                  "size": 18,
-                  "color": "#4820a6",
-                  "weight": 700
-                }
-              ]
-            },
-            {
               "id": "component-029",
               "type": "component",
               "role": "chip",
@@ -4107,7 +4154,7 @@
                   "id": "rect-030",
                   "type": "rect",
                   "bounds": [
-                    182,
+                    94,
                     165,
                     96,
                     35
@@ -4121,7 +4168,7 @@
                   "id": "text-031",
                   "type": "text",
                   "position": [
-                    194,
+                    106,
                     171
                   ],
                   "value": "每日回顾",
@@ -4144,7 +4191,7 @@
                   "id": "rect-033",
                   "type": "rect",
                   "bounds": [
-                    289,
+                    201,
                     165,
                     60,
                     35
@@ -4158,7 +4205,7 @@
                   "id": "text-034",
                   "type": "text",
                   "position": [
-                    301,
+                    213,
                     171
                   ],
                   "value": "待排",
@@ -5521,6 +5568,99 @@
               "weight": 700
             },
             {
+              "id": "agenda-note-shortcut",
+              "type": "component",
+              "role": "event-note-link",
+              "props": {
+                "placement": "before event tag",
+                "icon": "notebook-pen"
+              },
+              "children": [
+                {
+                  "id": "agenda-note-shortcut-button",
+                  "type": "rect",
+                  "bounds": [
+                    271,
+                    512,
+                    24,
+                    22
+                  ],
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "radius": 5,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "agenda-note-shortcut-page",
+                  "type": "line",
+                  "points": [
+                    [
+                      279,
+                      517
+                    ],
+                    [
+                      287,
+                      517
+                    ],
+                    [
+                      287,
+                      529
+                    ],
+                    [
+                      279,
+                      529
+                    ],
+                    [
+                      279,
+                      517
+                    ]
+                  ],
+                  "color": "$accent",
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "agenda-note-shortcut-pen",
+                  "type": "line",
+                  "points": [
+                    [
+                      282,
+                      526
+                    ],
+                    [
+                      289,
+                      519
+                    ]
+                  ],
+                  "color": "$accent",
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "agenda-note-shortcut-binding",
+                  "type": "line",
+                  "points": [
+                    [
+                      277,
+                      520
+                    ],
+                    [
+                      279,
+                      520
+                    ],
+                    [
+                      277,
+                      524
+                    ],
+                    [
+                      279,
+                      524
+                    ]
+                  ],
+                  "color": "$accent",
+                  "strokeWidth": 1
+                }
+              ]
+            },
+            {
               "id": "component-132",
               "type": "component",
               "role": "chip",
@@ -6036,10 +6176,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -6051,7 +6203,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -6063,7 +6215,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -6075,7 +6227,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -8290,7 +8442,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -8299,10 +8451,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -8314,7 +8478,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -8326,7 +8490,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -8338,7 +8502,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -10189,10 +10353,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -10204,7 +10380,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -10216,7 +10392,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -10228,7 +10404,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -11323,7 +11499,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -11332,10 +11508,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -11347,7 +11535,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -11359,7 +11547,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -11371,7 +11559,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -12274,10 +12462,22 @@
                   "weight": 700
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -12289,7 +12489,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -12301,7 +12501,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -12313,7 +12513,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -14095,7 +14295,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -14104,10 +14304,22 @@
                   "weight": 700
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -14119,7 +14331,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -14131,7 +14343,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -14143,7 +14355,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -15319,10 +15531,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -15334,7 +15558,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -15346,7 +15570,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -15358,7 +15582,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -16633,7 +16857,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -16642,10 +16866,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -16657,7 +16893,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -16669,7 +16905,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -16681,7 +16917,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -17373,10 +17609,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -17388,7 +17636,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -17400,7 +17648,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -17412,7 +17660,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -18042,7 +18290,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -18051,10 +18299,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -18066,7 +18326,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -18078,7 +18338,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -18090,7 +18350,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -18626,10 +18886,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -18641,7 +18913,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -18653,7 +18925,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -18665,7 +18937,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -19873,7 +20145,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -19882,10 +20154,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -19897,7 +20181,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -19909,7 +20193,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -19921,7 +20205,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -20905,10 +21189,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -20920,7 +21216,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -20932,7 +21228,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -20944,7 +21240,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -21834,7 +22130,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -21843,10 +22139,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -21858,7 +22166,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -21870,7 +22178,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -21882,7 +22190,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -22515,10 +22823,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -22530,7 +22850,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -22542,7 +22862,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -22554,7 +22874,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -23282,7 +23602,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -23291,10 +23611,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -23306,7 +23638,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -23318,7 +23650,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -23330,7 +23662,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -23968,10 +24300,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -23983,7 +24327,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -23995,7 +24339,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -24007,7 +24351,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -25916,7 +26260,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -25925,10 +26269,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -25940,7 +26296,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -25952,7 +26308,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -25964,7 +26320,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -27830,7 +28186,7 @@
       "label": "日模板",
       "caption": "滑块从中间的 0 开始，左拖提前、右拖推迟，实时更新预览和冲突。点归零撤销整体平移。",
       "image": "11-day-templates.png",
-      "tab": "今日",
+      "tab": "日模板",
       "commandBar": true,
       "regions": [
         "date",
@@ -27848,7 +28204,7 @@
       "state": {
         "shiftAppliesTo": "current-preview",
         "preserveDurations": true,
-        "templateAppearance": "colored identity with icon and tag",
+        "templateAppearance": "left name color block, independent right-aligned tags",
         "optionGroups": "all checked by default"
       },
       "views": {
@@ -27953,6 +28309,18 @@
                   ],
                   "value": "今日",
                   "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
                   "color": "$accent",
                   "weight": 700
                 },
@@ -27960,7 +28328,7 @@
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -27972,7 +28340,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -27984,7 +28352,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -27996,7 +28364,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -28114,7 +28482,8 @@
               "role": "template-identity",
               "props": {
                 "title": "上课日",
-                "tag": "学习"
+                "tag": "学习",
+                "layout": "colored name left, standalone tag right"
               },
               "children": [
                 {
@@ -28123,7 +28492,7 @@
                   "bounds": [
                     23,
                     132,
-                    117,
+                    72,
                     25
                   ],
                   "fill": "#e3c6ff",
@@ -28205,12 +28574,12 @@
                   "id": "template-identity-tag-bg",
                   "type": "rect",
                   "bounds": [
-                    99,
+                    966,
                     137,
                     35,
                     16
                   ],
-                  "fill": "$surface",
+                  "fill": "#e3c6ff",
                   "stroke": null,
                   "radius": 4,
                   "strokeWidth": 0
@@ -28219,7 +28588,7 @@
                   "id": "template-identity-tag",
                   "type": "text",
                   "position": [
-                    103,
+                    970,
                     137
                   ],
                   "value": "学习",
@@ -29289,10 +29658,22 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
                   "size": 20,
                   "color": "$accent",
                   "weight": 700
@@ -29301,7 +29682,7 @@
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -29313,7 +29694,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -29325,7 +29706,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -29337,7 +29718,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -29402,7 +29783,8 @@
               "role": "template-identity",
               "props": {
                 "title": "上课日",
-                "tag": "学习"
+                "tag": "学习",
+                "layout": "colored name left, standalone tag right"
               },
               "children": [
                 {
@@ -29411,7 +29793,7 @@
                   "bounds": [
                     23,
                     132,
-                    117,
+                    72,
                     25
                   ],
                   "fill": "#e3c6ff",
@@ -29493,12 +29875,12 @@
                   "id": "template-identity-tag-bg",
                   "type": "rect",
                   "bounds": [
-                    99,
+                    342,
                     137,
                     35,
                     16
                   ],
-                  "fill": "$surface",
+                  "fill": "#e3c6ff",
                   "stroke": null,
                   "radius": 4,
                   "strokeWidth": 0
@@ -29507,7 +29889,7 @@
                   "id": "template-identity-tag",
                   "type": "text",
                   "position": [
-                    103,
+                    346,
                     137
                   ],
                   "value": "学习",
@@ -30448,10 +30830,22 @@
                   "weight": 700
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -30463,7 +30857,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -30475,7 +30869,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -30487,7 +30881,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -31093,7 +31487,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -31102,10 +31496,22 @@
                   "weight": 700
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -31117,7 +31523,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -31129,7 +31535,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -31141,7 +31547,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -32315,10 +32721,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -32330,7 +32748,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -32342,7 +32760,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -32354,7 +32772,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -32919,7 +33337,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -32928,10 +33346,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -32943,7 +33373,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -32955,7 +33385,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -32967,7 +33397,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -33434,10 +33864,22 @@
                   "weight": 700
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -33449,7 +33891,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -33461,7 +33903,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -33473,7 +33915,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -33635,43 +34077,6 @@
               ]
             },
             {
-              "id": "component-025",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "套用日模板",
-                "tone": "study"
-              },
-              "children": [
-                {
-                  "id": "rect-026",
-                  "type": "rect",
-                  "bounds": [
-                    482,
-                    119,
-                    124,
-                    35
-                  ],
-                  "fill": "#e3c6ff",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-027",
-                  "type": "text",
-                  "position": [
-                    494,
-                    124
-                  ],
-                  "value": "套用日模板",
-                  "size": 20,
-                  "color": "#4820a6",
-                  "weight": 700
-                }
-              ]
-            },
-            {
               "id": "component-028",
               "type": "component",
               "role": "chip",
@@ -33684,7 +34089,7 @@
                   "id": "rect-029",
                   "type": "rect",
                   "bounds": [
-                    650,
+                    516,
                     119,
                     104,
                     35
@@ -33698,7 +34103,7 @@
                   "id": "text-030",
                   "type": "text",
                   "position": [
-                    662,
+                    528,
                     124
                   ],
                   "value": "每日回顾",
@@ -33721,7 +34126,7 @@
                   "id": "rect-032",
                   "type": "rect",
                   "bounds": [
-                    844,
+                    710,
                     119,
                     90,
                     35
@@ -33735,7 +34140,7 @@
                   "id": "text-033",
                   "type": "text",
                   "position": [
-                    856,
+                    722,
                     124
                   ],
                   "value": "＋ 新建",
@@ -34991,6 +35396,99 @@
               "size": 20,
               "color": "$ink",
               "weight": 700
+            },
+            {
+              "id": "agenda-note-shortcut",
+              "type": "component",
+              "role": "event-note-link",
+              "props": {
+                "placement": "before event tag",
+                "icon": "notebook-pen"
+              },
+              "children": [
+                {
+                  "id": "agenda-note-shortcut-button",
+                  "type": "rect",
+                  "bounds": [
+                    552,
+                    512,
+                    24,
+                    22
+                  ],
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "radius": 5,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "agenda-note-shortcut-page",
+                  "type": "line",
+                  "points": [
+                    [
+                      560,
+                      517
+                    ],
+                    [
+                      568,
+                      517
+                    ],
+                    [
+                      568,
+                      529
+                    ],
+                    [
+                      560,
+                      529
+                    ],
+                    [
+                      560,
+                      517
+                    ]
+                  ],
+                  "color": "$accent",
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "agenda-note-shortcut-pen",
+                  "type": "line",
+                  "points": [
+                    [
+                      563,
+                      526
+                    ],
+                    [
+                      570,
+                      519
+                    ]
+                  ],
+                  "color": "$accent",
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "agenda-note-shortcut-binding",
+                  "type": "line",
+                  "points": [
+                    [
+                      558,
+                      520
+                    ],
+                    [
+                      560,
+                      520
+                    ],
+                    [
+                      558,
+                      524
+                    ],
+                    [
+                      560,
+                      524
+                    ]
+                  ],
+                  "color": "$accent",
+                  "strokeWidth": 1
+                }
+              ]
             },
             {
               "id": "text-126",
@@ -36266,7 +36764,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -36275,10 +36773,22 @@
                   "weight": 700
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -36290,7 +36800,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -36302,7 +36812,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -36314,7 +36824,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -36423,43 +36933,6 @@
               ]
             },
             {
-              "id": "component-026",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "日模板",
-                "tone": "study"
-              },
-              "children": [
-                {
-                  "id": "rect-027",
-                  "type": "rect",
-                  "bounds": [
-                    93,
-                    165,
-                    78,
-                    35
-                  ],
-                  "fill": "#e3c6ff",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-028",
-                  "type": "text",
-                  "position": [
-                    105,
-                    171
-                  ],
-                  "value": "日模板",
-                  "size": 18,
-                  "color": "#4820a6",
-                  "weight": 700
-                }
-              ]
-            },
-            {
               "id": "component-029",
               "type": "component",
               "role": "chip",
@@ -36472,7 +36945,7 @@
                   "id": "rect-030",
                   "type": "rect",
                   "bounds": [
-                    182,
+                    94,
                     165,
                     96,
                     35
@@ -36486,7 +36959,7 @@
                   "id": "text-031",
                   "type": "text",
                   "position": [
-                    194,
+                    106,
                     171
                   ],
                   "value": "每日回顾",
@@ -36509,7 +36982,7 @@
                   "id": "rect-033",
                   "type": "rect",
                   "bounds": [
-                    289,
+                    201,
                     165,
                     60,
                     35
@@ -36523,7 +36996,7 @@
                   "id": "text-034",
                   "type": "text",
                   "position": [
-                    301,
+                    213,
                     171
                   ],
                   "value": "待排",
@@ -37911,6 +38384,99 @@
               "weight": 700
             },
             {
+              "id": "agenda-note-shortcut",
+              "type": "component",
+              "role": "event-note-link",
+              "props": {
+                "placement": "before event tag",
+                "icon": "notebook-pen"
+              },
+              "children": [
+                {
+                  "id": "agenda-note-shortcut-button",
+                  "type": "rect",
+                  "bounds": [
+                    271,
+                    512,
+                    24,
+                    22
+                  ],
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "radius": 5,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "agenda-note-shortcut-page",
+                  "type": "line",
+                  "points": [
+                    [
+                      279,
+                      517
+                    ],
+                    [
+                      287,
+                      517
+                    ],
+                    [
+                      287,
+                      529
+                    ],
+                    [
+                      279,
+                      529
+                    ],
+                    [
+                      279,
+                      517
+                    ]
+                  ],
+                  "color": "$accent",
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "agenda-note-shortcut-pen",
+                  "type": "line",
+                  "points": [
+                    [
+                      282,
+                      526
+                    ],
+                    [
+                      289,
+                      519
+                    ]
+                  ],
+                  "color": "$accent",
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "agenda-note-shortcut-binding",
+                  "type": "line",
+                  "points": [
+                    [
+                      277,
+                      520
+                    ],
+                    [
+                      279,
+                      520
+                    ],
+                    [
+                      277,
+                      524
+                    ],
+                    [
+                      279,
+                      524
+                    ]
+                  ],
+                  "color": "$accent",
+                  "strokeWidth": 1
+                }
+              ]
+            },
+            {
               "id": "component-134",
               "type": "component",
               "role": "chip",
@@ -38385,10 +38951,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -38400,7 +38978,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -38412,7 +38990,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -38424,7 +39002,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -40425,7 +41003,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -40434,10 +41012,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -40449,7 +41039,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -40461,7 +41051,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -40473,7 +41063,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -45794,10 +46384,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -45809,7 +46411,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -45821,7 +46423,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -45833,7 +46435,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -48173,7 +48775,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -48182,10 +48784,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -48197,7 +48811,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -48209,7 +48823,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -48221,7 +48835,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -50464,10 +51078,22 @@
                   "weight": 700
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -50479,7 +51105,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -50491,7 +51117,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -50503,7 +51129,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -51000,7 +51626,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -51009,10 +51635,22 @@
                   "weight": 700
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -51024,7 +51662,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -51036,7 +51674,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -51048,7 +51686,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -51453,10 +52091,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -51468,7 +52118,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -51480,7 +52130,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -51492,7 +52142,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -52537,7 +53187,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -52546,10 +53196,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -52561,7 +53223,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -52573,7 +53235,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -52585,7 +53247,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -53542,10 +54204,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -53557,7 +54231,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -53569,7 +54243,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -53581,7 +54255,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -54289,7 +54963,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -54298,10 +54972,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -54313,7 +54999,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -54325,7 +55011,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -54337,7 +55023,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -54959,10 +55645,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -54974,7 +55672,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -54986,7 +55684,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -54998,7 +55696,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -55769,7 +56467,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -55778,10 +56476,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -55793,7 +56503,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -55805,7 +56515,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -55817,7 +56527,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -56495,10 +57205,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -56510,7 +57232,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -56522,7 +57244,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -56534,7 +57256,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -57665,7 +58387,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -57674,10 +58396,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -57689,7 +58423,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -57701,7 +58435,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -57713,7 +58447,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -58747,10 +59481,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -58762,7 +59508,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -58774,7 +59520,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -58786,7 +59532,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -61485,7 +62231,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -61494,10 +62240,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -61509,7 +62267,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -61521,7 +62279,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -61533,7 +62291,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -63862,10 +64620,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -63877,7 +64647,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -63889,7 +64659,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -63901,7 +64671,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -64169,7 +64939,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.10.4",
+                  "value": "软件版本 v0.10.5",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -64506,7 +65276,7 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
@@ -64515,10 +65285,22 @@
                   "weight": 400
                 },
                 {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -64530,7 +65312,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -64542,7 +65324,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -64554,7 +65336,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -64769,7 +65551,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.10.4",
+                  "value": "软件版本 v0.10.5",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -64948,7 +65730,7 @@
       "label": "日模板列表",
       "caption": "每个模板可编辑、套用或删除。删除需要确认，已套用的日程会保留。",
       "image": "28-day-template-list.png",
-      "tab": "今日",
+      "tab": "日模板",
       "commandBar": true,
       "regions": [
         "template-list"
@@ -64962,7 +65744,7 @@
       ],
       "state": {
         "deletionScope": "saved-template-only",
-        "templateAppearance": "colored identity with icon and tag"
+        "templateAppearance": "left name color block, independent right-aligned tags"
       },
       "views": {
         "desktop": {
@@ -65066,6 +65848,18 @@
                   ],
                   "value": "今日",
                   "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    253,
+                    21
+                  ],
+                  "value": "日模板",
+                  "size": 22,
                   "color": "$accent",
                   "weight": 700
                 },
@@ -65073,7 +65867,7 @@
                   "id": "text-009",
                   "type": "text",
                   "position": [
-                    270,
+                    355,
                     21
                   ],
                   "value": "计划",
@@ -65085,7 +65879,7 @@
                   "id": "text-010",
                   "type": "text",
                   "position": [
-                    355,
+                    430,
                     21
                   ],
                   "value": "日历",
@@ -65097,7 +65891,7 @@
                   "id": "text-011",
                   "type": "text",
                   "position": [
-                    440,
+                    505,
                     21
                   ],
                   "value": "标签",
@@ -65109,7 +65903,7 @@
                   "id": "text-012",
                   "type": "text",
                   "position": [
-                    567,
+                    580,
                     21
                   ],
                   "value": "设置",
@@ -65173,47 +65967,10 @@
               ]
             },
             {
-              "id": "component-017",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "返回",
-                "tone": "blue"
-              },
-              "children": [
-                {
-                  "id": "rect-018",
-                  "type": "rect",
-                  "bounds": [
-                    23,
-                    81,
-                    58,
-                    34
-                  ],
-                  "fill": "$accentSoft",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-019",
-                  "type": "text",
-                  "position": [
-                    35,
-                    87
-                  ],
-                  "value": "返回",
-                  "size": 17,
-                  "color": "$accent",
-                  "weight": 700
-                }
-              ]
-            },
-            {
               "id": "text-020",
               "type": "text",
               "position": [
-                99,
+                23,
                 77
               ],
               "value": "日模板",
@@ -65309,7 +66066,8 @@
                   "role": "template-identity",
                   "props": {
                     "title": "上课日",
-                    "tag": "学习"
+                    "tag": "学习",
+                    "layout": "colored name left, standalone tag right"
                   },
                   "children": [
                     {
@@ -65318,7 +66076,7 @@
                       "bounds": [
                         23,
                         197,
-                        117,
+                        72,
                         25
                       ],
                       "fill": "#e3c6ff",
@@ -65400,12 +66158,12 @@
                       "id": "template-identity-tag-bg-1",
                       "type": "rect",
                       "bounds": [
-                        99,
+                        775,
                         202,
                         35,
                         16
                       ],
-                      "fill": "$surface",
+                      "fill": "#e3c6ff",
                       "stroke": null,
                       "radius": 4,
                       "strokeWidth": 0
@@ -65414,7 +66172,7 @@
                       "id": "template-identity-tag-1",
                       "type": "text",
                       "position": [
-                        103,
+                        779,
                         202
                       ],
                       "value": "学习",
@@ -65556,7 +66314,8 @@
                   "role": "template-identity",
                   "props": {
                     "title": "居家工作日",
-                    "tag": "工作"
+                    "tag": "工作",
+                    "layout": "colored name left, standalone tag right"
                   },
                   "children": [
                     {
@@ -65565,7 +66324,7 @@
                       "bounds": [
                         23,
                         253,
-                        149,
+                        104,
                         25
                       ],
                       "fill": "#bee4ff",
@@ -65647,12 +66406,12 @@
                       "id": "template-identity-tag-bg-2",
                       "type": "rect",
                       "bounds": [
-                        131,
+                        775,
                         258,
                         35,
                         16
                       ],
-                      "fill": "$surface",
+                      "fill": "#bee4ff",
                       "stroke": null,
                       "radius": 4,
                       "strokeWidth": 0
@@ -65661,7 +66420,7 @@
                       "id": "template-identity-tag-2",
                       "type": "text",
                       "position": [
-                        135,
+                        779,
                         258
                       ],
                       "value": "工作",
@@ -65803,7 +66562,8 @@
                   "role": "template-identity",
                   "props": {
                     "title": "休息日",
-                    "tag": "游玩"
+                    "tag": "游玩",
+                    "layout": "colored name left, standalone tag right"
                   },
                   "children": [
                     {
@@ -65812,7 +66572,7 @@
                       "bounds": [
                         23,
                         309,
-                        117,
+                        72,
                         25
                       ],
                       "fill": "#ffdcc2",
@@ -65894,12 +66654,12 @@
                       "id": "template-identity-tag-bg-3",
                       "type": "rect",
                       "bounds": [
-                        99,
+                        775,
                         314,
                         35,
                         16
                       ],
-                      "fill": "$surface",
+                      "fill": "#ffdcc2",
                       "stroke": null,
                       "radius": 4,
                       "strokeWidth": 0
@@ -65908,7 +66668,7 @@
                       "id": "template-identity-tag-3",
                       "type": "text",
                       "position": [
-                        103,
+                        779,
                         314
                       ],
                       "value": "游玩",
@@ -66292,10 +67052,22 @@
                   "id": "text-013",
                   "type": "text",
                   "position": [
-                    22,
+                    12,
                     708
                   ],
                   "value": "今日",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
+                  "id": "nav-template",
+                  "type": "text",
+                  "position": [
+                    69,
+                    708
+                  ],
+                  "value": "日模板",
                   "size": 20,
                   "color": "$accent",
                   "weight": 700
@@ -66304,7 +67076,7 @@
                   "id": "text-014",
                   "type": "text",
                   "position": [
-                    102,
+                    146,
                     708
                   ],
                   "value": "计划",
@@ -66316,7 +67088,7 @@
                   "id": "text-015",
                   "type": "text",
                   "position": [
-                    182,
+                    213,
                     708
                   ],
                   "value": "日历",
@@ -66328,7 +67100,7 @@
                   "id": "text-016",
                   "type": "text",
                   "position": [
-                    262,
+                    279,
                     708
                   ],
                   "value": "标签",
@@ -66340,7 +67112,7 @@
                   "id": "text-017",
                   "type": "text",
                   "position": [
-                    342,
+                    345,
                     708
                   ],
                   "value": "设置",
@@ -66351,47 +67123,10 @@
               ]
             },
             {
-              "id": "component-018",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "返回",
-                "tone": "blue"
-              },
-              "children": [
-                {
-                  "id": "rect-019",
-                  "type": "rect",
-                  "bounds": [
-                    23,
-                    81,
-                    58,
-                    34
-                  ],
-                  "fill": "$accentSoft",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-020",
-                  "type": "text",
-                  "position": [
-                    35,
-                    87
-                  ],
-                  "value": "返回",
-                  "size": 17,
-                  "color": "$accent",
-                  "weight": 700
-                }
-              ]
-            },
-            {
               "id": "text-021",
               "type": "text",
               "position": [
-                99,
+                23,
                 77
               ],
               "value": "日模板",
@@ -66487,7 +67222,8 @@
                   "role": "template-identity",
                   "props": {
                     "title": "上课日",
-                    "tag": "学习"
+                    "tag": "学习",
+                    "layout": "colored name left, standalone tag right"
                   },
                   "children": [
                     {
@@ -66496,7 +67232,7 @@
                       "bounds": [
                         23,
                         197,
-                        117,
+                        72,
                         25
                       ],
                       "fill": "#e3c6ff",
@@ -66578,12 +67314,12 @@
                       "id": "template-identity-tag-bg-1",
                       "type": "rect",
                       "bounds": [
-                        99,
+                        342,
                         202,
                         35,
                         16
                       ],
-                      "fill": "$surface",
+                      "fill": "#e3c6ff",
                       "stroke": null,
                       "radius": 4,
                       "strokeWidth": 0
@@ -66592,7 +67328,7 @@
                       "id": "template-identity-tag-1",
                       "type": "text",
                       "position": [
-                        103,
+                        346,
                         202
                       ],
                       "value": "学习",
@@ -66616,7 +67352,7 @@
                       "type": "rect",
                       "bounds": [
                         195,
-                        194,
+                        224,
                         56,
                         32
                       ],
@@ -66630,7 +67366,7 @@
                       "type": "text",
                       "position": [
                         207,
-                        200
+                        230
                       ],
                       "value": "编辑",
                       "size": 16,
@@ -66653,7 +67389,7 @@
                       "type": "rect",
                       "bounds": [
                         256,
-                        194,
+                        224,
                         56,
                         32
                       ],
@@ -66667,7 +67403,7 @@
                       "type": "text",
                       "position": [
                         268,
-                        200
+                        230
                       ],
                       "value": "套用",
                       "size": 16,
@@ -66681,7 +67417,7 @@
                   "type": "rect",
                   "bounds": [
                     317,
-                    194,
+                    224,
                     56,
                     32
                   ],
@@ -66695,7 +67431,7 @@
                   "type": "text",
                   "position": [
                     329,
-                    199
+                    229
                   ],
                   "value": "删除",
                   "size": 16,
@@ -66708,11 +67444,11 @@
                   "points": [
                     [
                       22,
-                      239
+                      269
                     ],
                     [
                       378,
-                      239
+                      269
                     ]
                   ],
                   "color": "$border",
@@ -66734,7 +67470,8 @@
                   "role": "template-identity",
                   "props": {
                     "title": "居家工作日",
-                    "tag": "工作"
+                    "tag": "工作",
+                    "layout": "colored name left, standalone tag right"
                   },
                   "children": [
                     {
@@ -66742,8 +67479,8 @@
                       "type": "rect",
                       "bounds": [
                         23,
-                        253,
-                        149,
+                        283,
+                        104,
                         25
                       ],
                       "fill": "#bee4ff",
@@ -66756,7 +67493,7 @@
                       "type": "rect",
                       "bounds": [
                         23,
-                        253,
+                        283,
                         3,
                         25
                       ],
@@ -66771,39 +67508,39 @@
                       "points": [
                         [
                           30,
-                          260
+                          290
                         ],
                         [
                           36,
-                          260
+                          290
                         ],
                         [
                           38,
-                          262
+                          292
                         ],
                         [
                           43,
-                          260
+                          290
                         ],
                         [
                           43,
-                          270
+                          300
                         ],
                         [
                           38,
-                          272
+                          302
                         ],
                         [
                           36,
-                          270
+                          300
                         ],
                         [
                           30,
-                          270
+                          300
                         ],
                         [
                           30,
-                          260
+                          290
                         ]
                       ],
                       "color": "#084181",
@@ -66814,7 +67551,7 @@
                       "type": "text",
                       "position": [
                         49,
-                        256
+                        286
                       ],
                       "value": "居家工作日",
                       "size": 16,
@@ -66825,12 +67562,12 @@
                       "id": "template-identity-tag-bg-2",
                       "type": "rect",
                       "bounds": [
-                        131,
-                        258,
+                        342,
+                        288,
                         35,
                         16
                       ],
-                      "fill": "$surface",
+                      "fill": "#bee4ff",
                       "stroke": null,
                       "radius": 4,
                       "strokeWidth": 0
@@ -66839,8 +67576,8 @@
                       "id": "template-identity-tag-2",
                       "type": "text",
                       "position": [
-                        135,
-                        258
+                        346,
+                        288
                       ],
                       "value": "工作",
                       "size": 12,
@@ -66863,7 +67600,7 @@
                       "type": "rect",
                       "bounds": [
                         195,
-                        250,
+                        310,
                         56,
                         32
                       ],
@@ -66877,7 +67614,7 @@
                       "type": "text",
                       "position": [
                         207,
-                        256
+                        316
                       ],
                       "value": "编辑",
                       "size": 16,
@@ -66900,7 +67637,7 @@
                       "type": "rect",
                       "bounds": [
                         256,
-                        250,
+                        310,
                         56,
                         32
                       ],
@@ -66914,7 +67651,7 @@
                       "type": "text",
                       "position": [
                         268,
-                        256
+                        316
                       ],
                       "value": "套用",
                       "size": 16,
@@ -66928,7 +67665,7 @@
                   "type": "rect",
                   "bounds": [
                     317,
-                    250,
+                    310,
                     56,
                     32
                   ],
@@ -66942,7 +67679,7 @@
                   "type": "text",
                   "position": [
                     329,
-                    255
+                    315
                   ],
                   "value": "删除",
                   "size": 16,
@@ -66955,11 +67692,11 @@
                   "points": [
                     [
                       22,
-                      295
+                      355
                     ],
                     [
                       378,
-                      295
+                      355
                     ]
                   ],
                   "color": "$border",
@@ -66981,7 +67718,8 @@
                   "role": "template-identity",
                   "props": {
                     "title": "休息日",
-                    "tag": "游玩"
+                    "tag": "游玩",
+                    "layout": "colored name left, standalone tag right"
                   },
                   "children": [
                     {
@@ -66989,8 +67727,8 @@
                       "type": "rect",
                       "bounds": [
                         23,
-                        309,
-                        117,
+                        369,
+                        72,
                         25
                       ],
                       "fill": "#ffdcc2",
@@ -67003,7 +67741,7 @@
                       "type": "rect",
                       "bounds": [
                         23,
-                        309,
+                        369,
                         3,
                         25
                       ],
@@ -67018,39 +67756,39 @@
                       "points": [
                         [
                           30,
-                          316
+                          376
                         ],
                         [
                           36,
-                          316
+                          376
                         ],
                         [
                           38,
-                          318
+                          378
                         ],
                         [
                           43,
-                          316
+                          376
                         ],
                         [
                           43,
-                          326
+                          386
                         ],
                         [
                           38,
-                          328
+                          388
                         ],
                         [
                           36,
-                          326
+                          386
                         ],
                         [
                           30,
-                          326
+                          386
                         ],
                         [
                           30,
-                          316
+                          376
                         ]
                       ],
                       "color": "#633211",
@@ -67061,7 +67799,7 @@
                       "type": "text",
                       "position": [
                         49,
-                        312
+                        372
                       ],
                       "value": "休息日",
                       "size": 16,
@@ -67072,12 +67810,12 @@
                       "id": "template-identity-tag-bg-3",
                       "type": "rect",
                       "bounds": [
-                        99,
-                        314,
+                        342,
+                        374,
                         35,
                         16
                       ],
-                      "fill": "$surface",
+                      "fill": "#ffdcc2",
                       "stroke": null,
                       "radius": 4,
                       "strokeWidth": 0
@@ -67086,8 +67824,8 @@
                       "id": "template-identity-tag-3",
                       "type": "text",
                       "position": [
-                        103,
-                        314
+                        346,
+                        374
                       ],
                       "value": "游玩",
                       "size": 12,
@@ -67110,7 +67848,7 @@
                       "type": "rect",
                       "bounds": [
                         195,
-                        306,
+                        396,
                         56,
                         32
                       ],
@@ -67124,7 +67862,7 @@
                       "type": "text",
                       "position": [
                         207,
-                        312
+                        402
                       ],
                       "value": "编辑",
                       "size": 16,
@@ -67147,7 +67885,7 @@
                       "type": "rect",
                       "bounds": [
                         256,
-                        306,
+                        396,
                         56,
                         32
                       ],
@@ -67161,7 +67899,7 @@
                       "type": "text",
                       "position": [
                         268,
-                        312
+                        402
                       ],
                       "value": "套用",
                       "size": 16,
@@ -67175,7 +67913,7 @@
                   "type": "rect",
                   "bounds": [
                     317,
-                    306,
+                    396,
                     56,
                     32
                   ],
@@ -67189,7 +67927,7 @@
                   "type": "text",
                   "position": [
                     329,
-                    311
+                    401
                   ],
                   "value": "删除",
                   "size": 16,
@@ -67202,11 +67940,11 @@
                   "points": [
                     [
                       22,
-                      351
+                      441
                     ],
                     [
                       378,
-                      351
+                      441
                     ]
                   ],
                   "color": "$border",

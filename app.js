@@ -3,7 +3,7 @@ import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockD
   writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.3";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.4").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.10.5").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.9").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
@@ -35,7 +35,7 @@ const planKinds = layout.planKinds;
 const settingsPages = layout.navigation.settings;
 const templateShift = layout.sharedRules.templateShift;
 const templateBlockStart = layout.sharedRules.templateBlockStart;
-const pagesBack = {review:"today",templates:"today","template-edit":"templates",sources:"calendar",export:"calendar"};
+const pagesBack = {review:"today","template-edit":"templates",sources:"calendar",export:"calendar"};
 const archivePath = (path,key=activeSlot) => path+"?archive="+encodeURIComponent(key);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const button = (label, action, args="", style="") => '<button type="button" class="'+style+'" data-action="'+action+'" data-id="'+esc(args)+'">'+esc(label)+'</button>';
@@ -244,7 +244,8 @@ async function boot() {
 }
 function nav() {
   const tabs = module==="planner" ? layout.navigation.planner : [["notes","列表"],["settings","设置"]];
-  return tabs.map(([key,label])=>'<button type="button" data-action="page" data-id="'+key+'"'+(page===key?' aria-current="page"':'')+'>'+label+'</button>').join("");
+  const activePage=page==="template-edit"?"templates":page;
+  return tabs.map(([key,label])=>'<button type="button" data-action="page" data-id="'+key+'"'+(activePage===key?' aria-current="page"':'')+'>'+label+'</button>').join("");
 }
 function shell(content) {
   const editingNote = page==="note-editor";
@@ -272,6 +273,16 @@ function eventMeta(item) {
   const value=Object.hasOwn(item,"priority")?item.priority:plan?plan.priority??50:null;
   return {priority:value==null||value===""?null:Number(value),
     due:Object.hasOwn(item,"due")?item.due:plan?.due||""};
+}
+function eventNotes(item) {
+  return [...new Set(Array.isArray(item?.notes)?item.notes:[])].map(key=>get("notes",key)).filter(Boolean);
+}
+function eventNoteLink(item) {
+  const notes=eventNotes(item);
+  if (!notes.length) return "";
+  const label=notes.length===1?"打开备忘录「"+noteName(notes[0])+"」":"查看 "+notes.length+" 篇关联备忘录";
+  return '<button type="button" class="event-note-link" data-action="event-notes" data-id="'+esc(item.id)+
+    '" aria-label="打开关联备忘录" title="'+esc(label)+'">'+icon("notebook-pen")+'</button>';
 }
 function agendaGaps(events,intervals) {
   const {baseGapPx,maxExtraGapPx,capMinutes}=layout.sharedRules.agendaSpacing;
@@ -323,6 +334,8 @@ function agenda(events, {date=day,compact=false,draft=false,source=events,showDe
     if (gaps[i+1]===0) rowClasses.push("event-joined-below");
     const gapStyle=timeline&&i>0?' style="--agenda-gap:'+gaps[i]+'px"':"";
     const group=draft&&templateDraft.groups.find(group=>group.id===item.templateGroupId);
+    const noteLink=draft?"":eventNoteLink(item), primaryTag=tagChip(item.tag);
+    const noteAndTag=noteLink&&primaryTag?'<span class="event-tag-links">'+noteLink+primaryTag+'</span>':noteLink+primaryTag;
     return '<article data-event-id="'+esc(item.id)+'" class="'+rowClasses.join(" ")+'"'+gapStyle+'>'+
       '<div class="event-time '+(collisions.length?"time-conflict ":"")+(shape?'shape-edge event-time-shaped" data-shape="'+shape:'')+'">'+
       (adjacent?'<span class="overlap-marker" role="img" aria-label="与上一条日程时间冲突"></span>':"")+
@@ -338,7 +351,7 @@ function agenda(events, {date=day,compact=false,draft=false,source=events,showDe
       (Number.isFinite(meta.priority)?priority(meta.priority):"")+
       (showDeadlines&&item.showDue&&meta.due?'<span class="chip event-due">截止 '+planDue(meta.due,item.completedAt)+'</span>':"")+
       (group?'<span class="chip">'+esc(group.name)+'</span>':"")+
-      tagChip(item.tag)+(sourceTagId(item.source)!==item.tag?tagChip(sourceTagId(item.source)):"")+
+      noteAndTag+(sourceTagId(item.source)!==item.tag?tagChip(sourceTagId(item.source)):"")+
       (draft?button("移除","remove-template-block",item.id,"danger"):"")+'</span></div></article>';
   }).join("")+'</div>';
 }
@@ -369,7 +382,7 @@ function today() {
   const planned = new Set(data.events.map(item=>item.planId).filter(Boolean));
   const pending = sortedPlans(data.plans.filter(item=>!item.done && !planned.has(item.id)));
   return title("今日")+'<div class="toolbar">'+dayControl(day,"day")+button("今天","today-date")+tagSelect("today")+
-    button("日模板","page","templates","quiet")+button("每日回顾","page","review","quiet")+button("＋ 新建日程","edit-event","","primary")+
+    button("每日回顾","page","review","quiet")+button("＋ 新建日程","edit-event","","primary")+
     '</div><div class="cols"><section><h2>当天时间表</h2>'+agenda(events,{source:full,showDeadlines:true,timeline:true})+'</section><section><h2>待排任务</h2>'+
     (pending.length?'<div class="pending-row plan-header"><span class="plan-header-actions">'+sortHeading("manual","计划")+sortHeading("due","截止日")+'</span>'+sortHeading("priority","优先级")+'<span></span></div><div class="small-stack">'+pending.map(item=>planRow(item,true)).join("")+'</div>':
       '<p class="empty">在计划列表添加待办后，可以从这里安排它。</p>')+
@@ -624,12 +637,13 @@ function review() {
 }
 function templateIdentity(item) {
   const tags=[...new Set([item.tag,...(Array.isArray(item.tags)?item.tags:[])])];
-  return '<div class="template-identity" style="'+colourStyle(tagColours(item.tag,item.color))+'"><strong>'+icon(item.icon)+esc(item.title)+'</strong>'+
-    tags.map(tagChip).join("")+'</div>';
+  const chips=tags.map(tagChip).join("");
+  return '<div class="template-identity"><strong class="template-name" style="'+colourStyle(tagColours(item.tag,item.color))+'">'+icon(item.icon)+esc(item.title)+'</strong>'+
+    (chips?'<div class="template-tags">'+chips+'</div>':"")+'</div>';
 }
 function templates() {
   return '<div class="stack">'+heading("日模板")+'<div class="row">'+button("＋ 新建模板","new-template","","primary")+button("从当天保存模板","template-from-day")+'</div>'+
-    data.templates.map(item=>'<div class="data-row template-list-row">'+templateIdentity(item)+'<div class="row">'+button("编辑","edit-template",item.id)+
+    data.templates.map(item=>'<div class="data-row template-list-row">'+templateIdentity(item)+'<div class="row template-list-actions">'+button("编辑","edit-template",item.id)+
       button("套用","apply-template",item.id,"quiet")+button("删除","delete-template",item.id,"danger")+'</div></div>').join("")+
     (data.templates.length?"":'<p class="empty">可以先排好一天，再把它存为模板。</p>')+'</div>';
 }
@@ -1268,7 +1282,16 @@ const clicks = {
       noteDraft=null;goto("notes");
     }
   },
-  "edit-note":key=>{noteDraft=get("notes",key)||{id:id(),title:"",body:""};module="notes";goto("note-editor");},
+  "edit-note":key=>{
+    if (editor.open) editor.close();
+    noteDraft=get("notes",key)||{id:id(),title:"",body:""};module="notes";goto("note-editor");
+  },
+  "event-notes":key=>{
+    const notes=eventNotes(get("events",key));
+    if (notes.length===1) return clicks["edit-note"](notes[0].id);
+    if (notes.length) dialog(title("关联备忘录")+'<div class="small-stack">'+
+      notes.map(note=>button(noteName(note),"edit-note",note.id)).join("")+'</div><div class="submit-bar">'+button("关闭","close-dialog")+'</div>');
+  },
   "close-note":()=>{if(!textPreview($("#note-body").innerHTML) || $("#note-body").innerHTML===cleanNote(noteDraft.body||"") || confirm("放弃本次编辑？")){noteDraft=null;goto("notes");}},
   "format-note":key=>["heading","paragraph"].includes(key)?formatNote("formatBlock",key==="heading"?"h2":"p"):formatNote(key),
   "note-backlinks":key=>{
