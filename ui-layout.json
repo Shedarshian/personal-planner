@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.9.1",
+  "revision": "0.9.2",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -63506,7 +63506,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.9.1",
+                  "value": "软件版本 v0.9.2",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -64106,7 +64106,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.9.1",
+                  "value": "软件版本 v0.9.2",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -64262,6 +64262,1715 @@
                     },
                     {
                       "id": "text-047",
+                      "type": "text",
+                      "position": [
+                        329,
+                        656
+                      ],
+                      "value": "执行",
+                      "size": 17,
+                      "color": "$surface",
+                      "weight": 700
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "day-template-list",
+      "label": "日模板列表",
+      "caption": "每个模板可编辑、套用或删除。删除需要确认，已套用的日程会保留。",
+      "image": "28-day-template-list.png",
+      "tab": "今日",
+      "commandBar": true,
+      "regions": [
+        "template-list"
+      ],
+      "actions": [
+        "createTemplate",
+        "saveDayAsTemplate",
+        "editTemplate",
+        "applyTemplate",
+        "confirmDeleteTemplate"
+      ],
+      "state": {
+        "deletionScope": "saved-template-only"
+      },
+      "views": {
+        "desktop": {
+          "label": "桌面 · 日模板列表",
+          "bounds": [
+            18,
+            54,
+            1028,
+            755
+          ],
+          "layers": [
+            {
+              "id": "rect-001",
+              "type": "rect",
+              "bounds": [
+                0,
+                0,
+                1028,
+                755
+              ],
+              "fill": "$surface",
+              "stroke": "$border",
+              "radius": 15,
+              "strokeWidth": 2
+            },
+            {
+              "id": "component-002",
+              "type": "component",
+              "role": "application-shell",
+              "props": {
+                "activeTab": "今日"
+              },
+              "children": [
+                {
+                  "id": "rect-003",
+                  "type": "rect",
+                  "bounds": [
+                    9,
+                    8,
+                    1010,
+                    46
+                  ],
+                  "fill": "$accentSoft",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "component-004",
+                  "type": "component",
+                  "role": "module-switcher",
+                  "props": {
+                    "action": "switchModule"
+                  },
+                  "children": [
+                    {
+                      "id": "component-005",
+                      "type": "component",
+                      "role": "chip",
+                      "props": {
+                        "label": "时间管理 ↓",
+                        "tone": "study"
+                      },
+                      "children": [
+                        {
+                          "id": "rect-006",
+                          "type": "rect",
+                          "bounds": [
+                            20,
+                            14,
+                            116,
+                            35
+                          ],
+                          "fill": "#e3c6ff",
+                          "stroke": null,
+                          "radius": 9,
+                          "strokeWidth": 2
+                        },
+                        {
+                          "id": "text-007",
+                          "type": "text",
+                          "position": [
+                            32,
+                            20
+                          ],
+                          "value": "时间管理 ↓",
+                          "size": 19,
+                          "color": "#4820a6",
+                          "weight": 700
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "text-008",
+                  "type": "text",
+                  "position": [
+                    185,
+                    21
+                  ],
+                  "value": "今日",
+                  "size": 22,
+                  "color": "$accent",
+                  "weight": 700
+                },
+                {
+                  "id": "text-009",
+                  "type": "text",
+                  "position": [
+                    270,
+                    21
+                  ],
+                  "value": "计划",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
+                  "id": "text-010",
+                  "type": "text",
+                  "position": [
+                    355,
+                    21
+                  ],
+                  "value": "日历",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
+                  "id": "text-011",
+                  "type": "text",
+                  "position": [
+                    440,
+                    21
+                  ],
+                  "value": "标签",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
+                  "id": "text-012",
+                  "type": "text",
+                  "position": [
+                    567,
+                    21
+                  ],
+                  "value": "设置",
+                  "size": 22,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
+                  "id": "component-013",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "家中会话",
+                    "tone": "green"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-014",
+                      "type": "rect",
+                      "bounds": [
+                        882,
+                        14,
+                        100,
+                        35
+                      ],
+                      "fill": "#c6f9e7",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-015",
+                      "type": "text",
+                      "position": [
+                        894,
+                        20
+                      ],
+                      "value": "家中会话",
+                      "size": 19,
+                      "color": "#08765b",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "line-016",
+                  "type": "line",
+                  "points": [
+                    [
+                      22,
+                      64
+                    ],
+                    [
+                      1006,
+                      64
+                    ]
+                  ],
+                  "color": "$border",
+                  "strokeWidth": 2
+                }
+              ]
+            },
+            {
+              "id": "component-017",
+              "type": "component",
+              "role": "chip",
+              "props": {
+                "label": "返回",
+                "tone": "blue"
+              },
+              "children": [
+                {
+                  "id": "rect-018",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    81,
+                    58,
+                    34
+                  ],
+                  "fill": "$accentSoft",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-019",
+                  "type": "text",
+                  "position": [
+                    35,
+                    87
+                  ],
+                  "value": "返回",
+                  "size": 17,
+                  "color": "$accent",
+                  "weight": 700
+                }
+              ]
+            },
+            {
+              "id": "text-020",
+              "type": "text",
+              "position": [
+                99,
+                77
+              ],
+              "value": "日模板",
+              "size": 27,
+              "color": "$ink",
+              "weight": 700
+            },
+            {
+              "id": "component-021",
+              "type": "component",
+              "role": "chip",
+              "props": {
+                "label": "＋ 新建模板",
+                "tone": "primary"
+              },
+              "children": [
+                {
+                  "id": "rect-022",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    134,
+                    114,
+                    35
+                  ],
+                  "fill": "$accent",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-023",
+                  "type": "text",
+                  "position": [
+                    35,
+                    141
+                  ],
+                  "value": "＋ 新建模板",
+                  "size": 17,
+                  "color": "$surface",
+                  "weight": 700
+                }
+              ]
+            },
+            {
+              "id": "component-024",
+              "type": "component",
+              "role": "chip",
+              "props": {
+                "label": "从当天保存模板",
+                "tone": "neutral"
+              },
+              "children": [
+                {
+                  "id": "rect-025",
+                  "type": "rect",
+                  "bounds": [
+                    149,
+                    134,
+                    143,
+                    35
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-026",
+                  "type": "text",
+                  "position": [
+                    161,
+                    141
+                  ],
+                  "value": "从当天保存模板",
+                  "size": 17,
+                  "color": "$muted",
+                  "weight": 700
+                }
+              ]
+            },
+            {
+              "id": "component-027",
+              "type": "component",
+              "role": "template-list-row",
+              "props": {
+                "name": "上课日"
+              },
+              "children": [
+                {
+                  "id": "text-028",
+                  "type": "text",
+                  "position": [
+                    23,
+                    200
+                  ],
+                  "value": "上课日",
+                  "size": 18,
+                  "color": "$ink",
+                  "weight": 700
+                },
+                {
+                  "id": "component-029",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "编辑",
+                    "tone": "neutral"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-030",
+                      "type": "rect",
+                      "bounds": [
+                        823,
+                        194,
+                        56,
+                        32
+                      ],
+                      "fill": "$surfaceMuted",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-031",
+                      "type": "text",
+                      "position": [
+                        835,
+                        200
+                      ],
+                      "value": "编辑",
+                      "size": 16,
+                      "color": "$muted",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "component-032",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "套用",
+                    "tone": "blue"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-033",
+                      "type": "rect",
+                      "bounds": [
+                        884,
+                        194,
+                        56,
+                        32
+                      ],
+                      "fill": "$accentSoft",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-034",
+                      "type": "text",
+                      "position": [
+                        896,
+                        200
+                      ],
+                      "value": "套用",
+                      "size": 16,
+                      "color": "$accent",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "rect-035",
+                  "type": "rect",
+                  "bounds": [
+                    945,
+                    194,
+                    56,
+                    32
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": "$border",
+                  "radius": 6,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-036",
+                  "type": "text",
+                  "position": [
+                    957,
+                    199
+                  ],
+                  "value": "删除",
+                  "size": 16,
+                  "color": "#a1143d",
+                  "weight": 700
+                },
+                {
+                  "id": "line-037",
+                  "type": "line",
+                  "points": [
+                    [
+                      22,
+                      239
+                    ],
+                    [
+                      1006,
+                      239
+                    ]
+                  ],
+                  "color": "$border",
+                  "strokeWidth": 2
+                }
+              ]
+            },
+            {
+              "id": "component-038",
+              "type": "component",
+              "role": "template-list-row",
+              "props": {
+                "name": "居家工作日"
+              },
+              "children": [
+                {
+                  "id": "text-039",
+                  "type": "text",
+                  "position": [
+                    23,
+                    256
+                  ],
+                  "value": "居家工作日",
+                  "size": 18,
+                  "color": "$ink",
+                  "weight": 700
+                },
+                {
+                  "id": "component-040",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "编辑",
+                    "tone": "neutral"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-041",
+                      "type": "rect",
+                      "bounds": [
+                        823,
+                        250,
+                        56,
+                        32
+                      ],
+                      "fill": "$surfaceMuted",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-042",
+                      "type": "text",
+                      "position": [
+                        835,
+                        256
+                      ],
+                      "value": "编辑",
+                      "size": 16,
+                      "color": "$muted",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "component-043",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "套用",
+                    "tone": "blue"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-044",
+                      "type": "rect",
+                      "bounds": [
+                        884,
+                        250,
+                        56,
+                        32
+                      ],
+                      "fill": "$accentSoft",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-045",
+                      "type": "text",
+                      "position": [
+                        896,
+                        256
+                      ],
+                      "value": "套用",
+                      "size": 16,
+                      "color": "$accent",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "rect-046",
+                  "type": "rect",
+                  "bounds": [
+                    945,
+                    250,
+                    56,
+                    32
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": "$border",
+                  "radius": 6,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-047",
+                  "type": "text",
+                  "position": [
+                    957,
+                    255
+                  ],
+                  "value": "删除",
+                  "size": 16,
+                  "color": "#a1143d",
+                  "weight": 700
+                },
+                {
+                  "id": "line-048",
+                  "type": "line",
+                  "points": [
+                    [
+                      22,
+                      295
+                    ],
+                    [
+                      1006,
+                      295
+                    ]
+                  ],
+                  "color": "$border",
+                  "strokeWidth": 2
+                }
+              ]
+            },
+            {
+              "id": "component-049",
+              "type": "component",
+              "role": "template-list-row",
+              "props": {
+                "name": "休息日"
+              },
+              "children": [
+                {
+                  "id": "text-050",
+                  "type": "text",
+                  "position": [
+                    23,
+                    312
+                  ],
+                  "value": "休息日",
+                  "size": 18,
+                  "color": "$ink",
+                  "weight": 700
+                },
+                {
+                  "id": "component-051",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "编辑",
+                    "tone": "neutral"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-052",
+                      "type": "rect",
+                      "bounds": [
+                        823,
+                        306,
+                        56,
+                        32
+                      ],
+                      "fill": "$surfaceMuted",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-053",
+                      "type": "text",
+                      "position": [
+                        835,
+                        312
+                      ],
+                      "value": "编辑",
+                      "size": 16,
+                      "color": "$muted",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "component-054",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "套用",
+                    "tone": "blue"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-055",
+                      "type": "rect",
+                      "bounds": [
+                        884,
+                        306,
+                        56,
+                        32
+                      ],
+                      "fill": "$accentSoft",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-056",
+                      "type": "text",
+                      "position": [
+                        896,
+                        312
+                      ],
+                      "value": "套用",
+                      "size": 16,
+                      "color": "$accent",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "rect-057",
+                  "type": "rect",
+                  "bounds": [
+                    945,
+                    306,
+                    56,
+                    32
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": "$border",
+                  "radius": 6,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-058",
+                  "type": "text",
+                  "position": [
+                    957,
+                    311
+                  ],
+                  "value": "删除",
+                  "size": 16,
+                  "color": "#a1143d",
+                  "weight": 700
+                },
+                {
+                  "id": "line-059",
+                  "type": "line",
+                  "points": [
+                    [
+                      22,
+                      351
+                    ],
+                    [
+                      1006,
+                      351
+                    ]
+                  ],
+                  "color": "$border",
+                  "strokeWidth": 2
+                }
+              ]
+            },
+            {
+              "id": "component-060",
+              "type": "component",
+              "role": "command-bar",
+              "props": {
+                "placement": "bottom"
+              },
+              "children": [
+                {
+                  "id": "line-061",
+                  "type": "line",
+                  "points": [
+                    [
+                      22,
+                      689
+                    ],
+                    [
+                      1006,
+                      689
+                    ]
+                  ],
+                  "color": "$border",
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "rect-062",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    699,
+                    896,
+                    39
+                  ],
+                  "fill": "$accentSoft",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-063",
+                  "type": "text",
+                  "position": [
+                    33,
+                    707
+                  ],
+                  "value": "例如：打开日模板",
+                  "size": 20,
+                  "color": "$accent",
+                  "weight": 400
+                },
+                {
+                  "id": "component-064",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "执行",
+                    "tone": "primary"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-065",
+                      "type": "rect",
+                      "bounds": [
+                        929,
+                        699,
+                        62,
+                        39
+                      ],
+                      "fill": "$accent",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-066",
+                      "type": "text",
+                      "position": [
+                        941,
+                        707
+                      ],
+                      "value": "执行",
+                      "size": 19,
+                      "color": "$surface",
+                      "weight": 700
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "mobile": {
+          "label": "手机 · 日模板列表",
+          "bounds": [
+            1081,
+            54,
+            400,
+            755
+          ],
+          "layers": [
+            {
+              "id": "rect-001",
+              "type": "rect",
+              "bounds": [
+                0,
+                0,
+                400,
+                755
+              ],
+              "fill": "$surface",
+              "stroke": "$border",
+              "radius": 15,
+              "strokeWidth": 2
+            },
+            {
+              "id": "component-002",
+              "type": "component",
+              "role": "application-shell",
+              "props": {
+                "activeTab": "今日"
+              },
+              "children": [
+                {
+                  "id": "rect-003",
+                  "type": "rect",
+                  "bounds": [
+                    9,
+                    8,
+                    382,
+                    46
+                  ],
+                  "fill": "$accentSoft",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "component-004",
+                  "type": "component",
+                  "role": "module-switcher",
+                  "props": {
+                    "action": "switchModule"
+                  },
+                  "children": [
+                    {
+                      "id": "component-005",
+                      "type": "component",
+                      "role": "chip",
+                      "props": {
+                        "label": "时间管理 ↓",
+                        "tone": "study"
+                      },
+                      "children": [
+                        {
+                          "id": "rect-006",
+                          "type": "rect",
+                          "bounds": [
+                            20,
+                            14,
+                            116,
+                            35
+                          ],
+                          "fill": "#e3c6ff",
+                          "stroke": null,
+                          "radius": 9,
+                          "strokeWidth": 2
+                        },
+                        {
+                          "id": "text-007",
+                          "type": "text",
+                          "position": [
+                            32,
+                            20
+                          ],
+                          "value": "时间管理 ↓",
+                          "size": 19,
+                          "color": "#4820a6",
+                          "weight": 700
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "component-008",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "家中会话",
+                    "tone": "green"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-009",
+                      "type": "rect",
+                      "bounds": [
+                        252,
+                        14,
+                        96,
+                        35
+                      ],
+                      "fill": "#c6f9e7",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-010",
+                      "type": "text",
+                      "position": [
+                        264,
+                        20
+                      ],
+                      "value": "家中会话",
+                      "size": 18,
+                      "color": "#08765b",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "line-011",
+                  "type": "line",
+                  "points": [
+                    [
+                      22,
+                      64
+                    ],
+                    [
+                      378,
+                      64
+                    ]
+                  ],
+                  "color": "$border",
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "line-012",
+                  "type": "line",
+                  "points": [
+                    [
+                      22,
+                      695
+                    ],
+                    [
+                      378,
+                      695
+                    ]
+                  ],
+                  "color": "$border",
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-013",
+                  "type": "text",
+                  "position": [
+                    22,
+                    708
+                  ],
+                  "value": "今日",
+                  "size": 20,
+                  "color": "$accent",
+                  "weight": 700
+                },
+                {
+                  "id": "text-014",
+                  "type": "text",
+                  "position": [
+                    102,
+                    708
+                  ],
+                  "value": "计划",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
+                  "id": "text-015",
+                  "type": "text",
+                  "position": [
+                    182,
+                    708
+                  ],
+                  "value": "日历",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
+                  "id": "text-016",
+                  "type": "text",
+                  "position": [
+                    262,
+                    708
+                  ],
+                  "value": "标签",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                },
+                {
+                  "id": "text-017",
+                  "type": "text",
+                  "position": [
+                    342,
+                    708
+                  ],
+                  "value": "设置",
+                  "size": 20,
+                  "color": "$muted",
+                  "weight": 400
+                }
+              ]
+            },
+            {
+              "id": "component-018",
+              "type": "component",
+              "role": "chip",
+              "props": {
+                "label": "返回",
+                "tone": "blue"
+              },
+              "children": [
+                {
+                  "id": "rect-019",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    81,
+                    58,
+                    34
+                  ],
+                  "fill": "$accentSoft",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-020",
+                  "type": "text",
+                  "position": [
+                    35,
+                    87
+                  ],
+                  "value": "返回",
+                  "size": 17,
+                  "color": "$accent",
+                  "weight": 700
+                }
+              ]
+            },
+            {
+              "id": "text-021",
+              "type": "text",
+              "position": [
+                99,
+                77
+              ],
+              "value": "日模板",
+              "size": 27,
+              "color": "$ink",
+              "weight": 700
+            },
+            {
+              "id": "component-022",
+              "type": "component",
+              "role": "chip",
+              "props": {
+                "label": "＋ 新建模板",
+                "tone": "primary"
+              },
+              "children": [
+                {
+                  "id": "rect-023",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    134,
+                    114,
+                    35
+                  ],
+                  "fill": "$accent",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-024",
+                  "type": "text",
+                  "position": [
+                    35,
+                    141
+                  ],
+                  "value": "＋ 新建模板",
+                  "size": 17,
+                  "color": "$surface",
+                  "weight": 700
+                }
+              ]
+            },
+            {
+              "id": "component-025",
+              "type": "component",
+              "role": "chip",
+              "props": {
+                "label": "从当天保存模板",
+                "tone": "neutral"
+              },
+              "children": [
+                {
+                  "id": "rect-026",
+                  "type": "rect",
+                  "bounds": [
+                    149,
+                    134,
+                    143,
+                    35
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-027",
+                  "type": "text",
+                  "position": [
+                    161,
+                    141
+                  ],
+                  "value": "从当天保存模板",
+                  "size": 17,
+                  "color": "$muted",
+                  "weight": 700
+                }
+              ]
+            },
+            {
+              "id": "component-028",
+              "type": "component",
+              "role": "template-list-row",
+              "props": {
+                "name": "上课日"
+              },
+              "children": [
+                {
+                  "id": "text-029",
+                  "type": "text",
+                  "position": [
+                    23,
+                    200
+                  ],
+                  "value": "上课日",
+                  "size": 18,
+                  "color": "$ink",
+                  "weight": 700
+                },
+                {
+                  "id": "component-030",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "编辑",
+                    "tone": "neutral"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-031",
+                      "type": "rect",
+                      "bounds": [
+                        195,
+                        194,
+                        56,
+                        32
+                      ],
+                      "fill": "$surfaceMuted",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-032",
+                      "type": "text",
+                      "position": [
+                        207,
+                        200
+                      ],
+                      "value": "编辑",
+                      "size": 16,
+                      "color": "$muted",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "component-033",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "套用",
+                    "tone": "blue"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-034",
+                      "type": "rect",
+                      "bounds": [
+                        256,
+                        194,
+                        56,
+                        32
+                      ],
+                      "fill": "$accentSoft",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-035",
+                      "type": "text",
+                      "position": [
+                        268,
+                        200
+                      ],
+                      "value": "套用",
+                      "size": 16,
+                      "color": "$accent",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "rect-036",
+                  "type": "rect",
+                  "bounds": [
+                    317,
+                    194,
+                    56,
+                    32
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": "$border",
+                  "radius": 6,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-037",
+                  "type": "text",
+                  "position": [
+                    329,
+                    199
+                  ],
+                  "value": "删除",
+                  "size": 16,
+                  "color": "#a1143d",
+                  "weight": 700
+                },
+                {
+                  "id": "line-038",
+                  "type": "line",
+                  "points": [
+                    [
+                      22,
+                      239
+                    ],
+                    [
+                      378,
+                      239
+                    ]
+                  ],
+                  "color": "$border",
+                  "strokeWidth": 2
+                }
+              ]
+            },
+            {
+              "id": "component-039",
+              "type": "component",
+              "role": "template-list-row",
+              "props": {
+                "name": "居家工作日"
+              },
+              "children": [
+                {
+                  "id": "text-040",
+                  "type": "text",
+                  "position": [
+                    23,
+                    256
+                  ],
+                  "value": "居家工作日",
+                  "size": 18,
+                  "color": "$ink",
+                  "weight": 700
+                },
+                {
+                  "id": "component-041",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "编辑",
+                    "tone": "neutral"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-042",
+                      "type": "rect",
+                      "bounds": [
+                        195,
+                        250,
+                        56,
+                        32
+                      ],
+                      "fill": "$surfaceMuted",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-043",
+                      "type": "text",
+                      "position": [
+                        207,
+                        256
+                      ],
+                      "value": "编辑",
+                      "size": 16,
+                      "color": "$muted",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "component-044",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "套用",
+                    "tone": "blue"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-045",
+                      "type": "rect",
+                      "bounds": [
+                        256,
+                        250,
+                        56,
+                        32
+                      ],
+                      "fill": "$accentSoft",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-046",
+                      "type": "text",
+                      "position": [
+                        268,
+                        256
+                      ],
+                      "value": "套用",
+                      "size": 16,
+                      "color": "$accent",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "rect-047",
+                  "type": "rect",
+                  "bounds": [
+                    317,
+                    250,
+                    56,
+                    32
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": "$border",
+                  "radius": 6,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-048",
+                  "type": "text",
+                  "position": [
+                    329,
+                    255
+                  ],
+                  "value": "删除",
+                  "size": 16,
+                  "color": "#a1143d",
+                  "weight": 700
+                },
+                {
+                  "id": "line-049",
+                  "type": "line",
+                  "points": [
+                    [
+                      22,
+                      295
+                    ],
+                    [
+                      378,
+                      295
+                    ]
+                  ],
+                  "color": "$border",
+                  "strokeWidth": 2
+                }
+              ]
+            },
+            {
+              "id": "component-050",
+              "type": "component",
+              "role": "template-list-row",
+              "props": {
+                "name": "休息日"
+              },
+              "children": [
+                {
+                  "id": "text-051",
+                  "type": "text",
+                  "position": [
+                    23,
+                    312
+                  ],
+                  "value": "休息日",
+                  "size": 18,
+                  "color": "$ink",
+                  "weight": 700
+                },
+                {
+                  "id": "component-052",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "编辑",
+                    "tone": "neutral"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-053",
+                      "type": "rect",
+                      "bounds": [
+                        195,
+                        306,
+                        56,
+                        32
+                      ],
+                      "fill": "$surfaceMuted",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-054",
+                      "type": "text",
+                      "position": [
+                        207,
+                        312
+                      ],
+                      "value": "编辑",
+                      "size": 16,
+                      "color": "$muted",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "component-055",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "套用",
+                    "tone": "blue"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-056",
+                      "type": "rect",
+                      "bounds": [
+                        256,
+                        306,
+                        56,
+                        32
+                      ],
+                      "fill": "$accentSoft",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-057",
+                      "type": "text",
+                      "position": [
+                        268,
+                        312
+                      ],
+                      "value": "套用",
+                      "size": 16,
+                      "color": "$accent",
+                      "weight": 700
+                    }
+                  ]
+                },
+                {
+                  "id": "rect-058",
+                  "type": "rect",
+                  "bounds": [
+                    317,
+                    306,
+                    56,
+                    32
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": "$border",
+                  "radius": 6,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-059",
+                  "type": "text",
+                  "position": [
+                    329,
+                    311
+                  ],
+                  "value": "删除",
+                  "size": 16,
+                  "color": "#a1143d",
+                  "weight": 700
+                },
+                {
+                  "id": "line-060",
+                  "type": "line",
+                  "points": [
+                    [
+                      22,
+                      351
+                    ],
+                    [
+                      378,
+                      351
+                    ]
+                  ],
+                  "color": "$border",
+                  "strokeWidth": 2
+                }
+              ]
+            },
+            {
+              "id": "component-061",
+              "type": "component",
+              "role": "command-bar",
+              "props": {
+                "placement": "above-tab-bar"
+              },
+              "children": [
+                {
+                  "id": "line-062",
+                  "type": "line",
+                  "points": [
+                    [
+                      22,
+                      637
+                    ],
+                    [
+                      378,
+                      637
+                    ]
+                  ],
+                  "color": "$border",
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "rect-063",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    647,
+                    284,
+                    39
+                  ],
+                  "fill": "$accentSoft",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-064",
+                  "type": "text",
+                  "position": [
+                    33,
+                    655
+                  ],
+                  "value": "例如：打开日模板",
+                  "size": 18,
+                  "color": "$accent",
+                  "weight": 400
+                },
+                {
+                  "id": "component-065",
+                  "type": "component",
+                  "role": "chip",
+                  "props": {
+                    "label": "执行",
+                    "tone": "primary"
+                  },
+                  "children": [
+                    {
+                      "id": "rect-066",
+                      "type": "rect",
+                      "bounds": [
+                        317,
+                        647,
+                        58,
+                        39
+                      ],
+                      "fill": "$accent",
+                      "stroke": null,
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-067",
                       "type": "text",
                       "position": [
                         329,

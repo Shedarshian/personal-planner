@@ -2,7 +2,7 @@ import {id, dateKey, localDate, shiftDay, hm, clock, isPoint, eventEndDate, even
   availableSlots, dayIntervals, canonicalJSON, mergeArchives, newData, normalize, writeIcs, fromIcs, overlap} from "./model.js?v=0.9";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.9.1").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.9.2").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.9").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
@@ -534,7 +534,8 @@ function review() {
 }
 function templates() {
   return '<div class="stack">'+heading("日模板")+'<div class="row">'+button("＋ 新建模板","new-template","","primary")+button("从当天保存模板","template-from-day")+'</div>'+
-    data.templates.map(item=>'<div class="data-row"><strong>'+esc(item.title)+'</strong><div class="row">'+button("编辑","edit-template",item.id)+button("套用","apply-template",item.id,"quiet")+'</div></div>').join("")+
+    data.templates.map(item=>'<div class="data-row"><strong>'+esc(item.title)+'</strong><div class="row">'+button("编辑","edit-template",item.id)+
+      button("套用","apply-template",item.id,"quiet")+button("删除","delete-template",item.id,"danger")+'</div></div>').join("")+
     (data.templates.length?"":'<p class="empty">可以先排好一天，再把它存为模板。</p>')+'</div>';
 }
 
@@ -1068,6 +1069,13 @@ const clicks = {
   "new-template":()=>openTemplate(),
   "edit-template":key=>openTemplate(get("templates",key)),
   "apply-template":key=>openTemplate(get("templates",key),true),
+  "delete-template":async key=>{
+    const template=get("templates",key);
+    if (!template||!confirm("删除日模板「"+template.title+"」？已套用的日程会保留。")) return;
+    await remove("templates",key);
+    render();
+    notice("已删除日模板");
+  },
   "template-from-day":()=>openTemplate({title:shortDay(day)+"模板",blocks:eventsOn(data.events,day).filter(e=>!e.source && e.date===day)}),
   "new-template-block":()=>{readTemplateForm();eventEditor({id:id(),title:"",date:templateDraft.date,start:"09:00",end:"09:30"},{template:true,index:templateDraft.blocks.length});},
   "edit-template-block":key=>{
