@@ -138,7 +138,7 @@ def ics_text(items, zone):
     return "\r\n".join(lines + ["END:VCALENDAR", ""])
 
 
-def reminders_for(state, zone, now):
+def reminders_for(state, zone, now, day_start=0):
     items = []
     for item in state["events"]:
         reminder = item.get("reminder")
@@ -146,6 +146,8 @@ def reminders_for(state, zone, now):
             continue
         try:
             start, _ = event_window(item, zone)
+            if item.get("allDay"):
+                start = start.replace(hour=day_start)
             minutes = int(reminder.get("minutes", 0))
             if not 0 <= minutes <= 10080:
                 continue
@@ -243,7 +245,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         request = urlsplit(self.path)
         path = request.path
-        archive = parse_qs(request.query).get("archive", ["main"])[0]
+        query = parse_qs(request.query)
+        archive = query.get("archive", ["main"])[0]
         if path.startswith("/api/") and not self.origin_allowed():
             return self.json(403, {"error": "来源未授权"})
         if path == "/api/health":
@@ -268,10 +271,18 @@ class Handler(BaseHTTPRequestHandler):
                 if result is None:
                     return self.json(404, {"error": "找不到存档"})
                 _, state = result
-                now = datetime.now(self.server.zone)
+                try:
+                    zone_name = query.get("zone", [None])[0]
+                    zone = parse_zone(zone_name) if zone_name else self.server.zone
+                    day_start = int(query.get("dayStart", ["0"])[0])
+                    if day_start not in {0, 6}:
+                        raise ValueError("不支持的计划日起点")
+                except ValueError as error:
+                    return self.json(400, {"error": str(error)})
+                now = datetime.now(zone)
                 return self.json(200, {"from": now.isoformat(timespec="seconds"),
                                        "until": (now + timedelta(days=7)).isoformat(timespec="seconds"),
-                                       "reminders": reminders_for(state, self.server.zone, now)})
+                                       "reminders": reminders_for(state, zone, now, day_start)})
             return
         match = re.fullmatch(r"/calendar/([A-Za-z0-9_-]{30,})\.ics", path)
         if match:

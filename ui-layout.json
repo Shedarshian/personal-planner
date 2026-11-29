@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.9.3",
+  "revision": "0.10.0",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -840,7 +840,12 @@
       ],
       "control": "next to end/duration label",
       "preference": "settings",
-      "allDay": "hide time fields"
+      "allDay": "hide time fields",
+      "extendedDay": [
+        "06:00",
+        "30:00"
+      ],
+      "timeZoneDefault": "device"
     },
     "templates": "Reuse the daily agenda. Mark collisions, allow application and resolve in the resulting day.",
     "archives": {
@@ -27811,22 +27816,26 @@
     {
       "id": "day-templates",
       "label": "日模板",
-      "caption": "沿用今日时间表。冲突会标记，仍可先套用。",
+      "caption": "可在套用预览中整体提前或推迟，冲突随预览更新。",
       "image": "11-day-templates.png",
       "tab": "今日",
       "commandBar": true,
       "regions": [
-        "template-picker",
         "date",
+        "shift-controls",
         "editable-blocks",
         "conflicts"
       ],
       "actions": [
-        "selectTemplate",
+        "shiftDraftBlocks",
         "editDraftBlock",
         "resolveConflict",
         "applyTemplate"
       ],
+      "state": {
+        "shiftAppliesTo": "current-preview",
+        "preserveDurations": true
+      },
       "views": {
         "desktop": {
           "label": "桌面 · 日模板",
@@ -28036,31 +28045,7 @@
               ]
             },
             {
-              "id": "text-017",
-              "type": "text",
-              "position": [
-                23,
-                79
-              ],
-              "value": "套用日模板",
-              "size": 30,
-              "color": "$ink",
-              "weight": 700
-            },
-            {
-              "id": "text-018",
-              "type": "text",
-              "position": [
-                23,
-                126
-              ],
-              "value": "模板采用与今日相同的时间表",
-              "size": 21,
-              "color": "$muted",
-              "weight": 400
-            },
-            {
-              "id": "component-019",
+              "id": "component-017",
               "type": "component",
               "role": "chip",
               "props": {
@@ -28069,13 +28054,13 @@
               },
               "children": [
                 {
-                  "id": "rect-020",
+                  "id": "rect-018",
                   "type": "rect",
                   "bounds": [
-                    923,
-                    82,
+                    23,
+                    81,
                     58,
-                    30
+                    34
                   ],
                   "fill": "$accentSoft",
                   "stroke": null,
@@ -28083,11 +28068,11 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-021",
+                  "id": "text-019",
                   "type": "text",
                   "position": [
-                    935,
-                    86
+                    35,
+                    87
                   ],
                   "value": "返回",
                   "size": 17,
@@ -28097,155 +28082,19 @@
               ]
             },
             {
-              "id": "component-022",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "上课日",
-                "tone": "study"
-              },
-              "children": [
-                {
-                  "id": "rect-023",
-                  "type": "rect",
-                  "bounds": [
-                    23,
-                    170,
-                    84,
-                    35
-                  ],
-                  "fill": "#e3c6ff",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-024",
-                  "type": "text",
-                  "position": [
-                    35,
-                    175
-                  ],
-                  "value": "上课日",
-                  "size": 20,
-                  "color": "#4820a6",
-                  "weight": 700
-                }
-              ]
+              "id": "text-020",
+              "type": "text",
+              "position": [
+                99,
+                77
+              ],
+              "value": "套用日模板",
+              "size": 27,
+              "color": "$ink",
+              "weight": 700
             },
             {
-              "id": "component-025",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "居家工作日",
-                "tone": "work"
-              },
-              "children": [
-                {
-                  "id": "rect-026",
-                  "type": "rect",
-                  "bounds": [
-                    139,
-                    170,
-                    124,
-                    35
-                  ],
-                  "fill": "#bee4ff",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-027",
-                  "type": "text",
-                  "position": [
-                    151,
-                    175
-                  ],
-                  "value": "居家工作日",
-                  "size": 20,
-                  "color": "#084181",
-                  "weight": 700
-                }
-              ]
-            },
-            {
-              "id": "component-028",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "休息日",
-                "tone": "rest"
-              },
-              "children": [
-                {
-                  "id": "rect-029",
-                  "type": "rect",
-                  "bounds": [
-                    287,
-                    170,
-                    84,
-                    35
-                  ],
-                  "fill": "#ffdcc2",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-030",
-                  "type": "text",
-                  "position": [
-                    299,
-                    175
-                  ],
-                  "value": "休息日",
-                  "size": 20,
-                  "color": "#633211",
-                  "weight": 700
-                }
-              ]
-            },
-            {
-              "id": "component-031",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "＋ 新建模板",
-                "tone": "blue"
-              },
-              "children": [
-                {
-                  "id": "rect-032",
-                  "type": "rect",
-                  "bounds": [
-                    448,
-                    170,
-                    130,
-                    35
-                  ],
-                  "fill": "$accentSoft",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-033",
-                  "type": "text",
-                  "position": [
-                    460,
-                    175
-                  ],
-                  "value": "＋ 新建模板",
-                  "size": 20,
-                  "color": "$accent",
-                  "weight": 700
-                }
-              ]
-            },
-            {
-              "id": "component-034",
+              "id": "component-021",
               "type": "component",
               "role": "field",
               "props": {
@@ -28254,11 +28103,11 @@
               },
               "children": [
                 {
-                  "id": "text-035",
+                  "id": "text-022",
                   "type": "text",
                   "position": [
                     23,
-                    231
+                    140
                   ],
                   "value": "套用日期",
                   "size": 19,
@@ -28266,11 +28115,11 @@
                   "weight": 700
                 },
                 {
-                  "id": "rect-036",
+                  "id": "rect-023",
                   "type": "rect",
                   "bounds": [
                     23,
-                    258,
+                    167,
                     320,
                     43
                   ],
@@ -28280,11 +28129,11 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-037",
+                  "id": "text-024",
                   "type": "text",
                   "position": [
                     35,
-                    265
+                    174
                   ],
                   "value": "11/29 周日",
                   "size": 22,
@@ -28294,13 +28143,173 @@
               ]
             },
             {
+              "id": "component-025",
+              "type": "component",
+              "role": "field",
+              "props": {
+                "label": "整体平移（分钟）",
+                "exampleValue": "30"
+              },
+              "children": [
+                {
+                  "id": "text-026",
+                  "type": "text",
+                  "position": [
+                    23,
+                    221
+                  ],
+                  "value": "整体平移（分钟）",
+                  "size": 19,
+                  "color": "$muted",
+                  "weight": 700
+                },
+                {
+                  "id": "rect-027",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    248,
+                    160,
+                    43
+                  ],
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-028",
+                  "type": "text",
+                  "position": [
+                    35,
+                    255
+                  ],
+                  "value": "30",
+                  "size": 22,
+                  "color": "$ink",
+                  "weight": 400
+                }
+              ]
+            },
+            {
+              "id": "component-029",
+              "type": "component",
+              "role": "chip",
+              "props": {
+                "label": "提前",
+                "tone": "neutral"
+              },
+              "children": [
+                {
+                  "id": "rect-030",
+                  "type": "rect",
+                  "bounds": [
+                    195,
+                    250,
+                    58,
+                    35
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-031",
+                  "type": "text",
+                  "position": [
+                    207,
+                    257
+                  ],
+                  "value": "提前",
+                  "size": 17,
+                  "color": "$muted",
+                  "weight": 700
+                }
+              ]
+            },
+            {
+              "id": "component-032",
+              "type": "component",
+              "role": "chip",
+              "props": {
+                "label": "推迟",
+                "tone": "neutral"
+              },
+              "children": [
+                {
+                  "id": "rect-033",
+                  "type": "rect",
+                  "bounds": [
+                    260,
+                    250,
+                    58,
+                    35
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-034",
+                  "type": "text",
+                  "position": [
+                    272,
+                    257
+                  ],
+                  "value": "推迟",
+                  "size": 17,
+                  "color": "$muted",
+                  "weight": 700
+                }
+              ]
+            },
+            {
+              "id": "component-035",
+              "type": "component",
+              "role": "chip",
+              "props": {
+                "label": "＋ 新建时间块",
+                "tone": "blue"
+              },
+              "children": [
+                {
+                  "id": "rect-036",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    307,
+                    131,
+                    35
+                  ],
+                  "fill": "$accentSoft",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-037",
+                  "type": "text",
+                  "position": [
+                    35,
+                    314
+                  ],
+                  "value": "＋ 新建时间块",
+                  "size": 17,
+                  "color": "$accent",
+                  "weight": 700
+                }
+              ]
+            },
+            {
               "id": "text-038",
               "type": "text",
               "position": [
                 23,
-                324
+                358
               ],
-              "value": "上课日 · 4 个待套用时间块",
+              "value": "待套用时间表",
               "size": 23,
               "color": "$ink",
               "weight": 700
@@ -28320,7 +28329,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    367,
+                    395,
                     482,
                     25
                   ],
@@ -28334,7 +28343,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    367,
+                    395,
                     4,
                     25
                   ],
@@ -28348,7 +28357,7 @@
                   "type": "text",
                   "position": [
                     26,
-                    369
+                    397
                   ],
                   "value": "08:30–09:15",
                   "size": 16,
@@ -28360,7 +28369,7 @@
                   "type": "text",
                   "position": [
                     150,
-                    368
+                    396
                   ],
                   "value": "学习：预习",
                   "size": 17,
@@ -28372,7 +28381,7 @@
                   "type": "text",
                   "position": [
                     559,
-                    369
+                    397
                   ],
                   "value": "编辑 ›",
                   "size": 16,
@@ -28396,7 +28405,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    409,
+                    432,
                     482,
                     25
                   ],
@@ -28410,7 +28419,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    409,
+                    432,
                     4,
                     25
                   ],
@@ -28424,7 +28433,7 @@
                   "type": "text",
                   "position": [
                     26,
-                    411
+                    434
                   ],
                   "value": "10:00–11:00",
                   "size": 16,
@@ -28436,7 +28445,7 @@
                   "type": "text",
                   "position": [
                     150,
-                    410
+                    433
                   ],
                   "value": "课程与练习",
                   "size": 17,
@@ -28448,7 +28457,7 @@
                   "type": "text",
                   "position": [
                     559,
-                    411
+                    434
                   ],
                   "value": "编辑 ›",
                   "size": 16,
@@ -28472,7 +28481,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    451,
+                    469,
                     482,
                     25
                   ],
@@ -28486,7 +28495,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    451,
+                    469,
                     4,
                     25
                   ],
@@ -28500,7 +28509,7 @@
                   "type": "text",
                   "position": [
                     26,
-                    453
+                    471
                   ],
                   "value": "14:00–14:30",
                   "size": 16,
@@ -28512,7 +28521,7 @@
                   "type": "text",
                   "position": [
                     150,
-                    452
+                    470
                   ],
                   "value": "工作邮件",
                   "size": 17,
@@ -28524,7 +28533,7 @@
                   "type": "text",
                   "position": [
                     559,
-                    453
+                    471
                   ],
                   "value": "编辑 ›",
                   "size": 16,
@@ -28538,9 +28547,9 @@
               "type": "component",
               "role": "template-block",
               "props": {
-                "timeRange": "19:30–20:30",
+                "timeRange": "24:30–25:30",
                 "editable": true,
-                "title": "游戏时间"
+                "title": "深夜阅读"
               },
               "children": [
                 {
@@ -28548,7 +28557,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    493,
+                    506,
                     482,
                     25
                   ],
@@ -28562,7 +28571,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    493,
+                    506,
                     4,
                     25
                   ],
@@ -28576,9 +28585,9 @@
                   "type": "text",
                   "position": [
                     26,
-                    495
+                    508
                   ],
-                  "value": "19:30–20:30",
+                  "value": "24:30–25:30",
                   "size": 16,
                   "color": "$muted",
                   "weight": 400
@@ -28588,9 +28597,9 @@
                   "type": "text",
                   "position": [
                     150,
-                    494
+                    507
                   ],
-                  "value": "游戏时间",
+                  "value": "深夜阅读",
                   "size": 17,
                   "color": "#633211",
                   "weight": 700
@@ -28600,7 +28609,7 @@
                   "type": "text",
                   "position": [
                     559,
-                    495
+                    508
                   ],
                   "value": "编辑 ›",
                   "size": 16,
@@ -28610,7 +28619,19 @@
               ]
             },
             {
-              "id": "component-063",
+              "id": "text-063",
+              "type": "text",
+              "position": [
+                664,
+                358
+              ],
+              "value": "已有安排",
+              "size": 23,
+              "color": "$ink",
+              "weight": 700
+            },
+            {
+              "id": "component-064",
               "type": "component",
               "role": "chip",
               "props": {
@@ -28619,11 +28640,11 @@
               },
               "children": [
                 {
-                  "id": "rect-064",
+                  "id": "rect-065",
                   "type": "rect",
                   "bounds": [
                     664,
-                    376,
+                    396,
                     102,
                     35
                   ],
@@ -28633,11 +28654,11 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-065",
+                  "id": "text-066",
                   "type": "text",
                   "position": [
                     676,
-                    381
+                    401
                   ],
                   "value": "1 项冲突",
                   "size": 20,
@@ -28647,11 +28668,11 @@
               ]
             },
             {
-              "id": "text-066",
+              "id": "text-067",
               "type": "text",
               "position": [
                 665,
-                427
+                435
               ],
               "value": "10:00 与已有安排重叠",
               "size": 20,
@@ -28659,7 +28680,7 @@
               "weight": 400
             },
             {
-              "id": "component-067",
+              "id": "component-068",
               "type": "component",
               "role": "chip",
               "props": {
@@ -28668,7 +28689,7 @@
               },
               "children": [
                 {
-                  "id": "rect-068",
+                  "id": "rect-069",
                   "type": "rect",
                   "bounds": [
                     664,
@@ -28682,7 +28703,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-069",
+                  "id": "text-070",
                   "type": "text",
                   "position": [
                     676,
@@ -28696,21 +28717,21 @@
               ]
             },
             {
-              "id": "component-070",
+              "id": "component-071",
               "type": "component",
               "role": "chip",
               "props": {
-                "label": "编辑模板",
+                "label": "取消",
                 "tone": "neutral"
               },
               "children": [
                 {
-                  "id": "rect-071",
+                  "id": "rect-072",
                   "type": "rect",
                   "bounds": [
                     23,
                     565,
-                    104,
+                    64,
                     35
                   ],
                   "fill": "$surfaceMuted",
@@ -28719,13 +28740,13 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-072",
+                  "id": "text-073",
                   "type": "text",
                   "position": [
                     35,
                     570
                   ],
-                  "value": "编辑模板",
+                  "value": "取消",
                   "size": 20,
                   "color": "$muted",
                   "weight": 700
@@ -28733,21 +28754,21 @@
               ]
             },
             {
-              "id": "component-073",
+              "id": "component-074",
               "type": "component",
               "role": "chip",
               "props": {
-                "label": "套用到这一天",
+                "label": "套用到当天",
                 "tone": "primary"
               },
               "children": [
                 {
-                  "id": "rect-074",
+                  "id": "rect-075",
                   "type": "rect",
                   "bounds": [
                     817,
                     565,
-                    144,
+                    124,
                     35
                   ],
                   "fill": "$accent",
@@ -28756,13 +28777,13 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-075",
+                  "id": "text-076",
                   "type": "text",
                   "position": [
                     829,
                     570
                   ],
-                  "value": "套用到这一天",
+                  "value": "套用到当天",
                   "size": 20,
                   "color": "$surface",
                   "weight": 700
@@ -28770,7 +28791,7 @@
               ]
             },
             {
-              "id": "component-076",
+              "id": "component-077",
               "type": "component",
               "role": "command-bar",
               "props": {
@@ -28778,7 +28799,7 @@
               },
               "children": [
                 {
-                  "id": "line-077",
+                  "id": "line-078",
                   "type": "line",
                   "points": [
                     [
@@ -28794,7 +28815,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "rect-078",
+                  "id": "rect-079",
                   "type": "rect",
                   "bounds": [
                     23,
@@ -28808,7 +28829,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-079",
+                  "id": "text-080",
                   "type": "text",
                   "position": [
                     33,
@@ -28820,7 +28841,7 @@
                   "weight": 400
                 },
                 {
-                  "id": "component-080",
+                  "id": "component-081",
                   "type": "component",
                   "role": "chip",
                   "props": {
@@ -28829,7 +28850,7 @@
                   },
                   "children": [
                     {
-                      "id": "rect-081",
+                      "id": "rect-082",
                       "type": "rect",
                       "bounds": [
                         929,
@@ -28843,7 +28864,7 @@
                       "strokeWidth": 2
                     },
                     {
-                      "id": "text-082",
+                      "id": "text-083",
                       "type": "text",
                       "position": [
                         941,
@@ -29084,31 +29105,7 @@
               ]
             },
             {
-              "id": "text-018",
-              "type": "text",
-              "position": [
-                23,
-                79
-              ],
-              "value": "套用日模板",
-              "size": 30,
-              "color": "$ink",
-              "weight": 700
-            },
-            {
-              "id": "text-019",
-              "type": "text",
-              "position": [
-                23,
-                126
-              ],
-              "value": "模板采用与今日相同的时间表",
-              "size": 21,
-              "color": "$muted",
-              "weight": 400
-            },
-            {
-              "id": "component-020",
+              "id": "component-018",
               "type": "component",
               "role": "chip",
               "props": {
@@ -29117,13 +29114,13 @@
               },
               "children": [
                 {
-                  "id": "rect-021",
+                  "id": "rect-019",
                   "type": "rect",
                   "bounds": [
-                    295,
-                    82,
+                    23,
+                    81,
                     58,
-                    30
+                    34
                   ],
                   "fill": "$accentSoft",
                   "stroke": null,
@@ -29131,11 +29128,11 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-022",
+                  "id": "text-020",
                   "type": "text",
                   "position": [
-                    307,
-                    86
+                    35,
+                    87
                   ],
                   "value": "返回",
                   "size": 17,
@@ -29145,155 +29142,19 @@
               ]
             },
             {
-              "id": "component-023",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "上课日",
-                "tone": "study"
-              },
-              "children": [
-                {
-                  "id": "rect-024",
-                  "type": "rect",
-                  "bounds": [
-                    23,
-                    171,
-                    75,
-                    35
-                  ],
-                  "fill": "#e3c6ff",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-025",
-                  "type": "text",
-                  "position": [
-                    35,
-                    178
-                  ],
-                  "value": "上课日",
-                  "size": 17,
-                  "color": "#4820a6",
-                  "weight": 700
-                }
-              ]
+              "id": "text-021",
+              "type": "text",
+              "position": [
+                99,
+                77
+              ],
+              "value": "套用日模板",
+              "size": 27,
+              "color": "$ink",
+              "weight": 700
             },
             {
-              "id": "component-026",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "居家工作日",
-                "tone": "work"
-              },
-              "children": [
-                {
-                  "id": "rect-027",
-                  "type": "rect",
-                  "bounds": [
-                    112,
-                    171,
-                    109,
-                    35
-                  ],
-                  "fill": "#bee4ff",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-028",
-                  "type": "text",
-                  "position": [
-                    124,
-                    178
-                  ],
-                  "value": "居家工作日",
-                  "size": 17,
-                  "color": "#084181",
-                  "weight": 700
-                }
-              ]
-            },
-            {
-              "id": "component-029",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "休息日",
-                "tone": "rest"
-              },
-              "children": [
-                {
-                  "id": "rect-030",
-                  "type": "rect",
-                  "bounds": [
-                    236,
-                    171,
-                    75,
-                    35
-                  ],
-                  "fill": "#ffdcc2",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-031",
-                  "type": "text",
-                  "position": [
-                    248,
-                    178
-                  ],
-                  "value": "休息日",
-                  "size": 17,
-                  "color": "#633211",
-                  "weight": 700
-                }
-              ]
-            },
-            {
-              "id": "component-032",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "＋ 新建模板",
-                "tone": "blue"
-              },
-              "children": [
-                {
-                  "id": "rect-033",
-                  "type": "rect",
-                  "bounds": [
-                    23,
-                    218,
-                    114,
-                    35
-                  ],
-                  "fill": "$accentSoft",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-034",
-                  "type": "text",
-                  "position": [
-                    35,
-                    225
-                  ],
-                  "value": "＋ 新建模板",
-                  "size": 17,
-                  "color": "$accent",
-                  "weight": 700
-                }
-              ]
-            },
-            {
-              "id": "component-035",
+              "id": "component-022",
               "type": "component",
               "role": "field",
               "props": {
@@ -29302,11 +29163,11 @@
               },
               "children": [
                 {
-                  "id": "text-036",
+                  "id": "text-023",
                   "type": "text",
                   "position": [
                     23,
-                    273
+                    140
                   ],
                   "value": "套用日期",
                   "size": 19,
@@ -29314,11 +29175,11 @@
                   "weight": 700
                 },
                 {
-                  "id": "rect-037",
+                  "id": "rect-024",
                   "type": "rect",
                   "bounds": [
                     23,
-                    300,
+                    167,
                     354,
                     43
                   ],
@@ -29328,16 +29189,176 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-038",
+                  "id": "text-025",
                   "type": "text",
                   "position": [
                     35,
-                    307
+                    174
                   ],
                   "value": "11/29 周日",
                   "size": 22,
                   "color": "$ink",
                   "weight": 400
+                }
+              ]
+            },
+            {
+              "id": "component-026",
+              "type": "component",
+              "role": "field",
+              "props": {
+                "label": "整体平移（分钟）",
+                "exampleValue": "30"
+              },
+              "children": [
+                {
+                  "id": "text-027",
+                  "type": "text",
+                  "position": [
+                    23,
+                    221
+                  ],
+                  "value": "整体平移（分钟）",
+                  "size": 19,
+                  "color": "$muted",
+                  "weight": 700
+                },
+                {
+                  "id": "rect-028",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    248,
+                    160,
+                    43
+                  ],
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-029",
+                  "type": "text",
+                  "position": [
+                    35,
+                    255
+                  ],
+                  "value": "30",
+                  "size": 22,
+                  "color": "$ink",
+                  "weight": 400
+                }
+              ]
+            },
+            {
+              "id": "component-030",
+              "type": "component",
+              "role": "chip",
+              "props": {
+                "label": "提前",
+                "tone": "neutral"
+              },
+              "children": [
+                {
+                  "id": "rect-031",
+                  "type": "rect",
+                  "bounds": [
+                    195,
+                    250,
+                    58,
+                    35
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-032",
+                  "type": "text",
+                  "position": [
+                    207,
+                    257
+                  ],
+                  "value": "提前",
+                  "size": 17,
+                  "color": "$muted",
+                  "weight": 700
+                }
+              ]
+            },
+            {
+              "id": "component-033",
+              "type": "component",
+              "role": "chip",
+              "props": {
+                "label": "推迟",
+                "tone": "neutral"
+              },
+              "children": [
+                {
+                  "id": "rect-034",
+                  "type": "rect",
+                  "bounds": [
+                    260,
+                    250,
+                    58,
+                    35
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-035",
+                  "type": "text",
+                  "position": [
+                    272,
+                    257
+                  ],
+                  "value": "推迟",
+                  "size": 17,
+                  "color": "$muted",
+                  "weight": 700
+                }
+              ]
+            },
+            {
+              "id": "component-036",
+              "type": "component",
+              "role": "chip",
+              "props": {
+                "label": "＋ 新建时间块",
+                "tone": "blue"
+              },
+              "children": [
+                {
+                  "id": "rect-037",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    307,
+                    131,
+                    35
+                  ],
+                  "fill": "$accentSoft",
+                  "stroke": null,
+                  "radius": 9,
+                  "strokeWidth": 2
+                },
+                {
+                  "id": "text-038",
+                  "type": "text",
+                  "position": [
+                    35,
+                    314
+                  ],
+                  "value": "＋ 新建时间块",
+                  "size": 17,
+                  "color": "$accent",
+                  "weight": 700
                 }
               ]
             },
@@ -29348,7 +29369,7 @@
                 23,
                 357
               ],
-              "value": "上课日 · 4 项待套用",
+              "value": "待套用时间表",
               "size": 20,
               "color": "$ink",
               "weight": 700
@@ -29368,7 +29389,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    395,
+                    393,
                     237,
                     25
                   ],
@@ -29382,7 +29403,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    395,
+                    393,
                     4,
                     25
                   ],
@@ -29396,7 +29417,7 @@
                   "type": "text",
                   "position": [
                     26,
-                    397
+                    395
                   ],
                   "value": "08:30–09:15",
                   "size": 16,
@@ -29408,7 +29429,7 @@
                   "type": "text",
                   "position": [
                     150,
-                    396
+                    394
                   ],
                   "value": "学习：预习",
                   "size": 17,
@@ -29420,7 +29441,7 @@
                   "type": "text",
                   "position": [
                     314,
-                    397
+                    395
                   ],
                   "value": "编辑 ›",
                   "size": 16,
@@ -29444,7 +29465,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    425,
+                    424,
                     237,
                     25
                   ],
@@ -29458,7 +29479,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    425,
+                    424,
                     4,
                     25
                   ],
@@ -29472,7 +29493,7 @@
                   "type": "text",
                   "position": [
                     26,
-                    427
+                    426
                   ],
                   "value": "10:00–11:00",
                   "size": 16,
@@ -29484,7 +29505,7 @@
                   "type": "text",
                   "position": [
                     150,
-                    426
+                    425
                   ],
                   "value": "课程与练习",
                   "size": 17,
@@ -29496,7 +29517,7 @@
                   "type": "text",
                   "position": [
                     314,
-                    427
+                    426
                   ],
                   "value": "编辑 ›",
                   "size": 16,
@@ -29586,9 +29607,9 @@
               "type": "component",
               "role": "template-block",
               "props": {
-                "timeRange": "19:30–20:30",
+                "timeRange": "24:30–25:30",
                 "editable": true,
-                "title": "游戏时间"
+                "title": "深夜阅读"
               },
               "children": [
                 {
@@ -29596,7 +29617,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    485,
+                    486,
                     237,
                     25
                   ],
@@ -29610,7 +29631,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    485,
+                    486,
                     4,
                     25
                   ],
@@ -29624,9 +29645,9 @@
                   "type": "text",
                   "position": [
                     26,
-                    487
+                    488
                   ],
-                  "value": "19:30–20:30",
+                  "value": "24:30–25:30",
                   "size": 16,
                   "color": "$muted",
                   "weight": 400
@@ -29636,9 +29657,9 @@
                   "type": "text",
                   "position": [
                     150,
-                    486
+                    487
                   ],
-                  "value": "游戏时间",
+                  "value": "深夜阅读",
                   "size": 17,
                   "color": "#633211",
                   "weight": 700
@@ -29648,7 +29669,7 @@
                   "type": "text",
                   "position": [
                     314,
-                    487
+                    488
                   ],
                   "value": "编辑 ›",
                   "size": 16,
@@ -29674,7 +29695,7 @@
               "type": "component",
               "role": "chip",
               "props": {
-                "label": "编辑模板",
+                "label": "取消",
                 "tone": "neutral"
               },
               "children": [
@@ -29684,7 +29705,7 @@
                   "bounds": [
                     23,
                     569,
-                    92,
+                    58,
                     35
                   ],
                   "fill": "$surfaceMuted",
@@ -29699,7 +29720,7 @@
                     35,
                     576
                   ],
-                  "value": "编辑模板",
+                  "value": "取消",
                   "size": 17,
                   "color": "$muted",
                   "weight": 700
@@ -29711,7 +29732,7 @@
               "type": "component",
               "role": "chip",
               "props": {
-                "label": "套用到这一天",
+                "label": "套用到当天",
                 "tone": "primary"
               },
               "children": [
@@ -29721,7 +29742,7 @@
                   "bounds": [
                     217,
                     569,
-                    126,
+                    109,
                     35
                   ],
                   "fill": "$accent",
@@ -29736,7 +29757,7 @@
                     229,
                     576
                   ],
-                  "value": "套用到这一天",
+                  "value": "套用到当天",
                   "size": 17,
                   "color": "$surface",
                   "weight": 700
@@ -54364,7 +54385,7 @@
     {
       "id": "settings-schedule",
       "label": "日程与提醒",
-      "caption": "可选时间输入方式、默认日历视图、月历密度，查看 Apple 提醒事项教程。",
+      "caption": "可开启 30 小时制，设置时区、时间输入和日历显示。",
       "image": "24-settings-schedule.png",
       "tab": "设置",
       "commandBar": true,
@@ -54375,6 +54396,8 @@
         "reminders"
       ],
       "actions": [
+        "toggleExtendedDay",
+        "setTimeZone",
         "setDefaultTiming",
         "setCalendarDefault",
         "setMonthDensityDefault",
@@ -54758,7 +54781,7 @@
                     227,
                     132,
                     778,
-                    330
+                    365
                   ],
                   "fill": "$surfaceMuted",
                   "stroke": "$border",
@@ -54780,59 +54803,66 @@
                 {
                   "id": "component-032",
                   "type": "component",
-                  "role": "field",
+                  "role": "checkbox",
                   "props": {
-                    "label": "默认时间输入方式",
-                    "exampleValue": "输入结束时间  ▾"
+                    "checked": true
                   },
                   "children": [
                     {
-                      "id": "text-033",
-                      "type": "text",
-                      "position": [
-                        240,
-                        187
-                      ],
-                      "value": "默认时间输入方式",
-                      "size": 19,
-                      "color": "$muted",
-                      "weight": 700
-                    },
-                    {
-                      "id": "rect-034",
+                      "id": "rect-033",
                       "type": "rect",
                       "bounds": [
                         240,
-                        214,
-                        752,
-                        43
+                        184,
+                        21,
+                        21
                       ],
-                      "fill": "$surface",
-                      "stroke": "$border",
-                      "radius": 9,
+                      "fill": "$accent",
+                      "stroke": "$accent",
+                      "radius": 5,
                       "strokeWidth": 2
                     },
                     {
-                      "id": "text-035",
-                      "type": "text",
-                      "position": [
-                        252,
-                        221
+                      "id": "line-034",
+                      "type": "line",
+                      "points": [
+                        [
+                          244,
+                          195
+                        ],
+                        [
+                          249,
+                          200
+                        ],
+                        [
+                          257,
+                          190
+                        ]
                       ],
-                      "value": "输入结束时间  ▾",
-                      "size": 22,
-                      "color": "$ink",
-                      "weight": 400
+                      "color": "$surface",
+                      "strokeWidth": 3
                     }
                   ]
+                },
+                {
+                  "id": "text-035",
+                  "type": "text",
+                  "position": [
+                    273,
+                    182
+                  ],
+                  "value": "30 小时制（06:00–30:00）",
+                  "size": 18,
+                  "color": "$ink",
+                  "weight": 700
                 },
                 {
                   "id": "component-036",
                   "type": "component",
                   "role": "field",
                   "props": {
-                    "label": "默认日历视图",
-                    "exampleValue": "周列表  ▾"
+                    "label": "时区",
+                    "exampleValue": "Asia/Tokyo  ▾"
                   },
                   "children": [
                     {
@@ -54840,9 +54870,9 @@
                       "type": "text",
                       "position": [
                         240,
-                        276
+                        217
                       ],
-                      "value": "默认日历视图",
+                      "value": "时区",
                       "size": 19,
                       "color": "$muted",
                       "weight": 700
@@ -54852,8 +54882,8 @@
                       "type": "rect",
                       "bounds": [
                         240,
-                        303,
-                        370,
+                        244,
+                        752,
                         43
                       ],
                       "fill": "$surface",
@@ -54866,9 +54896,9 @@
                       "type": "text",
                       "position": [
                         252,
-                        310
+                        251
                       ],
-                      "value": "周列表  ▾",
+                      "value": "Asia/Tokyo  ▾",
                       "size": 22,
                       "color": "$ink",
                       "weight": 400
@@ -54880,18 +54910,18 @@
                   "type": "component",
                   "role": "field",
                   "props": {
-                    "label": "默认月历密度",
-                    "exampleValue": "简洁  ▾"
+                    "label": "默认时间输入方式",
+                    "exampleValue": "输入结束时间  ▾"
                   },
                   "children": [
                     {
                       "id": "text-041",
                       "type": "text",
                       "position": [
-                        621,
-                        276
+                        240,
+                        290
                       ],
-                      "value": "默认月历密度",
+                      "value": "默认时间输入方式",
                       "size": 19,
                       "color": "$muted",
                       "weight": 700
@@ -54900,9 +54930,9 @@
                       "id": "rect-042",
                       "type": "rect",
                       "bounds": [
-                        621,
-                        303,
-                        370,
+                        240,
+                        317,
+                        752,
                         43
                       ],
                       "fill": "$surface",
@@ -54914,8 +54944,106 @@
                       "id": "text-043",
                       "type": "text",
                       "position": [
+                        252,
+                        324
+                      ],
+                      "value": "输入结束时间  ▾",
+                      "size": 22,
+                      "color": "$ink",
+                      "weight": 400
+                    }
+                  ]
+                },
+                {
+                  "id": "component-044",
+                  "type": "component",
+                  "role": "field",
+                  "props": {
+                    "label": "默认日历视图",
+                    "exampleValue": "周列表  ▾"
+                  },
+                  "children": [
+                    {
+                      "id": "text-045",
+                      "type": "text",
+                      "position": [
+                        240,
+                        363
+                      ],
+                      "value": "默认日历视图",
+                      "size": 19,
+                      "color": "$muted",
+                      "weight": 700
+                    },
+                    {
+                      "id": "rect-046",
+                      "type": "rect",
+                      "bounds": [
+                        240,
+                        390,
+                        370,
+                        43
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-047",
+                      "type": "text",
+                      "position": [
+                        252,
+                        397
+                      ],
+                      "value": "周列表  ▾",
+                      "size": 22,
+                      "color": "$ink",
+                      "weight": 400
+                    }
+                  ]
+                },
+                {
+                  "id": "component-048",
+                  "type": "component",
+                  "role": "field",
+                  "props": {
+                    "label": "默认月历密度",
+                    "exampleValue": "简洁  ▾"
+                  },
+                  "children": [
+                    {
+                      "id": "text-049",
+                      "type": "text",
+                      "position": [
+                        621,
+                        363
+                      ],
+                      "value": "默认月历密度",
+                      "size": 19,
+                      "color": "$muted",
+                      "weight": 700
+                    },
+                    {
+                      "id": "rect-050",
+                      "type": "rect",
+                      "bounds": [
+                        621,
+                        390,
+                        370,
+                        43
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-051",
+                      "type": "text",
+                      "position": [
                         633,
-                        310
+                        397
                       ],
                       "value": "简洁  ▾",
                       "size": 22,
@@ -54925,41 +55053,13 @@
                   ]
                 },
                 {
-                  "id": "line-044",
-                  "type": "line",
-                  "points": [
-                    [
-                      240,
-                      367
-                    ],
-                    [
-                      992,
-                      367
-                    ]
-                  ],
-                  "color": "$border",
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-045",
+                  "id": "text-052",
                   "type": "text",
                   "position": [
                     240,
-                    382
+                    459
                   ],
-                  "value": "Apple 提醒事项",
-                  "size": 20,
-                  "color": "$ink",
-                  "weight": 700
-                },
-                {
-                  "id": "text-046",
-                  "type": "text",
-                  "position": [
-                    240,
-                    417
-                  ],
-                  "value": "查看 iPhone 快捷指令配置",
+                  "value": "Apple 提醒事项 · 快捷指令配置",
                   "size": 17,
                   "color": "$accent",
                   "weight": 700
@@ -54967,7 +55067,7 @@
               ]
             },
             {
-              "id": "component-047",
+              "id": "component-053",
               "type": "component",
               "role": "command-bar",
               "props": {
@@ -54975,7 +55075,7 @@
               },
               "children": [
                 {
-                  "id": "line-048",
+                  "id": "line-054",
                   "type": "line",
                   "points": [
                     [
@@ -54991,7 +55091,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "rect-049",
+                  "id": "rect-055",
                   "type": "rect",
                   "bounds": [
                     23,
@@ -55005,7 +55105,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-050",
+                  "id": "text-056",
                   "type": "text",
                   "position": [
                     33,
@@ -55017,7 +55117,7 @@
                   "weight": 400
                 },
                 {
-                  "id": "component-051",
+                  "id": "component-057",
                   "type": "component",
                   "role": "chip",
                   "props": {
@@ -55026,7 +55126,7 @@
                   },
                   "children": [
                     {
-                      "id": "rect-052",
+                      "id": "rect-058",
                       "type": "rect",
                       "bounds": [
                         929,
@@ -55040,7 +55140,7 @@
                       "strokeWidth": 2
                     },
                     {
-                      "id": "text-053",
+                      "id": "text-059",
                       "type": "text",
                       "position": [
                         941,
@@ -55447,7 +55547,7 @@
                     23,
                     264,
                     354,
-                    330
+                    365
                   ],
                   "fill": "$surfaceMuted",
                   "stroke": "$border",
@@ -55469,59 +55569,66 @@
                 {
                   "id": "component-033",
                   "type": "component",
-                  "role": "field",
+                  "role": "checkbox",
                   "props": {
-                    "label": "默认时间输入方式",
-                    "exampleValue": "输入结束时间  ▾"
+                    "checked": true
                   },
                   "children": [
                     {
-                      "id": "text-034",
-                      "type": "text",
-                      "position": [
-                        36,
-                        319
-                      ],
-                      "value": "默认时间输入方式",
-                      "size": 19,
-                      "color": "$muted",
-                      "weight": 700
-                    },
-                    {
-                      "id": "rect-035",
+                      "id": "rect-034",
                       "type": "rect",
                       "bounds": [
                         36,
-                        346,
-                        328,
-                        43
+                        316,
+                        21,
+                        21
                       ],
-                      "fill": "$surface",
-                      "stroke": "$border",
-                      "radius": 9,
+                      "fill": "$accent",
+                      "stroke": "$accent",
+                      "radius": 5,
                       "strokeWidth": 2
                     },
                     {
-                      "id": "text-036",
-                      "type": "text",
-                      "position": [
-                        48,
-                        353
+                      "id": "line-035",
+                      "type": "line",
+                      "points": [
+                        [
+                          40,
+                          327
+                        ],
+                        [
+                          45,
+                          332
+                        ],
+                        [
+                          53,
+                          322
+                        ]
                       ],
-                      "value": "输入结束时间  ▾",
-                      "size": 22,
-                      "color": "$ink",
-                      "weight": 400
+                      "color": "$surface",
+                      "strokeWidth": 3
                     }
                   ]
+                },
+                {
+                  "id": "text-036",
+                  "type": "text",
+                  "position": [
+                    69,
+                    314
+                  ],
+                  "value": "30 小时制（06:00–30:00）",
+                  "size": 18,
+                  "color": "$ink",
+                  "weight": 700
                 },
                 {
                   "id": "component-037",
                   "type": "component",
                   "role": "field",
                   "props": {
-                    "label": "默认日历视图",
-                    "exampleValue": "周列表  ▾"
+                    "label": "时区",
+                    "exampleValue": "Asia/Tokyo  ▾"
                   },
                   "children": [
                     {
@@ -55529,9 +55636,9 @@
                       "type": "text",
                       "position": [
                         36,
-                        408
+                        349
                       ],
-                      "value": "默认日历视图",
+                      "value": "时区",
                       "size": 19,
                       "color": "$muted",
                       "weight": 700
@@ -55541,8 +55648,8 @@
                       "type": "rect",
                       "bounds": [
                         36,
-                        435,
-                        158,
+                        376,
+                        328,
                         43
                       ],
                       "fill": "$surface",
@@ -55555,9 +55662,9 @@
                       "type": "text",
                       "position": [
                         48,
-                        442
+                        383
                       ],
-                      "value": "周列表  ▾",
+                      "value": "Asia/Tokyo  ▾",
                       "size": 22,
                       "color": "$ink",
                       "weight": 400
@@ -55569,18 +55676,18 @@
                   "type": "component",
                   "role": "field",
                   "props": {
-                    "label": "默认月历密度",
-                    "exampleValue": "简洁  ▾"
+                    "label": "默认时间输入方式",
+                    "exampleValue": "输入结束时间  ▾"
                   },
                   "children": [
                     {
                       "id": "text-042",
                       "type": "text",
                       "position": [
-                        205,
-                        408
+                        36,
+                        422
                       ],
-                      "value": "默认月历密度",
+                      "value": "默认时间输入方式",
                       "size": 19,
                       "color": "$muted",
                       "weight": 700
@@ -55589,9 +55696,9 @@
                       "id": "rect-043",
                       "type": "rect",
                       "bounds": [
-                        205,
-                        435,
-                        158,
+                        36,
+                        449,
+                        328,
                         43
                       ],
                       "fill": "$surface",
@@ -55603,8 +55710,106 @@
                       "id": "text-044",
                       "type": "text",
                       "position": [
+                        48,
+                        456
+                      ],
+                      "value": "输入结束时间  ▾",
+                      "size": 22,
+                      "color": "$ink",
+                      "weight": 400
+                    }
+                  ]
+                },
+                {
+                  "id": "component-045",
+                  "type": "component",
+                  "role": "field",
+                  "props": {
+                    "label": "默认日历视图",
+                    "exampleValue": "周列表  ▾"
+                  },
+                  "children": [
+                    {
+                      "id": "text-046",
+                      "type": "text",
+                      "position": [
+                        36,
+                        495
+                      ],
+                      "value": "默认日历视图",
+                      "size": 19,
+                      "color": "$muted",
+                      "weight": 700
+                    },
+                    {
+                      "id": "rect-047",
+                      "type": "rect",
+                      "bounds": [
+                        36,
+                        522,
+                        158,
+                        43
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-048",
+                      "type": "text",
+                      "position": [
+                        48,
+                        529
+                      ],
+                      "value": "周列表  ▾",
+                      "size": 22,
+                      "color": "$ink",
+                      "weight": 400
+                    }
+                  ]
+                },
+                {
+                  "id": "component-049",
+                  "type": "component",
+                  "role": "field",
+                  "props": {
+                    "label": "默认月历密度",
+                    "exampleValue": "简洁  ▾"
+                  },
+                  "children": [
+                    {
+                      "id": "text-050",
+                      "type": "text",
+                      "position": [
+                        205,
+                        495
+                      ],
+                      "value": "默认月历密度",
+                      "size": 19,
+                      "color": "$muted",
+                      "weight": 700
+                    },
+                    {
+                      "id": "rect-051",
+                      "type": "rect",
+                      "bounds": [
+                        205,
+                        522,
+                        158,
+                        43
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 9,
+                      "strokeWidth": 2
+                    },
+                    {
+                      "id": "text-052",
+                      "type": "text",
+                      "position": [
                         217,
-                        442
+                        529
                       ],
                       "value": "简洁  ▾",
                       "size": 22,
@@ -55614,41 +55819,13 @@
                   ]
                 },
                 {
-                  "id": "line-045",
-                  "type": "line",
-                  "points": [
-                    [
-                      36,
-                      499
-                    ],
-                    [
-                      364,
-                      499
-                    ]
-                  ],
-                  "color": "$border",
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-046",
+                  "id": "text-053",
                   "type": "text",
                   "position": [
                     36,
-                    514
+                    591
                   ],
-                  "value": "Apple 提醒事项",
-                  "size": 20,
-                  "color": "$ink",
-                  "weight": 700
-                },
-                {
-                  "id": "text-047",
-                  "type": "text",
-                  "position": [
-                    36,
-                    549
-                  ],
-                  "value": "查看 iPhone 快捷指令配置",
+                  "value": "Apple 提醒事项 · 快捷指令配置",
                   "size": 17,
                   "color": "$accent",
                   "weight": 700
@@ -55656,7 +55833,7 @@
               ]
             },
             {
-              "id": "component-048",
+              "id": "component-054",
               "type": "component",
               "role": "command-bar",
               "props": {
@@ -55664,7 +55841,7 @@
               },
               "children": [
                 {
-                  "id": "line-049",
+                  "id": "line-055",
                   "type": "line",
                   "points": [
                     [
@@ -55680,7 +55857,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "rect-050",
+                  "id": "rect-056",
                   "type": "rect",
                   "bounds": [
                     23,
@@ -55694,7 +55871,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-051",
+                  "id": "text-057",
                   "type": "text",
                   "position": [
                     33,
@@ -55706,7 +55883,7 @@
                   "weight": 400
                 },
                 {
-                  "id": "component-052",
+                  "id": "component-058",
                   "type": "component",
                   "role": "chip",
                   "props": {
@@ -55715,7 +55892,7 @@
                   },
                   "children": [
                     {
-                      "id": "rect-053",
+                      "id": "rect-059",
                       "type": "rect",
                       "bounds": [
                         317,
@@ -55729,7 +55906,7 @@
                       "strokeWidth": 2
                     },
                     {
-                      "id": "text-054",
+                      "id": "text-060",
                       "type": "text",
                       "position": [
                         329,
@@ -63545,7 +63722,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.9.3",
+                  "value": "软件版本 v0.10.0",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -64145,7 +64322,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.9.3",
+                  "value": "软件版本 v0.10.0",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400

@@ -1,6 +1,18 @@
 export const id = () => crypto.randomUUID();
-export const dateKey = (d = new Date()) =>
-  [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+const formatters=new Map();
+function zoneParts(date,zone) {
+  if (!formatters.has(zone)) formatters.set(zone,new Intl.DateTimeFormat("en-GB",{timeZone:zone,
+    year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}));
+  return Object.fromEntries(formatters.get(zone).formatToParts(date).map(({type,value})=>[type,value]));
+}
+export function dateKey(d=new Date(), zone) {
+  if (zone) {const {year,month,day}=zoneParts(d,zone);return `${year}-${month}-${day}`;}
+  return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
+}
+export function timeKey(d,zone) {
+  if (zone) {const {hour,minute}=zoneParts(d,zone);return `${hour}:${minute}`;}
+  return clock(d.getHours()*60+d.getMinutes());
+}
 export const localDate = key => new Date(key + "T12:00:00");
 export const shiftDay = (key, days) => {
   const date = localDate(key);
@@ -11,10 +23,32 @@ export const hm = value => {
   const [hours, minutes] = value.split(":").map(Number);
   return hours * 60 + minutes;
 };
-export const clock = value => {
-  const minutes = ((value % 1440) + 1440) % 1440;
-  return [Math.floor(minutes / 60), minutes % 60].map(n => String(n).padStart(2, "0")).join(":");
-};
+export const displayClock = minutes => [Math.floor(minutes/60),minutes%60].map(n=>String(n).padStart(2,"0")).join(":");
+export const clock = value => displayClock(((value%1440)+1440)%1440);
+export const planningMinute = (minute,boundary=0) => minute<boundary?minute+1440:minute;
+export const clockDuration = (start,end) => ((hm(end)-hm(start)+1440)%1440)||1440;
+
+export function planningDate(date=new Date(),zone,boundary=0) {
+  const key=dateKey(date,zone);
+  return hm(timeKey(date,zone))<boundary?shiftDay(key,-1):key;
+}
+
+function zonedDate(date,time,zone) {
+  if (!zone) return new Date(date+"T"+time);
+  const wall=Date.parse(date+"T"+time+":00Z");
+  if (!Number.isFinite(wall)) return new Date(NaN);
+  const projected=stamp=>{
+    const {year,month,day,hour,minute,second}=zoneParts(new Date(stamp),zone);
+    return Date.parse(`${year}-${month}-${day}T${hour}:${minute}:${second}Z`);
+  };
+  const candidates=[wall-86400000,wall+86400000].map(reference=>wall+reference-projected(reference)).sort((a,b)=>a-b);
+  const exact=candidates.find(candidate=>projected(candidate)===wall);
+  return new Date(exact??candidates.find(candidate=>projected(candidate)>wall)??candidates[0]);
+}
+
+function relativeMinute(date,time,base) {
+  return (Date.parse(date+"T00:00Z")-Date.parse(base+"T00:00Z"))/60000+hm(time||"");
+}
 export const overlap = (a, b) => a.start < b.end && b.start < a.end;
 export const defaultNames = {study:"学习", work:"工作", life:"生活", exercise:"运动", routine:"日常", rest:"游玩"};
 
@@ -85,30 +119,34 @@ export function eventEndDate(event) {
   return event.endDate || (event.allDay || event.end <= event.start ? shiftDay(event.date,1) : event.date);
 }
 
-export function eventMoments(event) {
+export function eventMoments(event,zone,boundary=0) {
   const dayOnly=event.allDay||event.flexible;
-  const start = new Date(event.date + "T" + (dayOnly ? "00:00" : event.start));
-  const end = new Date(eventEndDate(event) + "T" + (dayOnly ? "00:00" : isPoint(event) ? event.start : event.end));
+  const start = zonedDate(event.date,dayOnly?displayClock(boundary):event.start,zone);
+  const end = zonedDate(eventEndDate(event),dayOnly?displayClock(boundary):isPoint(event)?event.start:event.end,zone);
   return {start, end};
 }
 
-export function eventsOn(events, day) {
-  const key = item => item.flexible?"0":item.allDay?"1":"2"+(item.date<day?"00:00":item.start);
-  return events.filter(item => item.date <= day && (item.date === day || eventMoments(item).end > new Date(day + "T00:00")))
-    .sort((a,b) => key(a).localeCompare(key(b)));
+export function eventsOn(events,day,boundary=0) {
+  const key=item=>item.flexible?-2:item.allDay?-1:Math.max(0,relativeMinute(item.date,item.start,day)-boundary);
+  return events.filter(item=>{
+    if (item.allDay||item.flexible) return item.date<=day&&eventEndDate(item)>day;
+    const start=relativeMinute(item.date,item.start,day);
+    if (isPoint(item)) return start>=boundary&&start<boundary+1440;
+    const end=relativeMinute(eventEndDate(item),item.end,day);
+    return start<boundary+1440&&end>boundary;
+  }).sort((a,b)=>key(a)-key(b));
 }
 
-export function dayIntervals(events, day, except) {
-  return eventsOn(events, day).filter(event => !event.allDay && !event.flexible && !isPoint(event) && event.id !== except).map(event => {
-    const {start, end}=eventMoments(event);
-    const minute = value => value.getHours()*60+value.getMinutes();
-    return {event, start:dateKey(start)<day?0:minute(start), end:dateKey(end)>day?1440:minute(end)};
-  }).filter(slot=>slot.end>slot.start).sort((a,b)=>a.start-b.start);
+export function dayIntervals(events,day,except,boundary=0) {
+  return eventsOn(events,day,boundary).filter(event=>!event.allDay&&!event.flexible&&!isPoint(event)&&event.id!==except).map(event=>({
+    event,start:Math.max(0,relativeMinute(event.date,event.start,day)-boundary),
+    end:Math.min(1440,relativeMinute(eventEndDate(event),event.end,day)-boundary),
+  })).filter(slot=>slot.end>slot.start);
 }
 
-export function availableSlots(events, day, duration, except, preferred=9*60) {
+export function availableSlots(events,day,duration,except,preferred=9*60,boundary=0) {
   if (!day || !Number.isInteger(duration) || duration<1 || duration>1440) return [];
-  const busy=dayIntervals(events,day,except);
+  const busy=dayIntervals(events,day,except,boundary);
   const candidates=[];
   let end=0;
   for (const slot of [...busy,{start:1440,end:1440}]) {
@@ -121,7 +159,20 @@ export function availableSlots(events, day, duration, except, preferred=9*60) {
     }
     end=Math.max(end,slot.end);
   }
-  return [...new Set(candidates)].sort((a,b)=>Math.abs(a-preferred)-Math.abs(b-preferred)||a-b).slice(0,4).map(clock);
+  return [...new Set(candidates)].sort((a,b)=>Math.abs(a-preferred)-Math.abs(b-preferred)||a-b).slice(0,4).map(value=>displayClock(value+boundary));
+}
+
+export function shiftTemplateBlocks(blocks,amount,boundary=0) {
+  if (!Number.isInteger(amount)||!amount||Math.abs(amount)>1439) throw new Error("请输入 1 到 1439 的整数分钟数");
+  if (!blocks.some(item=>!item.allDay&&!item.flexible)) throw new Error("模板里暂无可平移的定时项目");
+  return blocks.map(item=>{
+    if (item.allDay||item.flexible) return item;
+    const point=isPoint(item), start=planningMinute(hm(item.start||""),boundary)+amount;
+    if (!Number.isFinite(start)||start<boundary||start>=boundary+1440) {
+      throw new Error(`「${item.title}」的开始时间会超出所选日期，请缩小平移量`);
+    }
+    return {...item,start:clock(start),end:clock(start+(point?0:clockDuration(item.start,item.end))),point,endDate:undefined};
+  });
 }
 
 export function canonicalJSON(value) {
@@ -149,15 +200,15 @@ export function mergeArchives(current, other, preferOther=false) {
 const escapeIcs = text => String(text ?? "").replaceAll("\\","\\\\").replace(/\r?\n/g,"\\n").replace(/[;,]/g,value=>"\\"+value);
 const stamp = date => date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
-export function writeIcs(events) {
+export function writeIcs(events,zone) {
   const lines = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Personal Planner//ZH","CALSCALE:GREGORIAN"];
   for (const event of events) {
-    const {start,end} = eventMoments(event);
+    const {start,end} = eventMoments(event,zone);
     if (!Number.isFinite(+start) || !Number.isFinite(+end)) continue;
     lines.push("BEGIN:VEVENT", "UID:"+escapeIcs(event.externalUid || event.id+"@personal-planner"),
       "DTSTAMP:"+stamp(new Date()),"SUMMARY:"+escapeIcs(event.title));
     if (event.allDay || event.flexible) {
-      lines.push("DTSTART;VALUE=DATE:"+event.date.replaceAll("-",""),"DTEND;VALUE=DATE:"+dateKey(end).replaceAll("-",""));
+      lines.push("DTSTART;VALUE=DATE:"+event.date.replaceAll("-",""),"DTEND;VALUE=DATE:"+eventEndDate(event).replaceAll("-",""));
       if (event.flexible&&isPoint(event)) lines.push("X-PERSONAL-PLANNER-FLEXIBLE:POINT");
       else if (event.flexible&&Number.isInteger(event.durationMinutes)&&event.durationMinutes>=1&&event.durationMinutes<=1440) {
         lines.push("X-PERSONAL-PLANNER-FLEXIBLE:"+event.durationMinutes);
@@ -173,7 +224,7 @@ export function writeIcs(events) {
   return lines.join("\r\n");
 }
 
-export function fromIcs(ICAL, text, source) {
+export function fromIcs(ICAL,text,source,zone) {
   const calendar = new ICAL.Component(ICAL.parse(text));
   for (const component of calendar.getAllSubcomponents("vtimezone")) {
     const zone = new ICAL.Timezone({component});
@@ -187,16 +238,17 @@ export function fromIcs(ICAL, text, source) {
     if (!first || !last) return;
     const start = first.toJSDate(), end = last.toJSDate();
     if (!Number.isFinite(+start) || !Number.isFinite(+end)) return;
-    const time = d => clock(d.getHours()*60+d.getMinutes());
+    const wall=(value,instant)=>value.isDate?{date:value.toString(),time:"00:00"}:value.zone?.tzid==="floating"?
+      {date:value.toString().slice(0,10),time:displayClock(value.hour*60+value.minute)}:{date:dateKey(instant,zone),time:timeKey(instant,zone)};
+    const firstWall=wall(first,start),lastWall=wall(last,end);
     const uid = item.uid || item.summary || first.toString();
     const flexValue=String(item.component.getFirstPropertyValue("x-personal-planner-flexible")??"");
     const minutes=Number(flexValue);
     const flexible=first.isDate&&(flexValue==="POINT"||(/^\d{1,4}$/.test(flexValue)&&minutes>=1&&minutes<=1440));
     const point=flexible?flexValue==="POINT":!first.isDate&&+start===+end;
     events.push({id:source+"|"+uid+"|"+(recurrence || ""),externalUid:recurrence ? undefined : uid,
-      title:item.summary || "未命名日程", date:first.isDate ? first.toString() : dateKey(start),
-      endDate:last.isDate ? last.toString() : dateKey(end), start:flexible?"":first.isDate?"00:00":time(start),
-      end:flexible?"":last.isDate?"00:00":time(end),allDay:first.isDate&&!flexible,point,flexible,
+      title:item.summary || "未命名日程",date:firstWall.date,endDate:lastWall.date,start:flexible?"":firstWall.time,
+      end:flexible?"":lastWall.time,allDay:first.isDate&&!flexible,point,flexible,
       ...(flexible&&!point?{durationMinutes:minutes}:{}),tag:"",tags:[],notes:[],
       memo:item.description || "",source});
   };

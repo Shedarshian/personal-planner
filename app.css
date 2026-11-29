@@ -41,6 +41,8 @@ pre{overflow:auto;padding:.7rem;background:var(--surfaceMuted);border-radius:8px
 .row,.toolbar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
 .toolbar{margin:.65rem 0}
 .toolbar select{width:auto}
+.template-shift{align-items:end}
+.template-shift label{width:min(10rem,100%)}
 .space{justify-content:space-between}
 .primary{color:white;background:var(--accent);border-color:var(--accent);font-weight:700}
 .quiet{color:var(--accent);background:var(--accentSoft);border-color:transparent}

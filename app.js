@@ -1,9 +1,9 @@
-import {id, dateKey, localDate, shiftDay, hm, clock, isPoint, eventEndDate, eventMoments, eventsOn,
+import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockDuration, localDate, shiftDay, hm, clock, isPoint, eventEndDate, eventMoments, eventsOn,
   availableSlots, dayIntervals, canonicalJSON, mergeArchives, newData, normalize, sourceTagId, ensureSourceTags,
-  writeIcs, fromIcs, overlap} from "./model.js?v=0.9.3";
+  writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.0";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.9.3").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.10.0").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.9").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
@@ -13,10 +13,18 @@ const app = $("#app"), editor = $("#editor");
 const mobile = matchMedia("(max-width:"+ (layout.responsive.breakpointPx-1) +"px)");
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const saveLocal = (key, value) => localStorage.setItem(key, JSON.stringify(value));
-const prefs = {...{theme:"iris",address:"",calendarMode:"week",monthMode:"compact",timing:"end",localSlot:"local-main",homeSlot:"main"},...read("pp.settings",{})};
+const prefs = {...{theme:"iris",address:"",calendarMode:"week",monthMode:"compact",timing:"end",extendedDay:false,timeZone:"",localSlot:"local-main",homeSlot:"main"},...read("pp.settings",{})};
 const savePrefs = () => saveLocal("pp.settings",prefs);
+const deviceZone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
+const timeZone=()=>prefs.timeZone||deviceZone;
+const boundary=()=>prefs.extendedDay?360:0;
+const todayDate=()=>planningDate(new Date(),timeZone(),boundary());
+const civilToday=()=>dateKey(new Date(),timeZone());
+const agendaEvents=(items,date)=>eventsOn(items,date,boundary());
+const busyIntervals=(items,date,except)=>dayIntervals(items,date,except,boundary());
+const moments=item=>eventMoments(item,timeZone(),boundary());
 let data = newData(), mode = "local", revision = 0, secret = "", homeAddress = "", page = "today", module = "planner";
-let day = dateKey(), monthDate = day, calendarMode = prefs.calendarMode, monthMode = prefs.monthMode, planFilter = "", planSort = "manual";
+let day = todayDate(), monthDate = day, calendarMode = prefs.calendarMode, monthMode = prefs.monthMode, planFilter = "", planSort = "manual";
 let settingsPage = "connection", planDrag = null, planPick = null, feedHelp = null;
 let moduleMenu = false, saving = false, noteDraft = null, templateDraft = null, options = new Map();
 let slots = [], activeSlot = "local-main", booting = false;
@@ -214,8 +222,8 @@ async function boot() {
       const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(canonicalJSON(local)));
       const importKey=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
       const now=new Date();
-      const backupTime=[now.getHours(),now.getMinutes(),now.getSeconds()].map(n=>String(n).padStart(2,"0")).join(":");
-      const snapshot=await createArchive("本机备份 · "+localName.slice(0,40)+" · "+dateKey(now)+" "+backupTime,local,importKey);
+      const backupTime=timeKey(now,timeZone())+":"+String(now.getSeconds()).padStart(2,"0");
+      const snapshot=await createArchive("本机备份 · "+localName.slice(0,40)+" · "+dateKey(now,timeZone())+" "+backupTime,local,importKey);
       if (snapshot.created) notice("本机数据已另存到新的家中存档");
       if (firstEmptyDefault) {
         chosen=snapshot.id;remote=preparedArchive(await api(archivePath("/api/state",chosen)));
@@ -246,7 +254,14 @@ function shell(content) {
 }
 const dayControl = (key,action) => button("‹",action,"-1")+ '<strong>'+esc(shortDay(key))+'</strong>'+button("›",action,"1");
 const clocked = item => !item.allDay&&!item.flexible;
-const planDue = (due,finished=false) => '<time datetime="'+esc(due)+'" class="due-date '+(!finished&&due<dateKey()?"overdue":"")+'">'+esc(due)+'</time>';
+const itemDay = item => clocked(item)&&hm(item.start||"")<boundary()?shiftDay(item.date,-1):item.date;
+const startClock = item => displayClock(planningMinute(hm(item.start),boundary()));
+function endClock(item) {
+  if (!prefs.extendedDay) return item.end;
+  const offset=(Date.parse(eventEndDate(item))-Date.parse(itemDay(item)))/60000+hm(item.end);
+  return offset<=1800?displayClock(offset):"次日 "+item.end;
+}
+const planDue = (due,finished=false) => '<time datetime="'+esc(due)+'" class="due-date '+(!finished&&due<civilToday()?"overdue":"")+'">'+esc(due)+'</time>';
 function eventMeta(item) {
   const plan=get("plans",item.planId);
   const value=Object.hasOwn(item,"priority")?item.priority:plan?plan.priority??50:null;
@@ -256,18 +271,19 @@ function eventMeta(item) {
 function agenda(events, {date=day,compact=false,draft=false,source=events,showDeadlines=false}={}) {
   if (!events.length) return '<p class="empty">这一天还没有日程。</p>';
   const now = +new Date();
-  const current = date === dateKey() && !compact && !draft;
+  const current = date === todayDate() && !compact && !draft;
   const activeItems = new Set(current?events.filter(item=>{
     if (!clocked(item)) return false;
-    const {start,end}=eventMoments(item);
+    const {start,end}=moments(item);
     return +start<=now && now<+end+(isPoint(item)?60000:0);
   }).map(item=>item.id):[]);
-  const nextIndex = current && !activeItems.size ? events.findIndex(item=>clocked(item) && now<+eventMoments(item).start) : -1;
+  const nextIndex = current && !activeItems.size ? events.findIndex(item=>clocked(item) && now<+moments(item).start) : -1;
   const lastTimed = events.findLastIndex(clocked);
-  const intervals=new Map(dayIntervals(source,date).map(item=>[item.event.id,item]));
+  const intervals=new Map(busyIntervals(source,date).map(item=>[item.event.id,item]));
   return '<div class="agenda">'+events.map((item,i)=>{
     const point=isPoint(item), activeItem=activeItems.has(item.id);
-    const time=item.flexible?(point?"时刻待定":"不定时"):item.allDay?"全天":item.date<date?"延续":point?item.start:item.start+"–"+item.end;
+    const continuation=itemDay(item)<date;
+    const time=item.flexible?(point?"时刻待定":"不定时"):item.allDay?"全天":continuation?"延续":point?startClock(item):startClock(item)+"–"+endClock(item);
     const shape=item.flexible?"circle":point?"octagon":"";
     const meta=eventMeta(item);
     const thisSlot=intervals.get(item.id), previous=intervals.get(events[i-1]?.id);
@@ -277,7 +293,7 @@ function agenda(events, {date=day,compact=false,draft=false,source=events,showDe
     return '<article data-event-id="'+esc(item.id)+'" class="event-row '+(activeItem?"now-active":i===nextIndex?"now-between":current&&!activeItems.size&&nextIndex===-1&&i===lastTimed?"now-after":"")+'">'+
       '<div class="event-time '+(collisions.length?"time-conflict ":"")+(shape?'shape-edge event-time-shaped" data-shape="'+shape:'')+'">'+
       (adjacent?'<span class="overlap-marker" role="img" aria-label="与上一条日程时间冲突"></span>':"")+
-      (shape?'<span>'+esc(time)+'</span>':('<span class="mobile-only inline">'+esc(item.allDay||item.date<date?time:item.start)+'</span>'+
+      (shape?'<span>'+esc(time)+'</span>':('<span class="mobile-only inline">'+esc(item.allDay||continuation?time:startClock(item))+'</span>'+
         '<span class="plan-meta">'+esc(time)+'</span>'))+
       (item.flexible&&!point?'<small>'+esc(item.durationMinutes)+' 分钟</small>':"")+
       (warning?'<span class="time-warning" title="时间冲突，可在日程编辑中忽略提示" aria-label="时间冲突">!</span>':"")+
@@ -314,7 +330,7 @@ function updateFilter(key, value) {
   }
 }
 function today() {
-  const full = eventsOn(data.events,day);
+  const full = agendaEvents(data.events,day);
   const events = full.filter(item=>matchesTags(item,"today"));
   const planned = new Set(data.events.map(item=>item.planId).filter(Boolean));
   const pending = sortedPlans(data.plans.filter(item=>!item.done && !planned.has(item.id)));
@@ -376,7 +392,7 @@ async function movePlan(key, anchor, after) {
 function plans() {
   const scheduled = new Set(data.events.map(item=>item.planId));
   const visible = sortedPlans(data.plans.filter(item=>(!filters.kinds.size || filters.kinds.has(item.kind||"task")) && matchesTags(item,"plans") &&
-    (!planFilter || (planFilter==="overdue"&&!item.done&&item.due&&item.due<dateKey()) || (planFilter==="pending"&&!item.done&&!scheduled.has(item.id)))));
+    (!planFilter || (planFilter==="overdue"&&!item.done&&item.due&&item.due<civilToday()) || (planFilter==="pending"&&!item.done&&!scheduled.has(item.id)))));
   return title("计划")+'<div class="toolbar">'+filterMenu("kinds","类型",planKinds)+
     tagSelect("plans")+'<select aria-label="状态筛选" data-change="plan-filter">'+[["","全部状态"],["overdue","已逾期／延期"],["pending","未安排"]].map(([key,label])=>
     '<option value="'+key+'"'+selected(key===planFilter)+'>'+label+'</option>').join("")+'</select>'+button("＋ 新建","edit-plan","","primary")+'</div>'+
@@ -389,7 +405,7 @@ function calendar() {
   const weekStart = shiftDay(monthDate,-((localDate(monthDate).getDay()+6)%7));
   const monthStart=monthDate.slice(0,8)+"01";
   const gridStart=shiftDay(monthStart,-((localDate(monthStart).getDay()+6)%7));
-  const calEvents = value => eventsOn(data.events,value).filter(item=>{
+  const calEvents = value => agendaEvents(data.events,value).filter(item=>{
     if (!matchesTags(item,"calendar")) return false;
     const source=sourceTagId(item.source);
     return calendarMode!=="month" || (tag(item.tag).month!==false&&tag(source).month!==false) ||
@@ -403,10 +419,10 @@ function calendar() {
       '<button type="button" data-action="cal-mode" data-id="'+key+'" aria-pressed="'+(calendarMode===key)+'">'+label+'</button>').join("")+'</div>'+
     (calendarMode==="month"?button("简洁","month-mode","compact",monthMode==="compact"?"quiet":"")+button("详情","month-mode","detailed",monthMode==="detailed"?"quiet":""):"")+
     tagSelect("calendar")+button("导入","page","sources")+button("导出","page","export","quiet")+'</div>';
-  const today=dateKey();
+  const today=todayDate();
   const daySection=(value,items)=>'<section data-calendar-day="'+value+'" tabindex="-1" class="calendar-day '+(value===today?"calendar-today":"")+'"><h2>'+
     esc(shortDay(value))+(value===today?' <span class="chip">今天</span>':"")+'</h2>'+
-    (calendarMode==="week"&&!items.length?'<p class="muted">无日程</p>':agenda(items,{date:value,compact:true,source:eventsOn(data.events,value)}))+'</section>';
+    (calendarMode==="week"&&!items.length?'<p class="muted">无日程</p>':agenda(items,{date:value,compact:true,source:agendaEvents(data.events,value)}))+'</section>';
   if (calendarMode==="week") {
     return title("周列表")+tools+'<div class="calendar-list week-list" role="region" aria-label="周一至周日" tabindex="0">'+
       Array.from({length:7},(_,i)=>shiftDay(weekStart,i)).map(value=>daySection(value,calEvents(value))).join("")+'</div>';
@@ -480,7 +496,7 @@ function settings() {
   const themeOptions=Object.entries(layout.tokens.themes).map(([key,value])=>'<button type="button" data-action="theme" data-id="'+key+
     '" aria-pressed="'+(prefs.theme===key)+'"><span class="swatch" style="--sample:'+value.accent+'"></span>'+esc(value.label)+'</button>').join("");
   const onlyHome = mode==="home"?'<p class="muted">在家中服务设置提醒同步密钥后，用 iPhone 快捷指令读取专用数据源。</p>'+
-    '<p><code>'+esc(endpoint(archivePath("/api/reminders")))+'</code></p>':'<p class="muted">家中会话可以把勾选的日程交给 iPhone 快捷指令同步。</p>';
+    '<p><code>'+esc(endpoint(archivePath("/api/reminders")+"&zone="+encodeURIComponent(timeZone())+"&dayStart="+boundary()/60))+'</code></p>':'<p class="muted">家中会话可以把勾选的日程交给 iPhone 快捷指令同步。</p>';
   const records=mode==="home"?slots:localSlots();
   const connection='<section class="panel stack"><h2>家中连接</h2><form id="connection-form" class="stack">'+
     field("address","本机或 Tailscale 地址",prefs.address,"text",'inputmode="url" placeholder="127.0.0.1:8787"')+field("key","访问密钥","","password",'autocomplete="off"')+
@@ -494,7 +510,12 @@ function settings() {
     button("＋ 新建存档","new-archive","","quiet")+button("合并存档","merge-archive")+'</div></section>'+
     '<section class="panel stack"><h2>备份</h2><div class="row">'+button("导出 JSON 备份","backup")+
     '<label>从 JSON 恢复<input type="file" accept=".json,application/json" id="restore"></label></div></section>';
-  const schedule='<section class="panel stack"><h2>日程编辑</h2><label>默认输入方式 <select data-change="timing-default"><option value="end"'+selected(prefs.timing==="end")+
+  const zones=[...new Set(["UTC",deviceZone,"Asia/Tokyo","Asia/Shanghai","Asia/Hong_Kong","Asia/Singapore","Europe/London","America/New_York","America/Los_Angeles",
+    ...(Intl.supportedValuesOf?.("timeZone")||[])])];
+  const schedule='<section class="panel stack"><h2>日程时间</h2><label class="checkbox"><input type="checkbox" data-change="extended-day"'+check(prefs.extendedDay)+
+    '>30 小时制（06:00–30:00）</label><label>时区<select aria-label="时区" data-change="time-zone"><option value="">跟随设备（'+esc(deviceZone)+'）</option>'+
+    zones.map(zone=>'<option value="'+esc(zone)+'"'+selected(prefs.timeZone===zone)+'>'+esc(zone)+'</option>').join("")+'</select></label>'+
+    '<label>默认输入方式 <select data-change="timing-default"><option value="end"'+selected(prefs.timing==="end")+
     '>输入结束时间</option><option value="duration"'+selected(prefs.timing==="duration")+'>输入持续时长</option></select></label></section>'+
     '<section class="panel stack"><h2>日历显示</h2><div class="form-grid"><label>默认日历视图<select data-change="calendar-default"><option value="week"'+selected(prefs.calendarMode==="week")+
     '>周列表</option><option value="month"'+selected(prefs.calendarMode==="month")+'>月列表</option></select></label><label>默认月历密度<select data-change="month-default"><option value="compact"'+
@@ -545,19 +566,22 @@ function exportFilter(form) {
   const external=fields.has("external");
   const range = {from:fields.get("from"),until:fields.get("until")};
   const matching=data.events.filter(e=>(external||!e.source)&&(!tags.length||tags.some(key=>key==="untagged"?(!e.tag&&!e.tags?.length):e.tag===key||e.tags?.includes(key))));
-  return {tags,external,list:matching.filter(e=>(!range.from||e.date>=range.from)&&(!range.until||e.date<=range.until))};
+  return {tags,external,list:matching.filter(e=>{
+    const date=itemDay(e);
+    return (!range.from||date>=range.from)&&(!range.until||date<=range.until);
+  })};
 }
 function showExportCount() {
   const form=$("#export-form");
   if (form) {
     const items=exportFilter(form).list;
-    $("#export-count").innerHTML='<strong>匹配 '+items.length+' 项</strong>'+items.slice(0,5).map(e=>'<p>'+esc(e.date)+'　'+esc(e.title)+'</p>').join("");
+    $("#export-count").innerHTML='<strong>匹配 '+items.length+' 项</strong>'+items.slice(0,5).map(e=>'<p>'+esc(itemDay(e))+'　'+esc(e.title)+'</p>').join("");
   }
 }
 function review() {
-  const now=+new Date(), events=eventsOn(data.events,day).filter(e=>!e.source);
+  const now=+new Date(), events=agendaEvents(data.events,day).filter(e=>!e.source);
   const completed=events.filter(e=>e.completedAt);
-  const effectiveEnd=item=>+eventMoments(item).end+(clocked(item)&&isPoint(item)?60000:0);
+  const effectiveEnd=item=>+moments(item).end+(clocked(item)&&isPoint(item)?60000:0);
   const late=completed.filter(e=>+new Date(e.completedAt)>effectiveEnd(e)).length;
   const missed=events.filter(e=>!e.completedAt&&effectiveEnd(e)<now).length;
   const rate=events.length?Math.round(100*completed.length/events.length):0;
@@ -651,6 +675,15 @@ function planEditor(item=null) {
     get("plans",item.id)?button("删除","delete-plan",item.id,"danger"):""));
 }
 
+const inputClockType = () => prefs.extendedDay?"text":"time";
+const inputClockPattern = "[0-2]?[0-9]:[0-5][0-9]|30:00";
+function readClock(value,end=false) {
+  if (!/^\d{1,2}:[0-5]\d$/.test(value||"")) return NaN;
+  const minute=planningMinute(hm(value),boundary());
+  return minute<boundary()+1440+(end?1:0)?minute:NaN;
+}
+const editorEndClock = minute => prefs.extendedDay?displayClock(minute>1800?minute-1440:minute):clock(minute);
+
 function eventEditor(item=null, context={}) {
   item ||= {id:id(),title:"",date:day,start:"09:00",end:"09:30",tags:[],notes:[]};
   options.set("event",{item,context});
@@ -666,18 +699,21 @@ function eventEditor(item=null, context={}) {
     '<div data-event-fields="priority">'+priorityEditor(meta.priority??50)+'</div><div class="row event-deadline" data-event-fields="due">'+
     field("due","截止日期",meta.due,"date","required")+'<label class="checkbox"><input name="showDue" type="checkbox"'+check(item.showDue)+'>在今日显示截止日</label></div>';
   const timing = (item.timing || prefs.timing) === "duration";
-  const start=item.start||"09:00";
-  const duration=item.durationMinutes||((hm(item.end||"")-hm(start)+1440)%1440)||(item.endDate>item.date&&item.start===item.end&&!item.allDay&&!item.flexible?1440:30);
-  const end=point||!item.end?clock(hm(start)+duration):item.end;
+  const date=context.template?templateDraft.date:itemDay(item);
+  const rawStart=clocked(item)?item.start||"09:00":"09:00";
+  const start=displayClock(planningMinute(hm(rawStart),boundary()));
+  const duration=item.durationMinutes||(clocked(item)&&!point&&item.end?clockDuration(rawStart,item.end):30);
+  const end=editorEndClock(hm(start)+duration);
+  const timeAttrs=prefs.extendedDay?' pattern="'+inputClockPattern+'" placeholder="例如 26:00"':"";
   dialog(dialogForm("event",context.template?"编辑模板时间块":existing?"编辑日程":"新建日程",
     '<div class="event-editor-grid">'+(!context.template?'<aside id="day-occupancy" class="panel"><div data-axis></div><div id="slots" class="slot-list" aria-live="polite" hidden></div></aside>':"")+
     '<div class="editor-fields">'+(linked?'<p class="muted">来自计划 · '+esc(linked.title)+'</p>':"")+
     field("title","标题",item.title,"text","required maxlength=200")+
-    '<div class="form-grid">'+(!context.template?field("date","日期",item.date,"date","required"):'<input type="hidden" name="date" value="'+esc(item.date)+'">')+
-    '<div class="time-input" data-event-fields="start"><label><span data-start-label>开始</span><input type="time" name="start" value="'+esc(start)+'" required></label></div>'+
+    '<div class="form-grid">'+(!context.template?field("date",prefs.extendedDay?"计划日":"日期",date,"date","required"):'<input type="hidden" name="date" value="'+esc(date)+'">')+
+    '<div class="time-input" data-event-fields="start"><label><span data-start-label>开始</span><input type="'+inputClockType()+'" name="start" value="'+esc(start)+'"'+timeAttrs+' required></label></div>'+
     '<div data-event-fields="range"><div class="field-top"><label id="ends-label" for="time-end">'+(timing?"持续分钟":"结束")+'</label>'+
-    button(timing?"改用结束":"改用时长","timing-mode")+'</div><input id="time-end" name="timeEnd" type="'+(timing?"number":"time")+'" value="'+
-    esc(timing?duration:end)+'" '+(timing?"min=1 max=1440":"")+' required></div><input type="hidden" name="timing" value="'+(timing?"duration":"end")+'">'+
+    button(timing?"改用结束":"改用时长","timing-mode")+'</div><input id="time-end" name="timeEnd" type="'+(timing?"number":inputClockType())+'" value="'+
+    esc(timing?duration:end)+'" '+(timing?"min=1 max=1440":timeAttrs)+' required></div><input type="hidden" name="timing" value="'+(timing?"duration":"end")+'">'+
     '<div data-event-fields="float-duration">'+field("floatMinutes","持续分钟",duration,"number","min=1 max=1440 required")+'</div></div>'+
     '<div class="event-options"><label class="checkbox"><input name="allDay" type="checkbox"'+check(item.allDay)+'>全天</label>'+
     '<label class="checkbox"><input name="point" type="checkbox"'+check(point)+'>时刻</label>'+
@@ -715,8 +751,9 @@ function renderOccupancy(form) {
   const panel=form.querySelector("[data-axis]");
   if (!panel) return;
   const date=form.elements.date.value;
-  const intervals=dayIntervals(data.events,date,options.get("event").item.id);
-  const marks=Array.from({length:13},(_,index)=>'<span class="axis-mark" style="--at:'+index/12*100+'%">'+(index===12?"24:00":clock(index*120))+'</span>');
+  const startOfDay=boundary();
+  const intervals=busyIntervals(data.events,date,options.get("event").item.id);
+  const marks=Array.from({length:13},(_,index)=>'<span class="axis-mark" style="--at:'+index/12*100+'%">'+displayClock(startOfDay+index*120)+'</span>');
   const laneEnds=[];
   const blocks=intervals.map(slot=>{
     let lane=laneEnds.findIndex(end=>end<=slot.start);
@@ -726,22 +763,24 @@ function renderOccupancy(form) {
   });
   const block=(start,end,style,extra,label) => '<span class="axis-block '+extra+'" style="'+style+
     ';--at:'+start/14.4+'%;--length:'+(end-start)/14.4+'%" title="'+esc(label)+'" aria-label="'+esc(label)+'"></span>';
-  const proposed=form.elements.start.disabled||!form.elements.start.value?"":
-    block(hm(form.elements.start.value),Math.min(1440,hm(form.elements.start.value)+(form.elements.point.checked?0:durationFrom(form))),
+  const entered=readClock(form.elements.start.value)-startOfDay;
+  const proposed=form.elements.start.disabled||!Number.isFinite(entered)?"":
+    block(entered,Math.min(1440,entered+(form.elements.point.checked?0:durationFrom(form))),
       "",form.elements.point.checked?"axis-draft axis-point":"axis-draft","正在编辑的时间");
   const suggestions=slotSuggestions.get(form);
-  const preview=suggestions?.preview && suggestions.preview!==form.elements.start.value ?
-    block(hm(suggestions.preview),hm(suggestions.preview)+suggestions.duration,"","axis-preview","预览空档") : "";
+  const previewOffset=suggestions?.preview?hm(suggestions.preview)-startOfDay:NaN;
+  const preview=Number.isFinite(previewOffset)&&previewOffset!==entered?block(previewOffset,previewOffset+suggestions.duration,"","axis-preview","预览空档"):"";
   panel.innerHTML='<h2>当日占用</h2><p class="muted">'+(date?esc(shortDay(date)):"选择日期")+
     ' · 虚线框为当前编辑时段</p><div class="axis">'+marks.join("")+blocks.map(slot=>{
       const width=100/Math.max(1,laneEnds.length);
       return block(slot.start,slot.end,tagStyle(slot.event.tag)+';--left:'+width*slot.lane+'%;--width:'+width+'%',"",
-        clock(slot.start)+"–"+(slot.end===1440?"24:00":clock(slot.end))+(tag(slot.event.tag).name?" · "+tag(slot.event.tag).name:""));
+        displayClock(startOfDay+slot.start)+"–"+displayClock(startOfDay+slot.end)+(tag(slot.event.tag).name?" · "+tag(slot.event.tag).name:""));
     }).join("")+proposed+preview+'</div>';
 }
 function durationFrom(form) {
-  const amount=form.elements.timing.value==="duration" ? Number(form.elements.timeEnd.value) :
-    (hm(form.elements.timeEnd.value)-hm(form.elements.start.value)+1440)%1440;
+  const difference=readClock(form.elements.timeEnd.value,true)-readClock(form.elements.start.value);
+  const amount=form.elements.timing.value==="duration"?Number(form.elements.timeEnd.value):
+    difference===1440?1440:(difference+1440)%1440;
   return Number.isFinite(amount) && amount > 0 ? amount : 30;
 }
 function toggleTiming(form) {
@@ -749,9 +788,14 @@ function toggleTiming(form) {
   const amount = durationFrom(form), timed=form.elements.timing, input=form.elements.timeEnd;
   const next=timed.value === "end" ? "duration":"end";
   timed.value=next;
-  input.type=next==="duration"?"number":"time";
-  if (next==="duration") {input.min="1";input.max="1440";input.value=amount;}
-  else {input.removeAttribute("min");input.removeAttribute("max");input.value=clock(hm(form.elements.start.value)+amount);}
+  input.type=next==="duration"?"number":inputClockType();
+  if (next==="duration") {input.removeAttribute("pattern");input.removeAttribute("placeholder");input.min="1";input.max="1440";input.value=amount;}
+  else {
+    input.removeAttribute("min");input.removeAttribute("max");
+    if (prefs.extendedDay) {input.pattern=inputClockPattern;input.placeholder="例如 26:00";}
+    const start=readClock(form.elements.start.value);
+    input.value=Number.isFinite(start)?editorEndClock(start+amount):"";
+  }
   $("#ends-label").textContent=next==="duration"?"持续分钟":"结束";
   form.querySelector('[data-action="timing-mode"]').textContent=next==="duration"?"改用结束":"改用时长";
   renderOccupancy(form);
@@ -764,14 +808,16 @@ function clearSlotSuggestions(form) {
 function showSlotSuggestions(form) {
   const list=form.querySelector("#slots");
   if (!list || form.elements.start.disabled || slotSuggestions.has(form)) return;
-  const point=form.elements.point.checked, duration=point?1:durationFrom(form), start=form.elements.start.value;
+  const point=form.elements.point.checked, duration=point?1:durationFrom(form), start=readClock(form.elements.start.value);
   const current=options.get("event").item;
-  const choices=availableSlots(data.events,form.elements.date.value,duration,current.id,start?hm(start):540).filter(key=>key!==start);
+  const startOfDay=boundary();
+  const choices=availableSlots(data.events,form.elements.date.value,duration,current.id,(Number.isFinite(start)?start:540)-startOfDay,startOfDay)
+    .filter(key=>hm(key)!==start);
   slotSuggestions.set(form,{duration,choices,applied:null,preview:null,original:null});
   list.innerHTML=choices.length?'<h3>可用空档</h3><div class="row">'+choices.map(key=>{
     const end=hm(key)+duration;
     return '<button type="button" data-action="select-slot" data-id="'+key+'" aria-pressed="false" title="点击套用，再点一次还原">'+
-      key+(point?'':'–'+(end===1440?'24:00':clock(end)))+'</button>';
+      key+(point?'':'–'+displayClock(end))+'</button>';
   }).join("")+'</div>':'<p class="muted">这一天没有可替换的空档。</p>';
   list.hidden=false;
 }
@@ -787,7 +833,7 @@ function applySlotSuggestion(form,start) {
   } else {
     state.original ||= {start:startInput.value,end:endInput.value};
     startInput.value=start;
-    if (!form.elements.point.checked&&timing.value==="end") endInput.value=clock(hm(start)+state.duration);
+    if (!form.elements.point.checked&&timing.value==="end") endInput.value=editorEndClock(hm(start)+state.duration);
     state.applied=start;
   }
   for (const choice of form.querySelectorAll('[data-action="select-slot"]')) {
@@ -795,16 +841,27 @@ function applySlotSuggestion(form,start) {
   }
   renderOccupancy(form);
 }
+function placeTemplateBlock(block,date) {
+  const civil=clocked(block)&&hm(block.start||"")<boundary()?shiftDay(date,1):date;
+  const entry={...block,date:civil,point:isPoint(block),endDate:undefined};
+  return {...entry,endDate:eventEndDate(entry)};
+}
 function templateView() {
   if (!templateDraft) return heading("日模板");
-  const {title:name,blocks,date,apply}=templateDraft;
-  const entries=eventsOn(blocks.map(block=>({...block,date,endDate:undefined})),date);
-  const existing=apply?eventsOn(data.events,date):[];
-  const source=entries.concat(existing);
-  const intervals=dayIntervals(source,date);
-  const conflicts=intervals.filter(slot=>entries.some(block=>block.id===slot.event.id)&&intervals.some(other=>slot!==other&&overlap(slot,other))).length;
+  const {title:name,blocks,date,apply,shiftAmount}=templateDraft;
+  const entries=agendaEvents(blocks.map(block=>placeTemplateBlock(block,date)),date);
+  const existing=apply?agendaEvents(data.events,date):[];
+  const source=apply?entries.concat(data.events):entries;
+  const entryIds=new Set(entries.map(item=>item.id)), conflictIds=new Set();
+  for (const value of [date,shiftDay(date,1)]) {
+    const intervals=busyIntervals(source,value);
+    for (const slot of intervals) if (entryIds.has(slot.event.id)&&intervals.some(other=>slot!==other&&overlap(slot,other))) conflictIds.add(slot.event.id);
+  }
+  const conflicts=conflictIds.size;
   return '<form id="template-form" class="stack" data-form="template">'+heading(apply?"套用日模板":"编辑日模板")+
     (apply?field("date","套用日期",date,"date","required"):field("title","模板名称",name,"text","required"))+
+    (apply?'<div class="row template-shift">'+field("shiftAmount","整体平移（分钟）",shiftAmount,"text",'inputmode="numeric" pattern="[0-9]*"')+
+      button("提前","shift-template","-1")+button("推迟","shift-template","1")+'</div>':"")+
     '<div class="toolbar">'+button("＋ 新建时间块","new-template-block","", "quiet")+
     (conflicts?'<span class="muted">'+conflicts+' 项存在时间冲突'+(apply?"。仍可套用，套用后在今日处理。":"。可点击安排修改。")+'</span>':"")+
     '</div><div class="cols '+(apply?"":"template-only")+'"><section><h2>'+ (apply?"待套用时间表":"模板时间表")+'</h2>'+agenda(entries,{date,draft:true,source})+
@@ -816,9 +873,10 @@ function readTemplateForm() {
   if (!form) return;
   if (form.elements.date) templateDraft.date=form.elements.date.value;
   if (form.elements.title) templateDraft.title=form.elements.title.value;
+  if (form.elements.shiftAmount) templateDraft.shiftAmount=form.elements.shiftAmount.value;
 }
 function openTemplate(item, apply=false) {
-  templateDraft={id:item?.id||id(),title:item?.title||"",blocks:structuredClone(item?.blocks||[]).map(block=>({...block,id:id()})),date:day,apply};
+  templateDraft={id:item?.id||id(),title:item?.title||"",blocks:structuredClone(item?.blocks||[]).map(block=>({...block,id:id()})),date:day,apply,shiftAmount:"30"};
   goto("template-edit");
 }
 async function updateIcs(text,source,feed) {
@@ -826,7 +884,7 @@ async function updateIcs(text,source,feed) {
   let imported;
   try {
     if (!/^BEGIN:VCALENDAR(?:\r?\n)/i.test(text.trimStart())) throw new Error();
-    imported=fromIcs(library.default||globalThis.ICAL,text.trimStart(),source);
+    imported=fromIcs(library.default||globalThis.ICAL,text.trimStart(),source,timeZone());
   } catch {
     throw new Error("读取到的内容无法解析为 .ics 日历");
   }
@@ -904,20 +962,21 @@ function command(query) {
       filters[view]=new Set([match.id]);return goto(view);
     }
   }
-  if (/回顾|完成率/.test(query)) {if (/昨天/.test(query)) day=shiftDay(dateKey(),-1);return goto("review");}
+  if (/回顾|完成率/.test(query)) {if (/昨天/.test(query)) day=shiftDay(todayDate(),-1);return goto("review");}
   if (/月历/.test(query)) {calendarMode="month";if (/详情/.test(query)) monthMode="detailed";return goto("calendar");}
   if (/模板/.test(query)) return goto("templates");
   if (/计划/.test(query)&&/打开|切换/.test(query)) return goto("plans");
   if (/今日|时间表/.test(query)&&/打开|切换/.test(query)) return goto("today");
   const change=query.match(/(推迟|提前)(?:\s*)(\d+|一|两|二|三)(?:\s*)(小时|分钟)/);
   if (change) {
-    const possible=eventsOn(data.events,day).filter(e=>clocked(e) && query.includes(e.title));
+    const possible=agendaEvents(data.events,day).filter(e=>clocked(e) && query.includes(e.title));
     if (possible.length===1) {
       const e=possible[0], n=Number(change[2])||{一:1,两:2,二:2,三:3}[change[2]], delta=n*(change[3]==="小时"?60:1)*(change[1]==="推迟"?1:-1);
-      const point=isPoint(e), first=hm(e.start)+delta, last=point?first:hm(e.end)+delta;
-      if (first<0||last>=1440||(!point&&last<=first)) return notice("这次修改跨日，请打开日程手动选择日期。");
-      const format=(start,end)=>point?start:start+"–"+end;
-      return eventEditor({...e,start:clock(first),end:clock(last),point},{proposal:format(e.start,e.end)+" → "+format(clock(first),clock(last))});
+      try {
+        const moved=placeTemplateBlock(shiftTemplateBlocks([e],delta,boundary())[0],itemDay(e));
+        const format=item=>isPoint(item)?startClock(item):startClock(item)+"–"+endClock(item);
+        return eventEditor(moved,{proposal:format(e)+" → "+format(moved)});
+      } catch (error) { return notice(error.message); }
     }
   }
   notice("可试「只看已延期任务」「打开备忘录」或「把完整日程标题推迟 30 分钟」。");
@@ -941,7 +1000,7 @@ function archiveMergeForm() {
     '<p class="muted">以当前存档和一个所选存档为来源。相同的记录合并，同 ID 的不同版本按下方选择保留。两个原存档都会保留。</p>'+
     select("source","另一个存档",choices,choices[0][0])+
     select("preference","同一条记录有差异时",[["current","保留当前存档版本"],["other","保留所选存档版本"]],"current")+
-    field("name","合并后的存档名称","合并 · "+dateKey(),"text","required maxlength=80")+
+    field("name","合并后的存档名称","合并 · "+civilToday(),"text","required maxlength=80")+
     '<div class="panel" data-merge-preview hidden aria-live="polite"></div>'));
   editor.querySelector('[type="submit"], button:not([type])').textContent="预览合并";
 }
@@ -1002,13 +1061,13 @@ const clicks = {
   "merge-archive":archiveMergeForm,
   "close-dialog":()=>editor.close(),
   day:value=>{day=shiftDay(day,Number(value));render();},
-  "today-date":()=>{day=dateKey();render();},
+  "today-date":()=>{day=todayDate();render();},
   "calendar-date":value=>{
     if (calendarMode==="week") monthDate=shiftDay(monthDate,Number(value)*7);
     else {const d=localDate(monthDate.slice(0,8)+"01");d.setMonth(d.getMonth()+Number(value));monthDate=dateKey(d);day=monthDate;}
     render();
   },
-  "calendar-today":()=>{monthDate=dateKey();focusCalendarDay(monthDate);},
+  "calendar-today":()=>{monthDate=todayDate();focusCalendarDay(monthDate);},
   "select-day":value=>{monthDate=value;focusCalendarDay(value);},
   "clear-filter":key=>{filters[key].clear();updateFilter(key);},
   "cal-mode":value=>{calendarMode=value;render();},
@@ -1103,7 +1162,7 @@ const clicks = {
     await commit(next=>{next.feeds=next.feeds.filter(item=>item.id!==key);next.events=next.events.filter(item=>item.source!==key);});
     render();
   },
-  backup:()=>download(JSON.stringify(data,null,2),"application/json","personal-planner-"+dateKey()+".json"),
+  backup:()=>download(JSON.stringify(data,null,2),"application/json","personal-planner-"+civilToday()+".json"),
   "new-template":()=>openTemplate(),
   "edit-template":key=>openTemplate(get("templates",key)),
   "apply-template":key=>openTemplate(get("templates",key),true),
@@ -1114,12 +1173,22 @@ const clicks = {
     render();
     notice("已删除日模板");
   },
-  "template-from-day":()=>openTemplate({title:shortDay(day)+"模板",blocks:eventsOn(data.events,day).filter(e=>!e.source && e.date===day)}),
+  "template-from-day":()=>openTemplate({title:shortDay(day)+"模板",blocks:agendaEvents(data.events,day).filter(e=>!e.source&&itemDay(e)===day)}),
+  "shift-template":(direction,button)=>{
+    readTemplateForm();
+    if (!templateDraft?.apply||!templateDraft.date) return notice("请先选择套用日期");
+    const amount=templateDraft.shiftAmount;
+    if (!/^\d+$/.test(amount)) return notice("请输入正整数分钟数");
+    templateDraft.blocks=shiftTemplateBlocks(templateDraft.blocks,Number(direction)*Number(amount),boundary());
+    render();
+    app.querySelector('[data-action="shift-template"][data-id="'+button.dataset.id+'"]')?.focus({preventScroll:true});
+    notice("本次预览已整体"+(direction==="-1"?"提前 ":"推迟 ")+Number(amount)+" 分钟");
+  },
   "new-template-block":()=>{readTemplateForm();eventEditor({id:id(),title:"",date:templateDraft.date,start:"09:00",end:"09:30"},{template:true,index:templateDraft.blocks.length});},
   "edit-template-block":key=>{
     readTemplateForm();
     const index=templateDraft.blocks.findIndex(block=>block.id===key);
-    if(index>=0)eventEditor({...templateDraft.blocks[index],date:templateDraft.date},{template:true,index});
+    if(index>=0)eventEditor(placeTemplateBlock(templateDraft.blocks[index],templateDraft.date),{template:true,index});
   },
   "remove-template-block":key=>{readTemplateForm();templateDraft.blocks=templateDraft.blocks.filter(block=>block.id!==key);render();},
   "cancel-template":()=>{templateDraft=null;goto("templates");},
@@ -1134,6 +1203,12 @@ document.addEventListener("click",async event=>{
 });
 document.addEventListener("pointerdown",event=>{
   if (event.target.closest('[data-action="format-note"]')) event.preventDefault();
+});
+document.addEventListener("keydown",event=>{
+  if (event.key==="Enter"&&event.target.name==="shiftAmount"&&event.target.form?.id==="template-form") {
+    event.preventDefault();
+    event.target.form.querySelector('[data-action="shift-template"]')?.focus();
+  }
 });
 function slotHover(event,entering) {
   const target=event.target.closest('button[data-action="find-slot"],button[data-action="select-slot"]');
@@ -1223,6 +1298,14 @@ document.addEventListener("change",async event=>{
     else if (action==="timing-default") {prefs.timing=target.value;savePrefs();}
     else if (action==="calendar-default") {calendarMode=prefs.calendarMode=target.value;savePrefs();}
     else if (action==="month-default") {monthMode=prefs.monthMode=target.value;savePrefs();}
+    else if (action==="extended-day"||action==="time-zone") {
+      const previous=todayDate();
+      if (action==="extended-day") prefs.extendedDay=target.checked;
+      else prefs.timeZone=target.value;
+      if (day===previous) day=todayDate();
+      if (monthDate===previous) monthDate=todayDate();
+      savePrefs();render();app.querySelector('[data-change="'+action+'"]')?.focus();
+    }
     else if (action==="slot") {await openArchive(target.value);render();}
     else if (action==="note-color") formatNote("foreColor",target.value);
     else if (action==="note-size" && /^[235]$/.test(target.value)) formatNote("fontSize",target.value);
@@ -1275,11 +1358,16 @@ async function saveForm(form, fields, value) {
   }
   if (kind==="event") {
     const {item,context}=options.get("event"), allDay=fields.has("allDay"), point=fields.has("point"), flexible=fields.has("flexible");
-    const start=flexible?"":allDay?"00:00":value.start;
-    const end=allDay||flexible||point?start:value.timing==="duration"?clock(hm(start)+Number(value.timeEnd)):value.timeEnd;
-    if (!allDay&&!flexible&&!point&&value.timing==="end"&&start===end) throw new Error("开始和结束不能相同");
-    const schedule={date:value.date,start,end,allDay,point,flexible};
-    const entry={...item,...schedule,endDate:eventEndDate(schedule),title:value.title.trim(),timing:value.timing,
+    let schedule={date:value.date,start:allDay?"00:00":"",end:allDay?"00:00":"",allDay,point,flexible,endDate:shiftDay(value.date,1)};
+    if (!allDay&&!flexible) {
+      const start=readClock(value.start);
+      let end=point?start:value.timing==="duration"?start+Number(value.timeEnd):readClock(value.timeEnd,true);
+      if (!Number.isFinite(start)||!Number.isFinite(end)) throw new Error(prefs.extendedDay?"开始时间须在 06:00–29:59，结束时间可到 30:00":"请输入有效时间");
+      if (!point&&start===end) throw new Error("开始和结束不能相同");
+      if (end<start) end+=1440;
+      schedule={...schedule,date:shiftDay(value.date,Math.floor(start/1440)),start:clock(start),end:clock(end),endDate:shiftDay(value.date,Math.floor(end/1440))};
+    }
+    const entry={...item,...schedule,title:value.title.trim(),timing:value.timing,
       durationMinutes:flexible&&!point?Number(value.floatMinutes):undefined,
       priority:fields.has("usePriority")?Number(value.priority):null,due:fields.has("useDue")?value.due:"",showDue:fields.has("showDue"),
       tag:value.tag,tags:selectedTags(fields),notes:fields.getAll("notes"),icon:value.icon,planId:item.planId,
@@ -1290,15 +1378,14 @@ async function saveForm(form, fields, value) {
       templateDraft.blocks[context.index]=entry;editor.close();render();return;
     }
     await setItem("events",entry);
-    day=entry.date;
+    day=value.date;
   }
   if (kind==="template") {
     readTemplateForm();
     if (!templateDraft.blocks.length) throw new Error("请添加至少一个时间块");
     if (templateDraft.apply) {
       const date=templateDraft.date;
-      const pending=templateDraft.blocks.map(({source,externalUid,endDate,...block})=>({...block,id:id(),date,
-        endDate:eventEndDate({...block,date}),completedAt:null,ignoreConflict:false}));
+      const pending=templateDraft.blocks.map(({source,externalUid,...block})=>({...placeTemplateBlock(block,date),id:id(),completedAt:null,ignoreConflict:false}));
       await commit(next=>next.events.push(...pending));day=date;goto("today");
     } else {
       await setItem("templates",{id:templateDraft.id,title:templateDraft.title,blocks:templateDraft.blocks});goto("templates");
@@ -1338,12 +1425,12 @@ document.addEventListener("submit",async event=>{
       const {tags,external,list}=exportFilter(form);
       if (event.submitter?.value==="subscribe") {
         if (!confirm("生成持续更新的私有链接？文件日期范围仅用于下载。")) return;
-        const result=await api("/api/subscriptions",{body:{archive:activeSlot,tags,external,zone:Intl.DateTimeFormat().resolvedOptions().timeZone}});
+        const result=await api("/api/subscriptions",{body:{archive:activeSlot,tags,external,zone:timeZone()}});
         const url=endpoint(result.path).href;
         dialog(title("Apple 日历订阅链接")+'<p>复制后，在 Apple 日历中选择「添加订阅日历」。</p>'+
           field("link","私有链接",url,"url","readonly")+'<div class="toolbar">'+button("复制链接","copy-link",url,"primary")+
           button("吊销链接","revoke-subscription",result.id,"danger")+button("关闭","close-dialog")+'</div>');
-      } else download(writeIcs(list),"text/calendar;charset=utf-8","personal-planner.ics");
+      } else download(writeIcs(list,timeZone()),"text/calendar;charset=utf-8","personal-planner.ics");
     }
     if (form.id==="command") command(values.query.trim());
   } catch (error) {notice(error.message);}
