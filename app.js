@@ -3,7 +3,7 @@ import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockD
   writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.0";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.0").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.10.1").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.9").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
@@ -32,6 +32,7 @@ const slotSuggestions = new WeakMap();
 const filters = {today:new Set(),plans:new Set(),calendar:new Set(),kinds:new Set()};
 const planKinds = layout.planKinds;
 const settingsPages = layout.navigation.settings;
+const templateShift = layout.sharedRules.templateShift;
 const pagesBack = {review:"today",templates:"today","template-edit":"templates",sources:"calendar",export:"calendar"};
 const archivePath = (path,key=activeSlot) => path+"?archive="+encodeURIComponent(key);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -846,6 +847,10 @@ function placeTemplateBlock(block,date) {
   const entry={...block,date:civil,point:isPoint(block),endDate:undefined};
   return {...entry,endDate:eventEndDate(entry)};
 }
+function templateShiftMinutes(value) {
+  const amount=Number(value);
+  return /^\d+$/.test(value)&&amount>=templateShift.minMinutes&&amount<=templateShift.maxMinutes?amount:null;
+}
 function templateView() {
   if (!templateDraft) return heading("日模板");
   const {title:name,blocks,date,apply,shiftAmount}=templateDraft;
@@ -858,10 +863,14 @@ function templateView() {
     for (const slot of intervals) if (entryIds.has(slot.event.id)&&intervals.some(other=>slot!==other&&overlap(slot,other))) conflictIds.add(slot.event.id);
   }
   const conflicts=conflictIds.size;
+  const sliderValue=templateShiftMinutes(shiftAmount)??templateShift.defaultMinutes;
   return '<form id="template-form" class="stack" data-form="template">'+heading(apply?"套用日模板":"编辑日模板")+
     (apply?field("date","套用日期",date,"date","required"):field("title","模板名称",name,"text","required"))+
-    (apply?'<div class="row template-shift">'+field("shiftAmount","整体平移（分钟）",shiftAmount,"text",'inputmode="numeric" pattern="[0-9]*"')+
-      button("提前","shift-template","-1")+button("推迟","shift-template","1")+'</div>':"")+
+    (apply?'<div class="template-shift"><label for="template-shift-amount">'+esc(templateShift.label)+'</label><div class="template-shift-controls">'+
+      '<input name="shiftRange" type="range" min="'+templateShift.minMinutes+'" max="'+Math.max(templateShift.sliderMaxMinutes,sliderValue)+
+      '" value="'+sliderValue+'" aria-label="'+esc(templateShift.sliderLabel)+'">'+
+      '<input id="template-shift-amount" name="shiftAmount" type="text" inputmode="numeric" pattern="[0-9]*" value="'+esc(shiftAmount)+'">'+
+      button("提前","shift-template","-1")+button("推迟","shift-template","1")+'</div></div>':"")+
     '<div class="toolbar">'+button("＋ 新建时间块","new-template-block","", "quiet")+
     (conflicts?'<span class="muted">'+conflicts+' 项存在时间冲突'+(apply?"。仍可套用，套用后在今日处理。":"。可点击安排修改。")+'</span>':"")+
     '</div><div class="cols '+(apply?"":"template-only")+'"><section><h2>'+ (apply?"待套用时间表":"模板时间表")+'</h2>'+agenda(entries,{date,draft:true,source})+
@@ -876,7 +885,7 @@ function readTemplateForm() {
   if (form.elements.shiftAmount) templateDraft.shiftAmount=form.elements.shiftAmount.value;
 }
 function openTemplate(item, apply=false) {
-  templateDraft={id:item?.id||id(),title:item?.title||"",blocks:structuredClone(item?.blocks||[]).map(block=>({...block,id:id()})),date:day,apply,shiftAmount:"30"};
+  templateDraft={id:item?.id||id(),title:item?.title||"",blocks:structuredClone(item?.blocks||[]).map(block=>({...block,id:id()})),date:day,apply,shiftAmount:String(templateShift.defaultMinutes)};
   goto("template-edit");
 }
 async function updateIcs(text,source,feed) {
@@ -1205,7 +1214,7 @@ document.addEventListener("pointerdown",event=>{
   if (event.target.closest('[data-action="format-note"]')) event.preventDefault();
 });
 document.addEventListener("keydown",event=>{
-  if (event.key==="Enter"&&event.target.name==="shiftAmount"&&event.target.form?.id==="template-form") {
+  if (event.key==="Enter"&&["shiftAmount","shiftRange"].includes(event.target.name)&&event.target.form?.id==="template-form") {
     event.preventDefault();
     event.target.form.querySelector('[data-action="shift-template"]')?.focus();
   }
@@ -1269,6 +1278,17 @@ document.addEventListener("input",event=>{
   if (event.target.closest("#export-form")) showExportCount();
   if (event.target.name==="priority") setPriorityColour(event.target);
   const form=event.target.form;
+  if (form?.id==="template-form") {
+    if (event.target.name==="shiftRange") form.elements.shiftAmount.value=event.target.value;
+    else if (event.target.name==="shiftAmount") {
+      const amount=templateShiftMinutes(event.target.value);
+      if (amount!==null) {
+        const slider=form.elements.shiftRange;
+        slider.max=Math.max(templateShift.sliderMaxMinutes,amount);
+        slider.value=amount;
+      }
+    }
+  }
   if (form?.dataset.form==="tag") {
     if (event.target.name==="color") setTagColour(form,event.target.value);
     else if (/^rgb[0-2]$/.test(event.target.name)) {

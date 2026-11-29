@@ -9,7 +9,7 @@ button:hover{border-color:var(--accent)}
 button:disabled{cursor:not-allowed;opacity:.55}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 a{color:var(--accent)}
-input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea{width:100%;min-height:38px;border:1px solid var(--border);border-radius:8px;padding:.5rem .65rem;background:var(--surface);color:var(--ink)}
+input:not([type=checkbox]):not([type=radio]):not([type=color]):not(:where([type=range])),select,textarea{width:100%;min-height:38px;border:1px solid var(--border);border-radius:8px;padding:.5rem .65rem;background:var(--surface);color:var(--ink)}
 input:is([type=checkbox],[type=radio]){accent-color:var(--accent);width:18px;height:18px;margin:0;flex:none;cursor:pointer}
 label{font-size:.9rem;font-weight:650}
 label input,label select,label textarea{display:block;margin-top:.3rem}
@@ -41,8 +41,9 @@ pre{overflow:auto;padding:.7rem;background:var(--surfaceMuted);border-radius:8px
 .row,.toolbar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
 .toolbar{margin:.65rem 0}
 .toolbar select{width:auto}
-.template-shift{align-items:end}
-.template-shift label{width:min(10rem,100%)}
+.template-shift-controls{display:grid;grid-template-columns:minmax(0,1fr) 4.5rem max-content max-content;align-items:center;gap:.55rem;width:min(100%,25.75rem);margin-top:.3rem}
+.template-shift-controls input[type=range]{width:100%;min-width:0;min-height:38px;margin:0;accent-color:var(--accent);cursor:ew-resize}
+.template-shift-controls button{white-space:nowrap}
 .space{justify-content:space-between}
 .primary{color:white;background:var(--accent);border-color:var(--accent);font-weight:700}
 .quiet{color:var(--accent);background:var(--accentSoft);border-color:transparent}

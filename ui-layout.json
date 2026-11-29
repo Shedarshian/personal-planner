@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.10.0",
+  "revision": "0.10.1",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -848,6 +848,16 @@
       "timeZoneDefault": "device"
     },
     "templates": "Reuse the daily agenda. Mark collisions, allow application and resolve in the resulting day.",
+    "templateShift": {
+      "label": "整体平移（分钟）",
+      "sliderLabel": "整体平移滑块（分钟）",
+      "minMinutes": 1,
+      "maxMinutes": 1439,
+      "sliderMaxMinutes": 180,
+      "defaultMinutes": 30,
+      "placement": "slider, exact minutes, earlier, later",
+      "applyOn": "direction button"
+    },
     "archives": {
       "initial": "local",
       "home": "apply saved connection on reload",
@@ -27816,7 +27826,7 @@
     {
       "id": "day-templates",
       "label": "日模板",
-      "caption": "可在套用预览中整体提前或推迟，冲突随预览更新。",
+      "caption": "拖动滑块或输入分钟数，点提前或推迟后更新套用预览和冲突。",
       "image": "11-day-templates.png",
       "tab": "今日",
       "commandBar": true,
@@ -28164,12 +28174,35 @@
                   "weight": 700
                 },
                 {
+                  "id": "shift-slider-track",
+                  "type": "line",
+                  "points": [[30, 269], [200, 269]],
+                  "color": "$border",
+                  "strokeWidth": 5
+                },
+                {
+                  "id": "shift-slider-progress",
+                  "type": "line",
+                  "points": [[30, 269], [58, 269]],
+                  "color": "$accent",
+                  "strokeWidth": 5
+                },
+                {
+                  "id": "shift-slider-thumb",
+                  "type": "rect",
+                  "bounds": [50, 261, 16, 16],
+                  "fill": "$accent",
+                  "stroke": null,
+                  "radius": 8,
+                  "strokeWidth": 0
+                },
+                {
                   "id": "rect-027",
                   "type": "rect",
                   "bounds": [
-                    23,
+                    211,
                     248,
-                    160,
+                    67,
                     43
                   ],
                   "fill": "$surface",
@@ -28181,7 +28214,7 @@
                   "id": "text-028",
                   "type": "text",
                   "position": [
-                    35,
+                    223,
                     255
                   ],
                   "value": "30",
@@ -28204,7 +28237,7 @@
                   "id": "rect-030",
                   "type": "rect",
                   "bounds": [
-                    195,
+                    286,
                     250,
                     58,
                     35
@@ -28218,7 +28251,7 @@
                   "id": "text-031",
                   "type": "text",
                   "position": [
-                    207,
+                    298,
                     257
                   ],
                   "value": "提前",
@@ -28241,7 +28274,7 @@
                   "id": "rect-033",
                   "type": "rect",
                   "bounds": [
-                    260,
+                    351,
                     250,
                     58,
                     35
@@ -28255,7 +28288,7 @@
                   "id": "text-034",
                   "type": "text",
                   "position": [
-                    272,
+                    363,
                     257
                   ],
                   "value": "推迟",
@@ -29224,12 +29257,35 @@
                   "weight": 700
                 },
                 {
+                  "id": "shift-slider-track",
+                  "type": "line",
+                  "points": [[30, 269], [166, 269]],
+                  "color": "$border",
+                  "strokeWidth": 5
+                },
+                {
+                  "id": "shift-slider-progress",
+                  "type": "line",
+                  "points": [[30, 269], [52, 269]],
+                  "color": "$accent",
+                  "strokeWidth": 5
+                },
+                {
+                  "id": "shift-slider-thumb",
+                  "type": "rect",
+                  "bounds": [44, 261, 16, 16],
+                  "fill": "$accent",
+                  "stroke": null,
+                  "radius": 8,
+                  "strokeWidth": 0
+                },
+                {
                   "id": "rect-028",
                   "type": "rect",
                   "bounds": [
-                    23,
+                    174,
                     248,
-                    160,
+                    67,
                     43
                   ],
                   "fill": "$surface",
@@ -29241,7 +29297,7 @@
                   "id": "text-029",
                   "type": "text",
                   "position": [
-                    35,
+                    186,
                     255
                   ],
                   "value": "30",
@@ -29264,7 +29320,7 @@
                   "id": "rect-031",
                   "type": "rect",
                   "bounds": [
-                    195,
+                    249,
                     250,
                     58,
                     35
@@ -29278,7 +29334,7 @@
                   "id": "text-032",
                   "type": "text",
                   "position": [
-                    207,
+                    261,
                     257
                   ],
                   "value": "提前",
@@ -29301,7 +29357,7 @@
                   "id": "rect-034",
                   "type": "rect",
                   "bounds": [
-                    260,
+                    314,
                     250,
                     58,
                     35
@@ -29315,7 +29371,7 @@
                   "id": "text-035",
                   "type": "text",
                   "position": [
-                    272,
+                    326,
                     257
                   ],
                   "value": "推迟",
@@ -63722,7 +63778,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.10.0",
+                  "value": "软件版本 v0.10.1",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -64322,7 +64378,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.10.0",
+                  "value": "软件版本 v0.10.1",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
