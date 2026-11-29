@@ -43,6 +43,8 @@ cd personal-planner
 
 ## 4 Apple 日历和提醒事项
 
+导入 iCloud 公开日历时，在网页显示「家中」后，进入「日历 → 导入」，将 Apple 提供的 `webcal://` 或 HTTPS 链接填入「订阅日历」。点「新增订阅并刷新」读取，之后可在订阅列表点击「刷新」获取更新。其他公开 Webcal 日历也使用同一入口。
+
 在「日历 → 导出」生成私有日历链接，按标签筛选后添加为 Apple 订阅日历。Apple 日历按客户端刷新策略读取更新，刷新设备需要能访问 tailnet 链接。iPhone 的提醒事项使用快捷指令独立同步，密钥位于 `.planner-local\reminders.key`。
 
 [Apple 日历订阅](https://support.apple.com/en-ie/102301) · [iPhone 快捷指令配置](./reminders-setup.md)

@@ -3,8 +3,8 @@ import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockD
   writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.3";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.5").then(response => response.json()),
-  fetch("./tailscale-setup.md?v=0.9").then(response => response.text()),
+  fetch("./ui-layout.json?v=0.10.6").then(response => response.json()),
+  fetch("./tailscale-setup.md?v=0.10.6").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
 const icons = new Set(iconGroups.flatMap(group=>Object.keys(group.icons)));
@@ -1060,19 +1060,21 @@ async function refreshFeed(feed) {
   try { url=new URL(feed.url.replace(/^webcal:/i,"https:")); }
   catch { throw new Error("请输入完整的 HTTPS 或 webcal 订阅网址"); }
   if (url.protocol!=="https:" || url.username || url.password) throw new Error("请提供 HTTPS 订阅网址");
-  const eventernote=url.origin==="https://www.eventernote.com" && /^\/users\/calendar\/\d{1,20}\/ics$/.test(url.pathname) && !url.search && !url.hash;
   let text, message;
-  if (eventernote && mode==="home") {
+  if (mode==="home") {
     try { text=(await api("/api/calendar/import",{body:{url:url.href}})).ics; }
-    catch (error) { message=error.message==="找不到接口"?"请更新并重启家中服务，再刷新这个 Eventernote 订阅。":error.message; }
-  } else {
+    catch (error) {
+      message=error.message==="找不到接口"||error.message.startsWith("这个接口支持 Eventernote")?
+        "请更新并重启家中服务，再刷新这个日历订阅。":error.message;
+    }
+  }
+  if (typeof text!=="string") {
     try {
       const response=await fetch(url,{credentials:"omit",signal:AbortSignal.timeout(10000)});
       if (response.ok) text=await response.text();
-      else message=`来源返回 HTTP ${response.status}。`;
+      else message||=`来源返回 HTTP ${response.status}。`;
     } catch {
-      message=eventernote?"浏览器无法跨域读取 Eventernote。连接新版家中服务后，可直接添加和刷新订阅。":
-        "浏览器未能读取此订阅，可能是来源限制跨域访问，或连接暂时不可用。";
+      message||="浏览器未能读取此订阅。连接家中服务后可以再试，或下载 .ics 后导入。";
     }
   }
   if (typeof text!=="string") {

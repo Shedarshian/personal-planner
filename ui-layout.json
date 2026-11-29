@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.10.5",
+  "revision": "0.10.6",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -17916,7 +17916,7 @@
               "role": "field",
               "props": {
                 "label": "HTTPS 或 webcal 网址",
-                "exampleValue": "https://www.eventernote.com/…"
+                "exampleValue": "webcal://calendar.example/…"
               },
               "children": [
                 {
@@ -17952,7 +17952,7 @@
                     35,
                     404
                   ],
-                  "value": "https://www.eventernote.com/…",
+                  "value": "webcal://calendar.example/…",
                   "size": 22,
                   "color": "$ink",
                   "weight": 400
@@ -18553,7 +18553,7 @@
               "role": "field",
               "props": {
                 "label": "HTTPS 或 webcal 网址",
-                "exampleValue": "https://www.eventernote.com/…"
+                "exampleValue": "webcal://calendar.example/…"
               },
               "children": [
                 {
@@ -18589,7 +18589,7 @@
                     35,
                     404
                   ],
-                  "value": "https://www.eventernote.com/…",
+                  "value": "webcal://calendar.example/…",
                   "size": 22,
                   "color": "$ink",
                   "weight": 400
@@ -64939,7 +64939,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.10.5",
+                  "value": "软件版本 v0.10.6",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -65551,7 +65551,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.10.5",
+                  "value": "软件版本 v0.10.6",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400

@@ -2,24 +2,30 @@
 
 import argparse
 import hmac
+import ipaddress
 import json
 import mimetypes
 import os
 import re
 import secrets
+import socket
+import ssl
 import sqlite3
 from datetime import date, datetime, time, timedelta, timezone
+from http.client import HTTPException, HTTPSConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from time import monotonic
+from urllib.parse import parse_qs, quote, urljoin, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 12 * 1024 * 1024
 MAX_CALENDAR = 2 * 1024 * 1024
-EVENTERNOTE_FEED = re.compile(r"https://www\.eventernote\.com/users/calendar/[0-9]{1,20}/ics")
+CALENDAR_TIMEOUT = 7
+CALENDAR_REDIRECTS = {301, 302, 303, 307, 308}
+CALENDAR_TLS = ssl.create_default_context()
 ASSETS = re.compile(r"/assets/(?:icons/[a-z0-9-]+\.svg|ical\.mjs)")
 PUBLIC_FILES = {
     "/": "index.html", "/index.html": "index.html", "/app.js": "app.js",
@@ -33,20 +39,91 @@ INITIAL_TAGS = {
 DATA_FIELDS = {"events", "plans", "notes", "templates", "feeds", "tags"}
 
 
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
+def calendar_url(value):
+    if not isinstance(value, str) or len(value) > 4096 or re.search(r"[\x00-\x20\x7f\\]", value):
+        raise ValueError("请输入完整的 HTTPS 或 webcal 订阅网址")
+    url = urlsplit(re.sub(r"^webcal:", "https:", value, flags=re.IGNORECASE))
+    if url.scheme != "https" or not url.hostname or url.username is not None or url.password is not None or url.port == 0:
+        raise ValueError("请提供公开的 HTTPS 或 webcal 订阅网址")
+    return url
 
 
-def read_eventernote(url):
-    request = Request(url, headers={"Accept": "text/calendar, */*;q=0.5", "User-Agent": "Personal Planner"})
-    with build_opener(NoRedirect()).open(request, timeout=7) as response:
-        content = response.read(MAX_CALENDAR + 1)
+def public_calendar_addresses(host, port):
+    addresses = []
+    for family, _, _, _, sockaddr in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM):
+        address = ipaddress.ip_address(sockaddr[0])
+        if isinstance(address, ipaddress.IPv6Address):
+            if address.sixtofour is not None or address.teredo is not None:
+                continue
+            address = address.ipv4_mapped or address
+        if address.is_global and not address.is_multicast and not address.is_reserved:
+            candidate = (family, sockaddr)
+            if candidate not in addresses:
+                addresses.append(candidate)
+    if not addresses:
+        raise ValueError("订阅网址需要指向可公开访问的网络地址")
+    return addresses
+
+
+class CalendarConnection(HTTPSConnection):
+    def __init__(self, host, port, family, address, timeout):
+        super().__init__(host, port, timeout=timeout, context=CALENDAR_TLS)
+        self.family = family
+        self.address = address
+
+    def connect(self):
+        # Connect to the validated address and verify TLS against the URL hostname.
+        sock = socket.socket(self.family, socket.SOCK_STREAM)
+        try:
+            sock.settimeout(self.timeout)
+            sock.connect(self.address)
+            self.sock = CALENDAR_TLS.wrap_socket(sock, server_hostname=self.host)
+        except OSError:
+            sock.close()
+            raise
+
+
+def download_calendar(url, deadline):
+    host = url.hostname.encode("idna").decode("ascii")
+    port = url.port or 443
+    target = quote(url.path or "/", safe="/!$&'()*+,;=:@%")
+    if url.query:
+        target += "?" + quote(url.query, safe="/?!$&'()*+,;=:@%")
+    failure = None
+    for family, address in public_calendar_addresses(host, port):
+        timeout = deadline - monotonic()
+        if timeout <= 0:
+            raise TimeoutError("日历连接超时")
+        connection = CalendarConnection(host, port, family, address, timeout)
+        try:
+            connection.request("GET", target, headers={"Accept": "text/calendar, */*;q=0.5", "User-Agent": "Personal Planner"})
+            with connection.getresponse() as response:
+                if response.status in CALENDAR_REDIRECTS and response.getheader("Location"):
+                    return response.getheader("Location"), None
+                if response.status != 200:
+                    raise ValueError(f"日历来源返回 HTTP {response.status}")
+                return None, response.read(MAX_CALENDAR + 1)
+        except (OSError, HTTPException) as error:
+            failure = error
+        finally:
+            connection.close()
+    raise OSError("家中服务暂时无法连接日历来源") from failure
+
+
+def read_calendar(url):
+    deadline = monotonic() + CALENDAR_TIMEOUT
+    for _ in range(4):
+        redirect, content = download_calendar(url, deadline)
+        if redirect is None:
+            break
+        url = calendar_url(urljoin(url.geturl(), redirect))
+    else:
+        raise ValueError("日历订阅的跳转次数过多")
     if len(content) > MAX_CALENDAR:
-        raise ValueError("Eventernote 日历超过 2 MB")
+        raise ValueError("日历订阅超过 2 MB")
     text = content.decode("utf-8-sig").lstrip()
     if not (text.startswith("BEGIN:VCALENDAR\n") or text.startswith("BEGIN:VCALENDAR\r\n")):
-        raise ValueError("Eventernote 没有返回可读取的 .ics 日历")
+        raise ValueError("来源没有返回可读取的 .ics 日历")
     return text
 
 
@@ -319,17 +396,18 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(payload, dict):
                 raise ValueError("请求格式无效")
             if path == "/api/calendar/import":
-                url = payload.get("url")
-                if not isinstance(url, str) or not EVENTERNOTE_FEED.fullmatch(url):
-                    return self.json(400, {"error": "这个接口支持 Eventernote 用户日历链接"})
                 try:
-                    text = read_eventernote(url)
+                    url = calendar_url(payload.get("url"))
+                except ValueError:
+                    return self.json(400, {"error": "请输入公开的 HTTPS 或 webcal 订阅网址"})
+                try:
+                    text = read_calendar(url)
                 except UnicodeDecodeError:
-                    return self.json(502, {"error": "Eventernote 日历的文件编码无法读取"})
+                    return self.json(502, {"error": "日历的文件编码无法读取"})
                 except ValueError as error:
                     return self.json(502, {"error": str(error)})
                 except OSError:
-                    return self.json(502, {"error": "家中服务暂时无法读取 Eventernote"})
+                    return self.json(502, {"error": "家中服务暂时无法连接日历来源"})
                 return self.json(200, {"ics": text})
             if path == "/api/state":
                 new_state = payload.get("data")
