@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.10.3",
+  "revision": "0.10.4",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -788,6 +788,14 @@
       "pointEvents": "Flag equal instants and instants at or after a timed event's start and before its end. Keep the diamond edge.",
       "ignore": "hide icons for pairs involving this event; keep conflicting time cells purple"
     },
+    "agendaSpacing": {
+      "scope": "today",
+      "baseGapPx": 3,
+      "maxExtraGapPx": 12,
+      "capMinutes": 120,
+      "timedGap": "Base gap plus a proportional addition up to the cap. Exactly touching events join at zero gap. Overlaps and untimed rows use the base gap.",
+      "sameColorDivider": "A 1 px line across touching event cards with the same background color. Blend 12% of the tag text color into its background."
+    },
     "planOrder": {
       "default": "manual",
       "sharedBy": [
@@ -849,6 +857,17 @@
       "timeZoneDefault": "device"
     },
     "templates": "Reuse the daily agenda. Mark collisions, allow application and resolve in the resulting day.",
+    "templateAppearance": {
+      "controls": "Collapsible appearance section below the template name. Reuse the color palette, shared primary and additional labels, and the icon picker.",
+      "colorPrecedence": "Custom color, primary tag color, then neutral.",
+      "display": "Colored identity with icon, name and tag chips in the template list and apply page.",
+      "scope": "Store on the template, independent of each scheduled block."
+    },
+    "templateOptionGroups": {
+      "manage": "Add, rename or remove groups in the template editor. Choose one optional group in the block editor.",
+      "apply": "Show all group checkboxes checked on open. Excluded groups disappear from the preview and conflict check, and their blocks are skipped on apply.",
+      "ungrouped": "Always applied. Removing a group retains its blocks as ungrouped."
+    },
     "templateShift": {
       "label": "整体平移（分钟）",
       "sliderLabel": "整体平移滑块（分钟）",
@@ -859,10 +878,11 @@
       "resetLabel": "归零"
     },
     "templateBlockStart": {
-      "pickerLabel": "选择开始时间",
-      "buttonLabel": "选时间",
-      "stepMinutes": 15,
-      "placement": "beside the start label, above the exact time field"
+      "maxHour": 24,
+      "extendedMaxHour": 29,
+      "maxMinute": 60,
+      "stepMinutes": 5,
+      "placement": "Hour and minute fields with their own dropdown arrows. Both fields accept typing. A minute value of 60 carries to the next hour."
     },
     "archives": {
       "initial": "local",
@@ -938,7 +958,8 @@
       ],
       "state": {
         "currentTime": "betweenRows",
-        "conflictPlacement": "time-column"
+        "conflictPlacement": "time-column",
+        "agendaSpacing": "touching and proportional gaps"
       },
       "views": {
         "desktop": {
@@ -1570,7 +1591,7 @@
               "type": "rect",
               "bounds": [
                 33,
-                255,
+                254,
                 113,
                 32
               ],
@@ -1584,7 +1605,7 @@
               "type": "rect",
               "bounds": [
                 33,
-                255,
+                254,
                 8,
                 32
               ],
@@ -1598,7 +1619,7 @@
               "type": "rect",
               "bounds": [
                 23,
-                255,
+                254,
                 20,
                 32
               ],
@@ -1612,7 +1633,7 @@
               "type": "rect",
               "bounds": [
                 35,
-                257,
+                256,
                 109,
                 28
               ],
@@ -1626,7 +1647,7 @@
               "type": "rect",
               "bounds": [
                 35,
-                257,
+                256,
                 8,
                 28
               ],
@@ -1640,7 +1661,7 @@
               "type": "rect",
               "bounds": [
                 25,
-                257,
+                256,
                 20,
                 28
               ],
@@ -1654,7 +1675,7 @@
               "type": "text",
               "position": [
                 30,
-                261
+                260
               ],
               "value": "时刻待定",
               "size": 17,
@@ -1666,7 +1687,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                254,
+                253,
                 525,
                 35
               ],
@@ -1680,7 +1701,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                254,
+                253,
                 5,
                 35
               ],
@@ -1702,7 +1723,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    261,
+                    260,
                     21,
                     21
                   ],
@@ -1718,7 +1739,7 @@
               "type": "text",
               "position": [
                 202,
-                259
+                258
               ],
               "value": "确认回家时间",
               "size": 20,
@@ -1730,7 +1751,7 @@
               "type": "text",
               "position": [
                 586,
-                260
+                259
               ],
               "value": "生活",
               "size": 18,
@@ -1742,7 +1763,7 @@
               "type": "text",
               "position": [
                 23,
-                300
+                298
               ],
               "value": "全天",
               "size": 17,
@@ -1754,7 +1775,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                293,
+                291,
                 525,
                 35
               ],
@@ -1768,7 +1789,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                293,
+                291,
                 5,
                 35
               ],
@@ -1790,7 +1811,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    300,
+                    298,
                     21,
                     21
                   ],
@@ -1806,7 +1827,7 @@
               "type": "text",
               "position": [
                 202,
-                298
+                296
               ],
               "value": "快递到货",
               "size": 20,
@@ -1818,7 +1839,7 @@
               "type": "text",
               "position": [
                 586,
-                299
+                297
               ],
               "value": "生活",
               "size": 18,
@@ -1830,7 +1851,7 @@
               "type": "text",
               "position": [
                 23,
-                339
+                336
               ],
               "value": "08:15–08:35",
               "size": 17,
@@ -1842,7 +1863,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                332,
+                329,
                 525,
                 35
               ],
@@ -1856,7 +1877,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                332,
+                329,
                 5,
                 35
               ],
@@ -1878,7 +1899,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    339,
+                    336,
                     21,
                     21
                   ],
@@ -1893,15 +1914,15 @@
                   "points": [
                     [
                       172,
-                      350
+                      347
                     ],
                     [
                       177,
-                      355
+                      352
                     ],
                     [
                       185,
-                      345
+                      342
                     ]
                   ],
                   "color": "$surface",
@@ -1914,7 +1935,7 @@
               "type": "text",
               "position": [
                 202,
-                337
+                334
               ],
               "value": "整理书桌",
               "size": 20,
@@ -1926,7 +1947,7 @@
               "type": "text",
               "position": [
                 586,
-                338
+                335
               ],
               "value": "日常",
               "size": 18,
@@ -1938,7 +1959,7 @@
               "type": "rect",
               "bounds": [
                 23,
-                373,
+                372,
                 123,
                 31
               ],
@@ -1952,7 +1973,7 @@
               "type": "text",
               "position": [
                 23,
-                378
+                377
               ],
               "value": "09:00–10:15",
               "size": 16,
@@ -1964,7 +1985,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                371,
+                370,
                 525,
                 35
               ],
@@ -1978,7 +1999,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                371,
+                370,
                 5,
                 35
               ],
@@ -2000,7 +2021,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    378,
+                    377,
                     21,
                     21
                   ],
@@ -2015,15 +2036,15 @@
                   "points": [
                     [
                       172,
-                      389
+                      388
                     ],
                     [
                       177,
-                      394
+                      393
                     ],
                     [
                       185,
-                      384
+                      383
                     ]
                   ],
                   "color": "$surface",
@@ -2036,7 +2057,7 @@
               "type": "text",
               "position": [
                 202,
-                376
+                375
               ],
               "value": "整理邮件",
               "size": 20,
@@ -2048,7 +2069,7 @@
               "type": "text",
               "position": [
                 586,
-                377
+                376
               ],
               "value": "工作",
               "size": 18,
@@ -2060,7 +2081,7 @@
               "type": "rect",
               "bounds": [
                 129,
-                380,
+                379,
                 13,
                 13
               ],
@@ -2074,7 +2095,7 @@
               "type": "text",
               "position": [
                 133,
-                378
+                377
               ],
               "value": "!",
               "size": 11,
@@ -2086,7 +2107,7 @@
               "type": "rect",
               "bounds": [
                 23,
-                412,
+                410,
                 123,
                 31
               ],
@@ -2100,7 +2121,7 @@
               "type": "text",
               "position": [
                 23,
-                417
+                415
               ],
               "value": "10:00–11:00",
               "size": 16,
@@ -2112,7 +2133,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                410,
+                408,
                 525,
                 35
               ],
@@ -2126,7 +2147,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                410,
+                408,
                 5,
                 35
               ],
@@ -2148,7 +2169,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    417,
+                    415,
                     21,
                     21
                   ],
@@ -2163,15 +2184,15 @@
                   "points": [
                     [
                       172,
-                      428
+                      426
                     ],
                     [
                       177,
-                      433
+                      431
                     ],
                     [
                       185,
-                      423
+                      421
                     ]
                   ],
                   "color": "$surface",
@@ -2184,7 +2205,7 @@
               "type": "text",
               "position": [
                 202,
-                415
+                413
               ],
               "value": "英语口语练习",
               "size": 20,
@@ -2196,7 +2217,7 @@
               "type": "text",
               "position": [
                 586,
-                416
+                414
               ],
               "value": "学习",
               "size": 18,
@@ -2208,7 +2229,7 @@
               "type": "rect",
               "bounds": [
                 129,
-                419,
+                417,
                 13,
                 13
               ],
@@ -2222,7 +2243,7 @@
               "type": "text",
               "position": [
                 133,
-                417
+                415
               ],
               "value": "!",
               "size": 11,
@@ -2244,23 +2265,23 @@
                   "points": [
                     [
                       80,
-                      409
+                      407
                     ],
                     [
                       84,
-                      405
+                      403
                     ],
                     [
                       88,
-                      409
+                      407
                     ],
                     [
                       84,
-                      413
+                      411
                     ],
                     [
                       80,
-                      409
+                      407
                     ]
                   ],
                   "color": "#6a34be",
@@ -2273,7 +2294,7 @@
               "type": "rect",
               "bounds": [
                 33,
-                450,
+                459,
                 113,
                 32
               ],
@@ -2287,7 +2308,7 @@
               "type": "rect",
               "bounds": [
                 33,
-                450,
+                459,
                 8,
                 32
               ],
@@ -2299,7 +2320,28 @@
             {
               "id": "polygon-104",
               "type": "polygon",
-              "points": [[23,466],[33,450],[34,450],[34,482],[33,482]],
+              "points": [
+                [
+                  23,
+                  475
+                ],
+                [
+                  33,
+                  459
+                ],
+                [
+                  34,
+                  459
+                ],
+                [
+                  34,
+                  491
+                ],
+                [
+                  33,
+                  491
+                ]
+              ],
               "fill": "$accent"
             },
             {
@@ -2307,7 +2349,7 @@
               "type": "rect",
               "bounds": [
                 35,
-                452,
+                461,
                 109,
                 28
               ],
@@ -2321,7 +2363,7 @@
               "type": "rect",
               "bounds": [
                 35,
-                452,
+                461,
                 8,
                 28
               ],
@@ -2333,7 +2375,28 @@
             {
               "id": "polygon-107",
               "type": "polygon",
-              "points": [[25,466],[35,452],[36,452],[36,480],[35,480]],
+              "points": [
+                [
+                  25,
+                  475
+                ],
+                [
+                  35,
+                  461
+                ],
+                [
+                  36,
+                  461
+                ],
+                [
+                  36,
+                  489
+                ],
+                [
+                  35,
+                  489
+                ]
+              ],
               "fill": "$accentSoft"
             },
             {
@@ -2341,7 +2404,7 @@
               "type": "text",
               "position": [
                 30,
-                456
+                465
               ],
               "value": "13:00",
               "size": 17,
@@ -2353,7 +2416,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                449,
+                458,
                 525,
                 35
               ],
@@ -2367,7 +2430,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                449,
+                458,
                 5,
                 35
               ],
@@ -2389,7 +2452,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    456,
+                    465,
                     21,
                     21
                   ],
@@ -2405,7 +2468,7 @@
               "type": "text",
               "position": [
                 202,
-                454
+                463
               ],
               "value": "牙医报到",
               "size": 20,
@@ -2417,7 +2480,7 @@
               "type": "text",
               "position": [
                 586,
-                455
+                464
               ],
               "value": "生活",
               "size": 18,
@@ -2438,7 +2501,7 @@
                   "type": "rect",
                   "bounds": [
                     542,
-                    454,
+                    463,
                     37,
                     24
                   ],
@@ -2452,7 +2515,7 @@
                   "type": "text",
                   "position": [
                     554,
-                    457
+                    466
                   ],
                   "value": "高",
                   "size": 13,
@@ -2466,7 +2529,7 @@
               "type": "text",
               "position": [
                 23,
-                495
+                515
               ],
               "value": "15:00–16:00",
               "size": 17,
@@ -2478,7 +2541,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                488,
+                508,
                 525,
                 35
               ],
@@ -2492,7 +2555,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                488,
+                508,
                 5,
                 35
               ],
@@ -2514,7 +2577,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    495,
+                    515,
                     21,
                     21
                   ],
@@ -2530,7 +2593,7 @@
               "type": "text",
               "position": [
                 202,
-                493
+                513
               ],
               "value": "线性代数练习",
               "size": 20,
@@ -2542,7 +2605,7 @@
               "type": "text",
               "position": [
                 586,
-                494
+                514
               ],
               "value": "学习",
               "size": 18,
@@ -2554,9 +2617,9 @@
               "type": "text",
               "position": [
                 23,
-                534
+                550
               ],
-              "value": "18:00–18:30",
+              "value": "16:00–16:30",
               "size": 17,
               "color": "$muted",
               "weight": 400
@@ -2566,11 +2629,11 @@
               "type": "rect",
               "bounds": [
                 153,
-                527,
+                543,
                 525,
                 35
               ],
-              "fill": "#ffcae3",
+              "fill": "#e3c6ff",
               "stroke": null,
               "radius": 9,
               "strokeWidth": 2
@@ -2580,11 +2643,11 @@
               "type": "rect",
               "bounds": [
                 153,
-                527,
+                543,
                 5,
                 35
               ],
-              "fill": "#e42883",
+              "fill": "#8d37f4",
               "stroke": null,
               "radius": 2,
               "strokeWidth": 2
@@ -2602,7 +2665,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    534,
+                    550,
                     21,
                     21
                   ],
@@ -2618,9 +2681,9 @@
               "type": "text",
               "position": [
                 202,
-                532
+                548
               ],
-              "value": "买日用品",
+              "value": "复习错题",
               "size": 20,
               "color": "$ink",
               "weight": 700
@@ -2630,19 +2693,49 @@
               "type": "text",
               "position": [
                 586,
-                533
+                549
               ],
-              "value": "生活",
+              "value": "学习",
               "size": 18,
-              "color": "#8f1550",
+              "color": "#4820a6",
               "weight": 700
+            },
+            {
+              "id": "agenda-seam-fill",
+              "type": "rect",
+              "bounds": [
+                158,
+                538,
+                520,
+                10
+              ],
+              "fill": "#e3c6ff",
+              "stroke": null,
+              "radius": 0,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-seam-divider",
+              "type": "line",
+              "points": [
+                [
+                  158,
+                  543
+                ],
+                [
+                  677,
+                  543
+                ]
+              ],
+              "color": "#d0b2f4",
+              "strokeWidth": 1
             },
             {
               "id": "text-132",
               "type": "text",
               "position": [
                 23,
-                573
+                600
               ],
               "value": "19:30–20:00",
               "size": 17,
@@ -2654,7 +2747,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                566,
+                593,
                 525,
                 35
               ],
@@ -2668,7 +2761,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                566,
+                593,
                 5,
                 35
               ],
@@ -2690,7 +2783,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    573,
+                    600,
                     21,
                     21
                   ],
@@ -2706,7 +2799,7 @@
               "type": "text",
               "position": [
                 202,
-                571
+                598
               ],
               "value": "夜跑",
               "size": 20,
@@ -2718,7 +2811,7 @@
               "type": "text",
               "position": [
                 586,
-                572
+                599
               ],
               "value": "运动",
               "size": 18,
@@ -2740,11 +2833,11 @@
                   "points": [
                     [
                       23,
-                      447
+                      450
                     ],
                     [
                       678,
-                      447
+                      450
                     ]
                   ],
                   "color": "$now",
@@ -4076,6 +4169,146 @@
               ]
             },
             {
+              "id": "agenda-row-background-0",
+              "type": "rect",
+              "bounds": [
+                80,
+                215,
+                297,
+                35
+              ],
+              "fill": "#e3c6ff",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-1",
+              "type": "rect",
+              "bounds": [
+                80,
+                253,
+                297,
+                35
+              ],
+              "fill": "#ffcae3",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-2",
+              "type": "rect",
+              "bounds": [
+                80,
+                291,
+                297,
+                35
+              ],
+              "fill": "#ffcae3",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-3",
+              "type": "rect",
+              "bounds": [
+                80,
+                329,
+                297,
+                35
+              ],
+              "fill": "#ffe391",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-4",
+              "type": "rect",
+              "bounds": [
+                80,
+                370,
+                297,
+                35
+              ],
+              "fill": "#bee4ff",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-5",
+              "type": "rect",
+              "bounds": [
+                80,
+                408,
+                297,
+                35
+              ],
+              "fill": "#e3c6ff",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-6",
+              "type": "rect",
+              "bounds": [
+                80,
+                458,
+                297,
+                35
+              ],
+              "fill": "#ffcae3",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-7",
+              "type": "rect",
+              "bounds": [
+                80,
+                508,
+                297,
+                35
+              ],
+              "fill": "#e3c6ff",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-8",
+              "type": "rect",
+              "bounds": [
+                80,
+                543,
+                297,
+                35
+              ],
+              "fill": "#e3c6ff",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-9",
+              "type": "rect",
+              "bounds": [
+                80,
+                593,
+                297,
+                35
+              ],
+              "fill": "#b4f6dc",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
               "id": "rect-035",
               "type": "rect",
               "bounds": [
@@ -4259,27 +4492,11 @@
               ]
             },
             {
-              "id": "line-049",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  251
-                ],
-                [
-                  378,
-                  251
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
-            },
-            {
               "id": "rect-050",
               "type": "rect",
               "bounds": [
                 29,
-                255,
+                254,
                 47,
                 32
               ],
@@ -4293,7 +4510,7 @@
               "type": "rect",
               "bounds": [
                 29,
-                255,
+                254,
                 8,
                 32
               ],
@@ -4307,7 +4524,7 @@
               "type": "rect",
               "bounds": [
                 19,
-                255,
+                254,
                 20,
                 32
               ],
@@ -4321,7 +4538,7 @@
               "type": "rect",
               "bounds": [
                 31,
-                257,
+                256,
                 43,
                 28
               ],
@@ -4335,7 +4552,7 @@
               "type": "rect",
               "bounds": [
                 31,
-                257,
+                256,
                 8,
                 28
               ],
@@ -4349,7 +4566,7 @@
               "type": "rect",
               "bounds": [
                 21,
-                257,
+                256,
                 20,
                 28
               ],
@@ -4371,7 +4588,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    261,
+                    260,
                     21,
                     21
                   ],
@@ -4387,7 +4604,7 @@
               "type": "text",
               "position": [
                 25,
-                261
+                260
               ],
               "value": "时刻待定",
               "size": 12,
@@ -4399,7 +4616,7 @@
               "type": "rect",
               "bounds": [
                 116,
-                259,
+                258,
                 5,
                 22
               ],
@@ -4413,7 +4630,7 @@
               "type": "text",
               "position": [
                 129,
-                259
+                258
               ],
               "value": "确认回家时间",
               "size": 18,
@@ -4434,7 +4651,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    257,
+                    256,
                     54,
                     27
                   ],
@@ -4448,7 +4665,7 @@
                   "type": "text",
                   "position": [
                     303,
-                    261
+                    260
                   ],
                   "value": "生活",
                   "size": 15,
@@ -4456,22 +4673,6 @@
                   "weight": 700
                 }
               ]
-            },
-            {
-              "id": "line-064",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  290
-                ],
-                [
-                  378,
-                  290
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
             },
             {
               "id": "component-065",
@@ -4486,7 +4687,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    300,
+                    298,
                     21,
                     21
                   ],
@@ -4502,7 +4703,7 @@
               "type": "text",
               "position": [
                 23,
-                300
+                298
               ],
               "value": "全天",
               "size": 18,
@@ -4514,7 +4715,7 @@
               "type": "rect",
               "bounds": [
                 116,
-                298,
+                296,
                 5,
                 22
               ],
@@ -4528,7 +4729,7 @@
               "type": "text",
               "position": [
                 129,
-                298
+                296
               ],
               "value": "快递到货",
               "size": 18,
@@ -4549,7 +4750,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    296,
+                    294,
                     54,
                     27
                   ],
@@ -4563,7 +4764,7 @@
                   "type": "text",
                   "position": [
                     303,
-                    300
+                    298
                   ],
                   "value": "生活",
                   "size": 15,
@@ -4571,22 +4772,6 @@
                   "weight": 700
                 }
               ]
-            },
-            {
-              "id": "line-073",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  329
-                ],
-                [
-                  378,
-                  329
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
             },
             {
               "id": "component-074",
@@ -4601,7 +4786,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    339,
+                    336,
                     21,
                     21
                   ],
@@ -4616,15 +4801,15 @@
                   "points": [
                     [
                       86,
-                      350
+                      347
                     ],
                     [
                       91,
-                      355
+                      352
                     ],
                     [
                       99,
-                      345
+                      342
                     ]
                   ],
                   "color": "$surface",
@@ -4637,7 +4822,7 @@
               "type": "text",
               "position": [
                 23,
-                339
+                336
               ],
               "value": "08:15",
               "size": 18,
@@ -4649,7 +4834,7 @@
               "type": "rect",
               "bounds": [
                 116,
-                337,
+                334,
                 5,
                 22
               ],
@@ -4663,7 +4848,7 @@
               "type": "text",
               "position": [
                 129,
-                337
+                334
               ],
               "value": "整理书桌",
               "size": 18,
@@ -4684,7 +4869,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    335,
+                    332,
                     54,
                     27
                   ],
@@ -4698,7 +4883,7 @@
                   "type": "text",
                   "position": [
                     303,
-                    339
+                    336
                   ],
                   "value": "日常",
                   "size": 15,
@@ -4708,27 +4893,11 @@
               ]
             },
             {
-              "id": "line-083",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  368
-                ],
-                [
-                  378,
-                  368
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
-            },
-            {
               "id": "rect-084",
               "type": "rect",
               "bounds": [
                 19,
-                373,
+                372,
                 57,
                 31
               ],
@@ -4750,7 +4919,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    378,
+                    377,
                     21,
                     21
                   ],
@@ -4765,15 +4934,15 @@
                   "points": [
                     [
                       86,
-                      389
+                      388
                     ],
                     [
                       91,
-                      394
+                      393
                     ],
                     [
                       99,
-                      384
+                      383
                     ]
                   ],
                   "color": "$surface",
@@ -4786,7 +4955,7 @@
               "type": "text",
               "position": [
                 23,
-                378
+                377
               ],
               "value": "09:00",
               "size": 16,
@@ -4798,7 +4967,7 @@
               "type": "rect",
               "bounds": [
                 116,
-                376,
+                375,
                 5,
                 22
               ],
@@ -4812,7 +4981,7 @@
               "type": "text",
               "position": [
                 129,
-                376
+                375
               ],
               "value": "整理邮件",
               "size": 18,
@@ -4833,7 +5002,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    374,
+                    373,
                     54,
                     27
                   ],
@@ -4847,7 +5016,7 @@
                   "type": "text",
                   "position": [
                     303,
-                    378
+                    377
                   ],
                   "value": "工作",
                   "size": 15,
@@ -4857,27 +5026,11 @@
               ]
             },
             {
-              "id": "line-094",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  407
-                ],
-                [
-                  378,
-                  407
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
-            },
-            {
               "id": "rect-095",
               "type": "rect",
               "bounds": [
                 62,
-                380,
+                379,
                 13,
                 13
               ],
@@ -4891,7 +5044,7 @@
               "type": "text",
               "position": [
                 66,
-                378
+                377
               ],
               "value": "!",
               "size": 11,
@@ -4903,7 +5056,7 @@
               "type": "rect",
               "bounds": [
                 19,
-                412,
+                410,
                 57,
                 31
               ],
@@ -4925,7 +5078,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    417,
+                    415,
                     21,
                     21
                   ],
@@ -4940,15 +5093,15 @@
                   "points": [
                     [
                       86,
-                      428
+                      426
                     ],
                     [
                       91,
-                      433
+                      431
                     ],
                     [
                       99,
-                      423
+                      421
                     ]
                   ],
                   "color": "$surface",
@@ -4961,7 +5114,7 @@
               "type": "text",
               "position": [
                 23,
-                417
+                415
               ],
               "value": "10:00",
               "size": 16,
@@ -4973,7 +5126,7 @@
               "type": "rect",
               "bounds": [
                 116,
-                415,
+                413,
                 5,
                 22
               ],
@@ -4987,7 +5140,7 @@
               "type": "text",
               "position": [
                 129,
-                415
+                413
               ],
               "value": "英语口语练习",
               "size": 18,
@@ -5008,7 +5161,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    413,
+                    411,
                     54,
                     27
                   ],
@@ -5022,7 +5175,7 @@
                   "type": "text",
                   "position": [
                     303,
-                    417
+                    415
                   ],
                   "value": "学习",
                   "size": 15,
@@ -5032,27 +5185,11 @@
               ]
             },
             {
-              "id": "line-107",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  446
-                ],
-                [
-                  378,
-                  446
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
-            },
-            {
               "id": "rect-108",
               "type": "rect",
               "bounds": [
                 62,
-                419,
+                417,
                 13,
                 13
               ],
@@ -5066,7 +5203,7 @@
               "type": "text",
               "position": [
                 66,
-                417
+                415
               ],
               "value": "!",
               "size": 11,
@@ -5088,23 +5225,23 @@
                   "points": [
                     [
                       44,
-                      409
+                      407
                     ],
                     [
                       48,
-                      405
+                      403
                     ],
                     [
                       52,
-                      409
+                      407
                     ],
                     [
                       48,
-                      413
+                      411
                     ],
                     [
                       44,
-                      409
+                      407
                     ]
                   ],
                   "color": "#6a34be",
@@ -5117,7 +5254,7 @@
               "type": "rect",
               "bounds": [
                 29,
-                450,
+                459,
                 47,
                 32
               ],
@@ -5131,7 +5268,7 @@
               "type": "rect",
               "bounds": [
                 29,
-                450,
+                459,
                 8,
                 32
               ],
@@ -5143,7 +5280,28 @@
             {
               "id": "polygon-114",
               "type": "polygon",
-              "points": [[19,466],[29,450],[30,450],[30,482],[29,482]],
+              "points": [
+                [
+                  19,
+                  475
+                ],
+                [
+                  29,
+                  459
+                ],
+                [
+                  30,
+                  459
+                ],
+                [
+                  30,
+                  491
+                ],
+                [
+                  29,
+                  491
+                ]
+              ],
               "fill": "$accent"
             },
             {
@@ -5151,7 +5309,7 @@
               "type": "rect",
               "bounds": [
                 31,
-                452,
+                461,
                 43,
                 28
               ],
@@ -5165,7 +5323,7 @@
               "type": "rect",
               "bounds": [
                 31,
-                452,
+                461,
                 8,
                 28
               ],
@@ -5177,7 +5335,28 @@
             {
               "id": "polygon-117",
               "type": "polygon",
-              "points": [[21,466],[31,452],[32,452],[32,480],[31,480]],
+              "points": [
+                [
+                  21,
+                  475
+                ],
+                [
+                  31,
+                  461
+                ],
+                [
+                  32,
+                  461
+                ],
+                [
+                  32,
+                  489
+                ],
+                [
+                  31,
+                  489
+                ]
+              ],
               "fill": "$accentSoft"
             },
             {
@@ -5193,7 +5372,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    456,
+                    465,
                     21,
                     21
                   ],
@@ -5209,7 +5388,7 @@
               "type": "text",
               "position": [
                 25,
-                456
+                465
               ],
               "value": "13:00",
               "size": 12,
@@ -5221,7 +5400,7 @@
               "type": "rect",
               "bounds": [
                 116,
-                454,
+                463,
                 5,
                 22
               ],
@@ -5235,7 +5414,7 @@
               "type": "text",
               "position": [
                 129,
-                454
+                463
               ],
               "value": "牙医报到",
               "size": 18,
@@ -5256,7 +5435,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    452,
+                    461,
                     54,
                     27
                   ],
@@ -5270,7 +5449,7 @@
                   "type": "text",
                   "position": [
                     303,
-                    456
+                    465
                   ],
                   "value": "生活",
                   "size": 15,
@@ -5278,22 +5457,6 @@
                   "weight": 700
                 }
               ]
-            },
-            {
-              "id": "line-126",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  485
-                ],
-                [
-                  378,
-                  485
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
             },
             {
               "id": "component-127",
@@ -5308,7 +5471,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    495,
+                    515,
                     21,
                     21
                   ],
@@ -5324,7 +5487,7 @@
               "type": "text",
               "position": [
                 23,
-                495
+                515
               ],
               "value": "15:00",
               "size": 18,
@@ -5336,7 +5499,7 @@
               "type": "rect",
               "bounds": [
                 116,
-                493,
+                513,
                 5,
                 22
               ],
@@ -5350,7 +5513,7 @@
               "type": "text",
               "position": [
                 129,
-                493
+                513
               ],
               "value": "线性代数练习",
               "size": 18,
@@ -5371,7 +5534,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    491,
+                    511,
                     54,
                     27
                   ],
@@ -5385,7 +5548,7 @@
                   "type": "text",
                   "position": [
                     303,
-                    495
+                    515
                   ],
                   "value": "学习",
                   "size": 15,
@@ -5393,22 +5556,6 @@
                   "weight": 700
                 }
               ]
-            },
-            {
-              "id": "line-135",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  524
-                ],
-                [
-                  378,
-                  524
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
             },
             {
               "id": "component-136",
@@ -5423,7 +5570,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    534,
+                    550,
                     21,
                     21
                   ],
@@ -5439,9 +5586,9 @@
               "type": "text",
               "position": [
                 23,
-                534
+                550
               ],
-              "value": "18:00",
+              "value": "16:00",
               "size": 18,
               "color": "$muted",
               "weight": 400
@@ -5451,11 +5598,11 @@
               "type": "rect",
               "bounds": [
                 116,
-                532,
+                548,
                 5,
                 22
               ],
-              "fill": "#e42883",
+              "fill": "#8d37f4",
               "stroke": null,
               "radius": 2,
               "strokeWidth": 2
@@ -5465,9 +5612,9 @@
               "type": "text",
               "position": [
                 129,
-                532
+                548
               ],
-              "value": "买日用品",
+              "value": "复习错题",
               "size": 18,
               "color": "$ink",
               "weight": 700
@@ -5477,8 +5624,8 @@
               "type": "component",
               "role": "chip",
               "props": {
-                "label": "生活",
-                "tone": "life"
+                "label": "学习",
+                "tone": "study"
               },
               "children": [
                 {
@@ -5486,11 +5633,11 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    530,
+                    546,
                     54,
                     27
                   ],
-                  "fill": "#ffcae3",
+                  "fill": "#e3c6ff",
                   "stroke": null,
                   "radius": 9,
                   "strokeWidth": 2
@@ -5500,30 +5647,44 @@
                   "type": "text",
                   "position": [
                     303,
-                    534
+                    550
                   ],
-                  "value": "生活",
+                  "value": "学习",
                   "size": 15,
-                  "color": "#8f1550",
+                  "color": "#4820a6",
                   "weight": 700
                 }
               ]
             },
             {
-              "id": "line-144",
+              "id": "agenda-seam-fill",
+              "type": "rect",
+              "bounds": [
+                85,
+                538,
+                292,
+                10
+              ],
+              "fill": "#e3c6ff",
+              "stroke": null,
+              "radius": 0,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-seam-divider",
               "type": "line",
               "points": [
                 [
-                  22,
-                  563
+                  85,
+                  543
                 ],
                 [
-                  378,
-                  563
+                  376,
+                  543
                 ]
               ],
-              "color": "$border",
-              "strokeWidth": 2
+              "color": "#d0b2f4",
+              "strokeWidth": 1
             },
             {
               "id": "component-145",
@@ -5538,7 +5699,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    573,
+                    600,
                     21,
                     21
                   ],
@@ -5554,7 +5715,7 @@
               "type": "text",
               "position": [
                 23,
-                573
+                600
               ],
               "value": "19:30",
               "size": 18,
@@ -5566,7 +5727,7 @@
               "type": "rect",
               "bounds": [
                 116,
-                571,
+                598,
                 5,
                 22
               ],
@@ -5580,7 +5741,7 @@
               "type": "text",
               "position": [
                 129,
-                571
+                598
               ],
               "value": "夜跑",
               "size": 18,
@@ -5601,7 +5762,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    569,
+                    596,
                     54,
                     27
                   ],
@@ -5615,7 +5776,7 @@
                   "type": "text",
                   "position": [
                     303,
-                    573
+                    600
                   ],
                   "value": "运动",
                   "size": 15,
@@ -5623,22 +5784,6 @@
                   "weight": 700
                 }
               ]
-            },
-            {
-              "id": "line-153",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  602
-                ],
-                [
-                  378,
-                  602
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
             },
             {
               "id": "component-154",
@@ -5655,64 +5800,15 @@
                   "points": [
                     [
                       23,
-                      447
+                      450
                     ],
                     [
                       377,
-                      447
+                      450
                     ]
                   ],
                   "color": "$now",
                   "strokeWidth": 2
-                }
-              ]
-            },
-            {
-              "id": "text-156",
-              "type": "text",
-              "position": [
-                23,
-                607
-              ],
-              "value": "待排任务",
-              "size": 19,
-              "color": "$ink",
-              "weight": 700
-            },
-            {
-              "id": "component-157",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "优先级 ↕",
-                "tone": "blue"
-              },
-              "children": [
-                {
-                  "id": "rect-158",
-                  "type": "rect",
-                  "bounds": [
-                    272,
-                    602,
-                    80,
-                    27
-                  ],
-                  "fill": "$accentSoft",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-159",
-                  "type": "text",
-                  "position": [
-                    284,
-                    606
-                  ],
-                  "value": "优先级 ↕",
-                  "size": 14,
-                  "color": "$accent",
-                  "weight": 700
                 }
               ]
             },
@@ -27751,7 +27847,9 @@
       ],
       "state": {
         "shiftAppliesTo": "current-preview",
-        "preserveDurations": true
+        "preserveDurations": true,
+        "templateAppearance": "colored identity with icon and tag",
+        "optionGroups": "all checked by default"
       },
       "views": {
         "desktop": {
@@ -28011,6 +28109,127 @@
               "weight": 700
             },
             {
+              "id": "template-identity",
+              "type": "component",
+              "role": "template-identity",
+              "props": {
+                "title": "上课日",
+                "tag": "学习"
+              },
+              "children": [
+                {
+                  "id": "template-identity-bg",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    132,
+                    117,
+                    25
+                  ],
+                  "fill": "#e3c6ff",
+                  "stroke": null,
+                  "radius": 5,
+                  "strokeWidth": 0
+                },
+                {
+                  "id": "template-identity-accent",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    132,
+                    3,
+                    25
+                  ],
+                  "fill": "#8d37f4",
+                  "stroke": null,
+                  "radius": 1,
+                  "strokeWidth": 0
+                },
+                {
+                  "id": "template-identity-icon",
+                  "type": "line",
+                  "points": [
+                    [
+                      30,
+                      139
+                    ],
+                    [
+                      36,
+                      139
+                    ],
+                    [
+                      38,
+                      141
+                    ],
+                    [
+                      43,
+                      139
+                    ],
+                    [
+                      43,
+                      149
+                    ],
+                    [
+                      38,
+                      151
+                    ],
+                    [
+                      36,
+                      149
+                    ],
+                    [
+                      30,
+                      149
+                    ],
+                    [
+                      30,
+                      139
+                    ]
+                  ],
+                  "color": "#4820a6",
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "template-identity-name",
+                  "type": "text",
+                  "position": [
+                    49,
+                    135
+                  ],
+                  "value": "上课日",
+                  "size": 16,
+                  "color": "#4820a6",
+                  "weight": 700
+                },
+                {
+                  "id": "template-identity-tag-bg",
+                  "type": "rect",
+                  "bounds": [
+                    99,
+                    137,
+                    35,
+                    16
+                  ],
+                  "fill": "$surface",
+                  "stroke": null,
+                  "radius": 4,
+                  "strokeWidth": 0
+                },
+                {
+                  "id": "template-identity-tag",
+                  "type": "text",
+                  "position": [
+                    103,
+                    137
+                  ],
+                  "value": "学习",
+                  "size": 12,
+                  "color": "#4820a6",
+                  "weight": 700
+                }
+              ]
+            },
+            {
               "id": "component-021",
               "type": "component",
               "role": "field",
@@ -28024,7 +28243,7 @@
                   "type": "text",
                   "position": [
                     23,
-                    140
+                    168
                   ],
                   "value": "套用日期",
                   "size": 19,
@@ -28036,8 +28255,8 @@
                   "type": "rect",
                   "bounds": [
                     23,
-                    167,
-                    320,
+                    195,
+                    144,
                     43
                   ],
                   "fill": "$surface",
@@ -28050,12 +28269,110 @@
                   "type": "text",
                   "position": [
                     35,
-                    174
+                    202
                   ],
                   "value": "11/29 周日",
-                  "size": 22,
+                  "size": 18,
                   "color": "$ink",
                   "weight": 400
+                }
+              ]
+            },
+            {
+              "id": "template-option-groups",
+              "type": "component",
+              "role": "optional-checkboxes",
+              "props": {
+                "defaults": "checked"
+              },
+              "children": [
+                {
+                  "id": "template-groups-title",
+                  "type": "text",
+                  "position": [
+                    179,
+                    168
+                  ],
+                  "value": "可选选项组",
+                  "size": 17,
+                  "color": "$muted",
+                  "weight": 700
+                },
+                {
+                  "id": "template-group-first",
+                  "type": "rect",
+                  "bounds": [
+                    179,
+                    201,
+                    17,
+                    17
+                  ],
+                  "fill": "$accent",
+                  "radius": 4,
+                  "stroke": null,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "template-group-first-check",
+                  "type": "text",
+                  "position": [
+                    181,
+                    199
+                  ],
+                  "value": "✓",
+                  "size": 14,
+                  "color": "$surface",
+                  "weight": 700
+                },
+                {
+                  "id": "template-group-first-name",
+                  "type": "text",
+                  "position": [
+                    203,
+                    199
+                  ],
+                  "value": "晚间学习",
+                  "size": 16,
+                  "color": "$ink",
+                  "weight": 700
+                },
+                {
+                  "id": "template-group-second",
+                  "type": "rect",
+                  "bounds": [
+                    280,
+                    201,
+                    17,
+                    17
+                  ],
+                  "fill": "$accent",
+                  "radius": 4,
+                  "stroke": null,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "template-group-second-check",
+                  "type": "text",
+                  "position": [
+                    282,
+                    199
+                  ],
+                  "value": "✓",
+                  "size": 14,
+                  "color": "$surface",
+                  "weight": 700
+                },
+                {
+                  "id": "template-group-second-name",
+                  "type": "text",
+                  "position": [
+                    304,
+                    199
+                  ],
+                  "value": "自习",
+                  "size": 16,
+                  "color": "$ink",
+                  "weight": 700
                 }
               ]
             },
@@ -28073,7 +28390,7 @@
                   "type": "text",
                   "position": [
                     23,
-                    221
+                    249
                   ],
                   "value": "整体平移（分钟）",
                   "size": 19,
@@ -28083,21 +28400,44 @@
                 {
                   "id": "shift-slider-track",
                   "type": "line",
-                  "points": [[30, 269], [262, 269]],
+                  "points": [
+                    [
+                      30,
+                      297
+                    ],
+                    [
+                      262,
+                      297
+                    ]
+                  ],
                   "color": "$border",
                   "strokeWidth": 5
                 },
                 {
                   "id": "shift-slider-progress",
                   "type": "line",
-                  "points": [[30, 269], [146, 269]],
+                  "points": [
+                    [
+                      30,
+                      297
+                    ],
+                    [
+                      146,
+                      297
+                    ]
+                  ],
                   "color": "$accent",
                   "strokeWidth": 5
                 },
                 {
                   "id": "shift-slider-thumb",
                   "type": "rect",
-                  "bounds": [138, 261, 16, 16],
+                  "bounds": [
+                    138,
+                    289,
+                    16,
+                    16
+                  ],
                   "fill": "$accent",
                   "stroke": null,
                   "radius": 8,
@@ -28108,7 +28448,7 @@
                   "type": "rect",
                   "bounds": [
                     275,
-                    248,
+                    276,
                     67,
                     43
                   ],
@@ -28122,7 +28462,7 @@
                   "type": "text",
                   "position": [
                     287,
-                    255
+                    283
                   ],
                   "value": "0",
                   "size": 22,
@@ -28145,7 +28485,7 @@
                   "type": "rect",
                   "bounds": [
                     351,
-                    250,
+                    278,
                     58,
                     35
                   ],
@@ -28159,7 +28499,7 @@
                   "type": "text",
                   "position": [
                     363,
-                    257
+                    285
                   ],
                   "value": "归零",
                   "size": 17,
@@ -28182,7 +28522,7 @@
                   "type": "rect",
                   "bounds": [
                     23,
-                    307,
+                    335,
                     131,
                     35
                   ],
@@ -28196,7 +28536,7 @@
                   "type": "text",
                   "position": [
                     35,
-                    314
+                    342
                   ],
                   "value": "＋ 新建时间块",
                   "size": 17,
@@ -28210,7 +28550,7 @@
               "type": "text",
               "position": [
                 23,
-                358
+                386
               ],
               "value": "待套用时间表",
               "size": 23,
@@ -28232,7 +28572,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    395,
+                    423,
                     482,
                     25
                   ],
@@ -28246,7 +28586,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    395,
+                    423,
                     4,
                     25
                   ],
@@ -28260,7 +28600,7 @@
                   "type": "text",
                   "position": [
                     26,
-                    397
+                    425
                   ],
                   "value": "08:30–09:15",
                   "size": 16,
@@ -28272,7 +28612,7 @@
                   "type": "text",
                   "position": [
                     150,
-                    396
+                    424
                   ],
                   "value": "学习：预习",
                   "size": 17,
@@ -28284,7 +28624,7 @@
                   "type": "text",
                   "position": [
                     559,
-                    397
+                    425
                   ],
                   "value": "编辑 ›",
                   "size": 16,
@@ -28308,7 +28648,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    432,
+                    460,
                     482,
                     25
                   ],
@@ -28322,7 +28662,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    432,
+                    460,
                     4,
                     25
                   ],
@@ -28336,7 +28676,7 @@
                   "type": "text",
                   "position": [
                     26,
-                    434
+                    462
                   ],
                   "value": "10:00–11:00",
                   "size": 16,
@@ -28348,7 +28688,7 @@
                   "type": "text",
                   "position": [
                     150,
-                    433
+                    461
                   ],
                   "value": "课程与练习",
                   "size": 17,
@@ -28360,7 +28700,7 @@
                   "type": "text",
                   "position": [
                     559,
-                    434
+                    462
                   ],
                   "value": "编辑 ›",
                   "size": 16,
@@ -28384,7 +28724,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    469,
+                    497,
                     482,
                     25
                   ],
@@ -28398,7 +28738,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    469,
+                    497,
                     4,
                     25
                   ],
@@ -28412,7 +28752,7 @@
                   "type": "text",
                   "position": [
                     26,
-                    471
+                    499
                   ],
                   "value": "14:00–14:30",
                   "size": 16,
@@ -28424,7 +28764,7 @@
                   "type": "text",
                   "position": [
                     150,
-                    470
+                    498
                   ],
                   "value": "工作邮件",
                   "size": 17,
@@ -28436,7 +28776,7 @@
                   "type": "text",
                   "position": [
                     559,
-                    471
+                    499
                   ],
                   "value": "编辑 ›",
                   "size": 16,
@@ -28460,7 +28800,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    506,
+                    534,
                     482,
                     25
                   ],
@@ -28474,7 +28814,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    506,
+                    534,
                     4,
                     25
                   ],
@@ -28488,7 +28828,7 @@
                   "type": "text",
                   "position": [
                     26,
-                    508
+                    536
                   ],
                   "value": "24:30–25:30",
                   "size": 16,
@@ -28500,7 +28840,7 @@
                   "type": "text",
                   "position": [
                     150,
-                    507
+                    535
                   ],
                   "value": "深夜阅读",
                   "size": 17,
@@ -28512,7 +28852,7 @@
                   "type": "text",
                   "position": [
                     559,
-                    508
+                    536
                   ],
                   "value": "编辑 ›",
                   "size": 16,
@@ -28526,7 +28866,7 @@
               "type": "text",
               "position": [
                 664,
-                358
+                386
               ],
               "value": "已有安排",
               "size": 23,
@@ -28547,7 +28887,7 @@
                   "type": "rect",
                   "bounds": [
                     664,
-                    396,
+                    424,
                     102,
                     35
                   ],
@@ -28561,7 +28901,7 @@
                   "type": "text",
                   "position": [
                     676,
-                    401
+                    429
                   ],
                   "value": "1 项冲突",
                   "size": 20,
@@ -28575,7 +28915,7 @@
               "type": "text",
               "position": [
                 665,
-                435
+                463
               ],
               "value": "10:00 与已有安排重叠",
               "size": 20,
@@ -28596,7 +28936,7 @@
                   "type": "rect",
                   "bounds": [
                     664,
-                    473,
+                    501,
                     244,
                     35
                   ],
@@ -28610,7 +28950,7 @@
                   "type": "text",
                   "position": [
                     676,
-                    478
+                    506
                   ],
                   "value": "可先套用，再到今日处理",
                   "size": 20,
@@ -28633,7 +28973,7 @@
                   "type": "rect",
                   "bounds": [
                     23,
-                    565,
+                    593,
                     64,
                     35
                   ],
@@ -28647,7 +28987,7 @@
                   "type": "text",
                   "position": [
                     35,
-                    570
+                    598
                   ],
                   "value": "取消",
                   "size": 20,
@@ -28670,7 +29010,7 @@
                   "type": "rect",
                   "bounds": [
                     817,
-                    565,
+                    593,
                     124,
                     35
                   ],
@@ -28684,7 +29024,7 @@
                   "type": "text",
                   "position": [
                     829,
-                    570
+                    598
                   ],
                   "value": "套用到当天",
                   "size": 20,
@@ -29057,6 +29397,127 @@
               "weight": 700
             },
             {
+              "id": "template-identity",
+              "type": "component",
+              "role": "template-identity",
+              "props": {
+                "title": "上课日",
+                "tag": "学习"
+              },
+              "children": [
+                {
+                  "id": "template-identity-bg",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    132,
+                    117,
+                    25
+                  ],
+                  "fill": "#e3c6ff",
+                  "stroke": null,
+                  "radius": 5,
+                  "strokeWidth": 0
+                },
+                {
+                  "id": "template-identity-accent",
+                  "type": "rect",
+                  "bounds": [
+                    23,
+                    132,
+                    3,
+                    25
+                  ],
+                  "fill": "#8d37f4",
+                  "stroke": null,
+                  "radius": 1,
+                  "strokeWidth": 0
+                },
+                {
+                  "id": "template-identity-icon",
+                  "type": "line",
+                  "points": [
+                    [
+                      30,
+                      139
+                    ],
+                    [
+                      36,
+                      139
+                    ],
+                    [
+                      38,
+                      141
+                    ],
+                    [
+                      43,
+                      139
+                    ],
+                    [
+                      43,
+                      149
+                    ],
+                    [
+                      38,
+                      151
+                    ],
+                    [
+                      36,
+                      149
+                    ],
+                    [
+                      30,
+                      149
+                    ],
+                    [
+                      30,
+                      139
+                    ]
+                  ],
+                  "color": "#4820a6",
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "template-identity-name",
+                  "type": "text",
+                  "position": [
+                    49,
+                    135
+                  ],
+                  "value": "上课日",
+                  "size": 16,
+                  "color": "#4820a6",
+                  "weight": 700
+                },
+                {
+                  "id": "template-identity-tag-bg",
+                  "type": "rect",
+                  "bounds": [
+                    99,
+                    137,
+                    35,
+                    16
+                  ],
+                  "fill": "$surface",
+                  "stroke": null,
+                  "radius": 4,
+                  "strokeWidth": 0
+                },
+                {
+                  "id": "template-identity-tag",
+                  "type": "text",
+                  "position": [
+                    103,
+                    137
+                  ],
+                  "value": "学习",
+                  "size": 12,
+                  "color": "#4820a6",
+                  "weight": 700
+                }
+              ]
+            },
+            {
               "id": "component-022",
               "type": "component",
               "role": "field",
@@ -29070,7 +29531,7 @@
                   "type": "text",
                   "position": [
                     23,
-                    140
+                    168
                   ],
                   "value": "套用日期",
                   "size": 19,
@@ -29082,8 +29543,8 @@
                   "type": "rect",
                   "bounds": [
                     23,
-                    167,
-                    354,
+                    195,
+                    144,
                     43
                   ],
                   "fill": "$surface",
@@ -29096,12 +29557,110 @@
                   "type": "text",
                   "position": [
                     35,
-                    174
+                    202
                   ],
                   "value": "11/29 周日",
-                  "size": 22,
+                  "size": 18,
                   "color": "$ink",
                   "weight": 400
+                }
+              ]
+            },
+            {
+              "id": "template-option-groups",
+              "type": "component",
+              "role": "optional-checkboxes",
+              "props": {
+                "defaults": "checked"
+              },
+              "children": [
+                {
+                  "id": "template-groups-title",
+                  "type": "text",
+                  "position": [
+                    179,
+                    168
+                  ],
+                  "value": "可选选项组",
+                  "size": 17,
+                  "color": "$muted",
+                  "weight": 700
+                },
+                {
+                  "id": "template-group-first",
+                  "type": "rect",
+                  "bounds": [
+                    179,
+                    201,
+                    17,
+                    17
+                  ],
+                  "fill": "$accent",
+                  "radius": 4,
+                  "stroke": null,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "template-group-first-check",
+                  "type": "text",
+                  "position": [
+                    181,
+                    199
+                  ],
+                  "value": "✓",
+                  "size": 14,
+                  "color": "$surface",
+                  "weight": 700
+                },
+                {
+                  "id": "template-group-first-name",
+                  "type": "text",
+                  "position": [
+                    203,
+                    199
+                  ],
+                  "value": "晚间学习",
+                  "size": 16,
+                  "color": "$ink",
+                  "weight": 700
+                },
+                {
+                  "id": "template-group-second",
+                  "type": "rect",
+                  "bounds": [
+                    280,
+                    201,
+                    17,
+                    17
+                  ],
+                  "fill": "$accent",
+                  "radius": 4,
+                  "stroke": null,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "template-group-second-check",
+                  "type": "text",
+                  "position": [
+                    282,
+                    199
+                  ],
+                  "value": "✓",
+                  "size": 14,
+                  "color": "$surface",
+                  "weight": 700
+                },
+                {
+                  "id": "template-group-second-name",
+                  "type": "text",
+                  "position": [
+                    304,
+                    199
+                  ],
+                  "value": "自习",
+                  "size": 16,
+                  "color": "$ink",
+                  "weight": 700
                 }
               ]
             },
@@ -29119,7 +29678,7 @@
                   "type": "text",
                   "position": [
                     23,
-                    221
+                    249
                   ],
                   "value": "整体平移（分钟）",
                   "size": 19,
@@ -29129,21 +29688,44 @@
                 {
                   "id": "shift-slider-track",
                   "type": "line",
-                  "points": [[30, 269], [226, 269]],
+                  "points": [
+                    [
+                      30,
+                      297
+                    ],
+                    [
+                      226,
+                      297
+                    ]
+                  ],
                   "color": "$border",
                   "strokeWidth": 5
                 },
                 {
                   "id": "shift-slider-progress",
                   "type": "line",
-                  "points": [[30, 269], [128, 269]],
+                  "points": [
+                    [
+                      30,
+                      297
+                    ],
+                    [
+                      128,
+                      297
+                    ]
+                  ],
                   "color": "$accent",
                   "strokeWidth": 5
                 },
                 {
                   "id": "shift-slider-thumb",
                   "type": "rect",
-                  "bounds": [120, 261, 16, 16],
+                  "bounds": [
+                    120,
+                    289,
+                    16,
+                    16
+                  ],
                   "fill": "$accent",
                   "stroke": null,
                   "radius": 8,
@@ -29154,7 +29736,7 @@
                   "type": "rect",
                   "bounds": [
                     239,
-                    248,
+                    276,
                     67,
                     43
                   ],
@@ -29168,7 +29750,7 @@
                   "type": "text",
                   "position": [
                     251,
-                    255
+                    283
                   ],
                   "value": "0",
                   "size": 22,
@@ -29191,7 +29773,7 @@
                   "type": "rect",
                   "bounds": [
                     314,
-                    250,
+                    278,
                     58,
                     35
                   ],
@@ -29205,7 +29787,7 @@
                   "type": "text",
                   "position": [
                     326,
-                    257
+                    285
                   ],
                   "value": "归零",
                   "size": 17,
@@ -29228,7 +29810,7 @@
                   "type": "rect",
                   "bounds": [
                     23,
-                    307,
+                    335,
                     131,
                     35
                   ],
@@ -29242,7 +29824,7 @@
                   "type": "text",
                   "position": [
                     35,
-                    314
+                    342
                   ],
                   "value": "＋ 新建时间块",
                   "size": 17,
@@ -29256,7 +29838,7 @@
               "type": "text",
               "position": [
                 23,
-                357
+                385
               ],
               "value": "待套用时间表",
               "size": 20,
@@ -29278,7 +29860,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    393,
+                    421,
                     237,
                     25
                   ],
@@ -29292,7 +29874,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    393,
+                    421,
                     4,
                     25
                   ],
@@ -29306,7 +29888,7 @@
                   "type": "text",
                   "position": [
                     26,
-                    395
+                    423
                   ],
                   "value": "08:30–09:15",
                   "size": 16,
@@ -29318,7 +29900,7 @@
                   "type": "text",
                   "position": [
                     150,
-                    394
+                    422
                   ],
                   "value": "学习：预习",
                   "size": 17,
@@ -29330,7 +29912,7 @@
                   "type": "text",
                   "position": [
                     314,
-                    395
+                    423
                   ],
                   "value": "编辑 ›",
                   "size": 16,
@@ -29354,7 +29936,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    424,
+                    452,
                     237,
                     25
                   ],
@@ -29368,7 +29950,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    424,
+                    452,
                     4,
                     25
                   ],
@@ -29382,7 +29964,7 @@
                   "type": "text",
                   "position": [
                     26,
-                    426
+                    454
                   ],
                   "value": "10:00–11:00",
                   "size": 16,
@@ -29394,7 +29976,7 @@
                   "type": "text",
                   "position": [
                     150,
-                    425
+                    453
                   ],
                   "value": "课程与练习",
                   "size": 17,
@@ -29406,7 +29988,7 @@
                   "type": "text",
                   "position": [
                     314,
-                    426
+                    454
                   ],
                   "value": "编辑 ›",
                   "size": 16,
@@ -29430,7 +30012,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    455,
+                    483,
                     237,
                     25
                   ],
@@ -29444,7 +30026,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    455,
+                    483,
                     4,
                     25
                   ],
@@ -29458,7 +30040,7 @@
                   "type": "text",
                   "position": [
                     26,
-                    457
+                    485
                   ],
                   "value": "14:00–14:30",
                   "size": 16,
@@ -29470,7 +30052,7 @@
                   "type": "text",
                   "position": [
                     150,
-                    456
+                    484
                   ],
                   "value": "工作邮件",
                   "size": 17,
@@ -29482,7 +30064,7 @@
                   "type": "text",
                   "position": [
                     314,
-                    457
+                    485
                   ],
                   "value": "编辑 ›",
                   "size": 16,
@@ -29506,7 +30088,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    486,
+                    514,
                     237,
                     25
                   ],
@@ -29520,7 +30102,7 @@
                   "type": "rect",
                   "bounds": [
                     136,
-                    486,
+                    514,
                     4,
                     25
                   ],
@@ -29534,7 +30116,7 @@
                   "type": "text",
                   "position": [
                     26,
-                    488
+                    516
                   ],
                   "value": "24:30–25:30",
                   "size": 16,
@@ -29546,7 +30128,7 @@
                   "type": "text",
                   "position": [
                     150,
-                    487
+                    515
                   ],
                   "value": "深夜阅读",
                   "size": 17,
@@ -29558,7 +30140,7 @@
                   "type": "text",
                   "position": [
                     314,
-                    488
+                    516
                   ],
                   "value": "编辑 ›",
                   "size": 16,
@@ -29572,7 +30154,7 @@
               "type": "text",
               "position": [
                 23,
-                526
+                554
               ],
               "value": "10:00 有冲突 · 查看 ›",
               "size": 18,
@@ -29593,7 +30175,7 @@
                   "type": "rect",
                   "bounds": [
                     23,
-                    569,
+                    597,
                     58,
                     35
                   ],
@@ -29607,7 +30189,7 @@
                   "type": "text",
                   "position": [
                     35,
-                    576
+                    604
                   ],
                   "value": "取消",
                   "size": 17,
@@ -29630,7 +30212,7 @@
                   "type": "rect",
                   "bounds": [
                     217,
-                    569,
+                    597,
                     109,
                     35
                   ],
@@ -29644,7 +30226,7 @@
                   "type": "text",
                   "position": [
                     229,
-                    576
+                    604
                   ],
                   "value": "套用到当天",
                   "size": 17,
@@ -32743,7 +33325,8 @@
       "commandBar": true,
       "extends": "today",
       "state": {
-        "currentTime": "insideEvent"
+        "currentTime": "insideEvent",
+        "agendaSpacing": "touching and proportional gaps"
       },
       "views": {
         "desktop": {
@@ -33375,7 +33958,7 @@
               "type": "rect",
               "bounds": [
                 33,
-                255,
+                254,
                 113,
                 32
               ],
@@ -33389,7 +33972,7 @@
               "type": "rect",
               "bounds": [
                 33,
-                255,
+                254,
                 8,
                 32
               ],
@@ -33403,7 +33986,7 @@
               "type": "rect",
               "bounds": [
                 23,
-                255,
+                254,
                 20,
                 32
               ],
@@ -33417,7 +34000,7 @@
               "type": "rect",
               "bounds": [
                 35,
-                257,
+                256,
                 109,
                 28
               ],
@@ -33431,7 +34014,7 @@
               "type": "rect",
               "bounds": [
                 35,
-                257,
+                256,
                 8,
                 28
               ],
@@ -33445,7 +34028,7 @@
               "type": "rect",
               "bounds": [
                 25,
-                257,
+                256,
                 20,
                 28
               ],
@@ -33459,7 +34042,7 @@
               "type": "text",
               "position": [
                 30,
-                261
+                260
               ],
               "value": "时刻待定",
               "size": 17,
@@ -33471,7 +34054,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                254,
+                253,
                 525,
                 35
               ],
@@ -33485,7 +34068,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                254,
+                253,
                 5,
                 35
               ],
@@ -33507,7 +34090,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    261,
+                    260,
                     21,
                     21
                   ],
@@ -33523,7 +34106,7 @@
               "type": "text",
               "position": [
                 202,
-                259
+                258
               ],
               "value": "确认回家时间",
               "size": 20,
@@ -33535,7 +34118,7 @@
               "type": "text",
               "position": [
                 586,
-                260
+                259
               ],
               "value": "生活",
               "size": 18,
@@ -33547,7 +34130,7 @@
               "type": "text",
               "position": [
                 23,
-                300
+                298
               ],
               "value": "全天",
               "size": 17,
@@ -33559,7 +34142,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                293,
+                291,
                 525,
                 35
               ],
@@ -33573,7 +34156,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                293,
+                291,
                 5,
                 35
               ],
@@ -33595,7 +34178,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    300,
+                    298,
                     21,
                     21
                   ],
@@ -33611,7 +34194,7 @@
               "type": "text",
               "position": [
                 202,
-                298
+                296
               ],
               "value": "快递到货",
               "size": 20,
@@ -33623,7 +34206,7 @@
               "type": "text",
               "position": [
                 586,
-                299
+                297
               ],
               "value": "生活",
               "size": 18,
@@ -33635,7 +34218,7 @@
               "type": "text",
               "position": [
                 23,
-                339
+                336
               ],
               "value": "08:15–08:35",
               "size": 17,
@@ -33647,7 +34230,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                332,
+                329,
                 525,
                 35
               ],
@@ -33661,7 +34244,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                332,
+                329,
                 5,
                 35
               ],
@@ -33683,7 +34266,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    339,
+                    336,
                     21,
                     21
                   ],
@@ -33698,15 +34281,15 @@
                   "points": [
                     [
                       172,
-                      350
+                      347
                     ],
                     [
                       177,
-                      355
+                      352
                     ],
                     [
                       185,
-                      345
+                      342
                     ]
                   ],
                   "color": "$surface",
@@ -33719,7 +34302,7 @@
               "type": "text",
               "position": [
                 202,
-                337
+                334
               ],
               "value": "整理书桌",
               "size": 20,
@@ -33731,7 +34314,7 @@
               "type": "text",
               "position": [
                 586,
-                338
+                335
               ],
               "value": "日常",
               "size": 18,
@@ -33743,7 +34326,7 @@
               "type": "rect",
               "bounds": [
                 23,
-                373,
+                372,
                 123,
                 31
               ],
@@ -33757,7 +34340,7 @@
               "type": "text",
               "position": [
                 23,
-                378
+                377
               ],
               "value": "09:00–10:15",
               "size": 16,
@@ -33769,7 +34352,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                371,
+                370,
                 525,
                 35
               ],
@@ -33783,7 +34366,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                371,
+                370,
                 5,
                 35
               ],
@@ -33805,7 +34388,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    378,
+                    377,
                     21,
                     21
                   ],
@@ -33820,15 +34403,15 @@
                   "points": [
                     [
                       172,
-                      389
+                      388
                     ],
                     [
                       177,
-                      394
+                      393
                     ],
                     [
                       185,
-                      384
+                      383
                     ]
                   ],
                   "color": "$surface",
@@ -33841,7 +34424,7 @@
               "type": "text",
               "position": [
                 202,
-                376
+                375
               ],
               "value": "整理邮件",
               "size": 20,
@@ -33853,7 +34436,7 @@
               "type": "text",
               "position": [
                 586,
-                377
+                376
               ],
               "value": "工作",
               "size": 18,
@@ -33865,7 +34448,7 @@
               "type": "rect",
               "bounds": [
                 129,
-                380,
+                379,
                 13,
                 13
               ],
@@ -33879,7 +34462,7 @@
               "type": "text",
               "position": [
                 133,
-                378
+                377
               ],
               "value": "!",
               "size": 11,
@@ -33891,7 +34474,7 @@
               "type": "rect",
               "bounds": [
                 23,
-                412,
+                410,
                 123,
                 31
               ],
@@ -33905,7 +34488,7 @@
               "type": "text",
               "position": [
                 23,
-                417
+                415
               ],
               "value": "10:00–11:00",
               "size": 16,
@@ -33917,7 +34500,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                410,
+                408,
                 525,
                 35
               ],
@@ -33931,7 +34514,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                410,
+                408,
                 5,
                 35
               ],
@@ -33953,7 +34536,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    417,
+                    415,
                     21,
                     21
                   ],
@@ -33968,15 +34551,15 @@
                   "points": [
                     [
                       172,
-                      428
+                      426
                     ],
                     [
                       177,
-                      433
+                      431
                     ],
                     [
                       185,
-                      423
+                      421
                     ]
                   ],
                   "color": "$surface",
@@ -33989,7 +34572,7 @@
               "type": "text",
               "position": [
                 202,
-                415
+                413
               ],
               "value": "英语口语练习",
               "size": 20,
@@ -34001,7 +34584,7 @@
               "type": "text",
               "position": [
                 586,
-                416
+                414
               ],
               "value": "学习",
               "size": 18,
@@ -34013,7 +34596,7 @@
               "type": "rect",
               "bounds": [
                 129,
-                419,
+                417,
                 13,
                 13
               ],
@@ -34027,7 +34610,7 @@
               "type": "text",
               "position": [
                 133,
-                417
+                415
               ],
               "value": "!",
               "size": 11,
@@ -34049,23 +34632,23 @@
                   "points": [
                     [
                       80,
-                      409
+                      407
                     ],
                     [
                       84,
-                      405
+                      403
                     ],
                     [
                       88,
-                      409
+                      407
                     ],
                     [
                       84,
-                      413
+                      411
                     ],
                     [
                       80,
-                      409
+                      407
                     ]
                   ],
                   "color": "#6a34be",
@@ -34078,7 +34661,7 @@
               "type": "rect",
               "bounds": [
                 33,
-                450,
+                459,
                 113,
                 32
               ],
@@ -34092,7 +34675,7 @@
               "type": "rect",
               "bounds": [
                 33,
-                450,
+                459,
                 8,
                 32
               ],
@@ -34104,7 +34687,28 @@
             {
               "id": "polygon-104",
               "type": "polygon",
-              "points": [[23,466],[33,450],[34,450],[34,482],[33,482]],
+              "points": [
+                [
+                  23,
+                  475
+                ],
+                [
+                  33,
+                  459
+                ],
+                [
+                  34,
+                  459
+                ],
+                [
+                  34,
+                  491
+                ],
+                [
+                  33,
+                  491
+                ]
+              ],
               "fill": "$accent"
             },
             {
@@ -34112,7 +34716,7 @@
               "type": "rect",
               "bounds": [
                 35,
-                452,
+                461,
                 109,
                 28
               ],
@@ -34126,7 +34730,7 @@
               "type": "rect",
               "bounds": [
                 35,
-                452,
+                461,
                 8,
                 28
               ],
@@ -34138,7 +34742,28 @@
             {
               "id": "polygon-107",
               "type": "polygon",
-              "points": [[25,466],[35,452],[36,452],[36,480],[35,480]],
+              "points": [
+                [
+                  25,
+                  475
+                ],
+                [
+                  35,
+                  461
+                ],
+                [
+                  36,
+                  461
+                ],
+                [
+                  36,
+                  489
+                ],
+                [
+                  35,
+                  489
+                ]
+              ],
               "fill": "$accentSoft"
             },
             {
@@ -34146,7 +34771,7 @@
               "type": "text",
               "position": [
                 30,
-                456
+                465
               ],
               "value": "13:00",
               "size": 17,
@@ -34158,7 +34783,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                449,
+                458,
                 525,
                 35
               ],
@@ -34172,7 +34797,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                449,
+                458,
                 5,
                 35
               ],
@@ -34194,7 +34819,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    456,
+                    465,
                     21,
                     21
                   ],
@@ -34210,7 +34835,7 @@
               "type": "text",
               "position": [
                 202,
-                454
+                463
               ],
               "value": "牙医报到",
               "size": 20,
@@ -34222,7 +34847,7 @@
               "type": "text",
               "position": [
                 586,
-                455
+                464
               ],
               "value": "生活",
               "size": 18,
@@ -34243,7 +34868,7 @@
                   "type": "rect",
                   "bounds": [
                     542,
-                    454,
+                    463,
                     37,
                     24
                   ],
@@ -34257,7 +34882,7 @@
                   "type": "text",
                   "position": [
                     554,
-                    457
+                    466
                   ],
                   "value": "高",
                   "size": 13,
@@ -34271,7 +34896,7 @@
               "type": "rect",
               "bounds": [
                 23,
-                490,
+                510,
                 123,
                 31
               ],
@@ -34285,7 +34910,7 @@
               "type": "text",
               "position": [
                 26,
-                495
+                515
               ],
               "value": "15:00–16:00",
               "size": 17,
@@ -34297,7 +34922,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                488,
+                508,
                 525,
                 35
               ],
@@ -34320,7 +34945,7 @@
                   "type": "rect",
                   "bounds": [
                     153,
-                    488,
+                    508,
                     5,
                     35
                   ],
@@ -34344,7 +34969,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    495,
+                    515,
                     21,
                     21
                   ],
@@ -34360,7 +34985,7 @@
               "type": "text",
               "position": [
                 202,
-                493
+                513
               ],
               "value": "线性代数练习",
               "size": 20,
@@ -34372,7 +34997,7 @@
               "type": "text",
               "position": [
                 586,
-                494
+                514
               ],
               "value": "学习",
               "size": 18,
@@ -34384,9 +35009,9 @@
               "type": "text",
               "position": [
                 23,
-                534
+                550
               ],
-              "value": "18:00–18:30",
+              "value": "16:00–16:30",
               "size": 17,
               "color": "$muted",
               "weight": 400
@@ -34396,11 +35021,11 @@
               "type": "rect",
               "bounds": [
                 153,
-                527,
+                543,
                 525,
                 35
               ],
-              "fill": "#ffcae3",
+              "fill": "#e3c6ff",
               "stroke": null,
               "radius": 9,
               "strokeWidth": 2
@@ -34410,11 +35035,11 @@
               "type": "rect",
               "bounds": [
                 153,
-                527,
+                543,
                 5,
                 35
               ],
-              "fill": "#e42883",
+              "fill": "#8d37f4",
               "stroke": null,
               "radius": 2,
               "strokeWidth": 2
@@ -34432,7 +35057,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    534,
+                    550,
                     21,
                     21
                   ],
@@ -34448,9 +35073,9 @@
               "type": "text",
               "position": [
                 202,
-                532
+                548
               ],
-              "value": "买日用品",
+              "value": "复习错题",
               "size": 20,
               "color": "$ink",
               "weight": 700
@@ -34460,19 +35085,49 @@
               "type": "text",
               "position": [
                 586,
-                533
+                549
               ],
-              "value": "生活",
+              "value": "学习",
               "size": 18,
-              "color": "#8f1550",
+              "color": "#4820a6",
               "weight": 700
+            },
+            {
+              "id": "agenda-seam-fill",
+              "type": "rect",
+              "bounds": [
+                158,
+                538,
+                520,
+                10
+              ],
+              "fill": "#e3c6ff",
+              "stroke": null,
+              "radius": 0,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-seam-divider",
+              "type": "line",
+              "points": [
+                [
+                  158,
+                  543
+                ],
+                [
+                  677,
+                  543
+                ]
+              ],
+              "color": "#d0b2f4",
+              "strokeWidth": 1
             },
             {
               "id": "text-134",
               "type": "text",
               "position": [
                 23,
-                573
+                600
               ],
               "value": "19:30–20:00",
               "size": 17,
@@ -34484,7 +35139,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                566,
+                593,
                 525,
                 35
               ],
@@ -34498,7 +35153,7 @@
               "type": "rect",
               "bounds": [
                 153,
-                566,
+                593,
                 5,
                 35
               ],
@@ -34520,7 +35175,7 @@
                   "type": "rect",
                   "bounds": [
                     168,
-                    573,
+                    600,
                     21,
                     21
                   ],
@@ -34536,7 +35191,7 @@
               "type": "text",
               "position": [
                 202,
-                571
+                598
               ],
               "value": "夜跑",
               "size": 20,
@@ -34548,7 +35203,7 @@
               "type": "text",
               "position": [
                 586,
-                572
+                599
               ],
               "value": "运动",
               "size": 18,
@@ -35879,6 +36534,146 @@
               ]
             },
             {
+              "id": "agenda-row-background-0",
+              "type": "rect",
+              "bounds": [
+                80,
+                215,
+                297,
+                35
+              ],
+              "fill": "#e3c6ff",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-1",
+              "type": "rect",
+              "bounds": [
+                80,
+                253,
+                297,
+                35
+              ],
+              "fill": "#ffcae3",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-2",
+              "type": "rect",
+              "bounds": [
+                80,
+                291,
+                297,
+                35
+              ],
+              "fill": "#ffcae3",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-3",
+              "type": "rect",
+              "bounds": [
+                80,
+                329,
+                297,
+                35
+              ],
+              "fill": "#ffe391",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-4",
+              "type": "rect",
+              "bounds": [
+                80,
+                370,
+                297,
+                35
+              ],
+              "fill": "#bee4ff",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-5",
+              "type": "rect",
+              "bounds": [
+                80,
+                408,
+                297,
+                35
+              ],
+              "fill": "#e3c6ff",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-6",
+              "type": "rect",
+              "bounds": [
+                80,
+                458,
+                297,
+                35
+              ],
+              "fill": "#ffcae3",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-7",
+              "type": "rect",
+              "bounds": [
+                80,
+                508,
+                297,
+                35
+              ],
+              "fill": "#e3c6ff",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-8",
+              "type": "rect",
+              "bounds": [
+                80,
+                543,
+                297,
+                35
+              ],
+              "fill": "#e3c6ff",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-row-background-9",
+              "type": "rect",
+              "bounds": [
+                80,
+                593,
+                297,
+                35
+              ],
+              "fill": "#b4f6dc",
+              "stroke": null,
+              "radius": 6,
+              "strokeWidth": 0
+            },
+            {
               "id": "rect-035",
               "type": "rect",
               "bounds": [
@@ -36062,27 +36857,11 @@
               ]
             },
             {
-              "id": "line-049",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  251
-                ],
-                [
-                  378,
-                  251
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
-            },
-            {
               "id": "rect-050",
               "type": "rect",
               "bounds": [
                 29,
-                255,
+                254,
                 47,
                 32
               ],
@@ -36096,7 +36875,7 @@
               "type": "rect",
               "bounds": [
                 29,
-                255,
+                254,
                 8,
                 32
               ],
@@ -36110,7 +36889,7 @@
               "type": "rect",
               "bounds": [
                 19,
-                255,
+                254,
                 20,
                 32
               ],
@@ -36124,7 +36903,7 @@
               "type": "rect",
               "bounds": [
                 31,
-                257,
+                256,
                 43,
                 28
               ],
@@ -36138,7 +36917,7 @@
               "type": "rect",
               "bounds": [
                 31,
-                257,
+                256,
                 8,
                 28
               ],
@@ -36152,7 +36931,7 @@
               "type": "rect",
               "bounds": [
                 21,
-                257,
+                256,
                 20,
                 28
               ],
@@ -36174,7 +36953,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    261,
+                    260,
                     21,
                     21
                   ],
@@ -36190,7 +36969,7 @@
               "type": "text",
               "position": [
                 25,
-                261
+                260
               ],
               "value": "时刻待定",
               "size": 12,
@@ -36202,7 +36981,7 @@
               "type": "rect",
               "bounds": [
                 116,
-                259,
+                258,
                 5,
                 22
               ],
@@ -36216,7 +36995,7 @@
               "type": "text",
               "position": [
                 129,
-                259
+                258
               ],
               "value": "确认回家时间",
               "size": 18,
@@ -36237,7 +37016,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    257,
+                    256,
                     54,
                     27
                   ],
@@ -36251,7 +37030,7 @@
                   "type": "text",
                   "position": [
                     303,
-                    261
+                    260
                   ],
                   "value": "生活",
                   "size": 15,
@@ -36259,22 +37038,6 @@
                   "weight": 700
                 }
               ]
-            },
-            {
-              "id": "line-064",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  290
-                ],
-                [
-                  378,
-                  290
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
             },
             {
               "id": "component-065",
@@ -36289,7 +37052,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    300,
+                    298,
                     21,
                     21
                   ],
@@ -36305,7 +37068,7 @@
               "type": "text",
               "position": [
                 23,
-                300
+                298
               ],
               "value": "全天",
               "size": 18,
@@ -36317,7 +37080,7 @@
               "type": "rect",
               "bounds": [
                 116,
-                298,
+                296,
                 5,
                 22
               ],
@@ -36331,7 +37094,7 @@
               "type": "text",
               "position": [
                 129,
-                298
+                296
               ],
               "value": "快递到货",
               "size": 18,
@@ -36352,7 +37115,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    296,
+                    294,
                     54,
                     27
                   ],
@@ -36366,7 +37129,7 @@
                   "type": "text",
                   "position": [
                     303,
-                    300
+                    298
                   ],
                   "value": "生活",
                   "size": 15,
@@ -36374,22 +37137,6 @@
                   "weight": 700
                 }
               ]
-            },
-            {
-              "id": "line-073",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  329
-                ],
-                [
-                  378,
-                  329
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
             },
             {
               "id": "component-074",
@@ -36404,7 +37151,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    339,
+                    336,
                     21,
                     21
                   ],
@@ -36419,15 +37166,15 @@
                   "points": [
                     [
                       86,
-                      350
+                      347
                     ],
                     [
                       91,
-                      355
+                      352
                     ],
                     [
                       99,
-                      345
+                      342
                     ]
                   ],
                   "color": "$surface",
@@ -36440,7 +37187,7 @@
               "type": "text",
               "position": [
                 23,
-                339
+                336
               ],
               "value": "08:15",
               "size": 18,
@@ -36452,7 +37199,7 @@
               "type": "rect",
               "bounds": [
                 116,
-                337,
+                334,
                 5,
                 22
               ],
@@ -36466,7 +37213,7 @@
               "type": "text",
               "position": [
                 129,
-                337
+                334
               ],
               "value": "整理书桌",
               "size": 18,
@@ -36487,7 +37234,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    335,
+                    332,
                     54,
                     27
                   ],
@@ -36501,7 +37248,7 @@
                   "type": "text",
                   "position": [
                     303,
-                    339
+                    336
                   ],
                   "value": "日常",
                   "size": 15,
@@ -36511,27 +37258,11 @@
               ]
             },
             {
-              "id": "line-083",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  368
-                ],
-                [
-                  378,
-                  368
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
-            },
-            {
               "id": "rect-084",
               "type": "rect",
               "bounds": [
                 19,
-                373,
+                372,
                 57,
                 31
               ],
@@ -36553,7 +37284,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    378,
+                    377,
                     21,
                     21
                   ],
@@ -36568,15 +37299,15 @@
                   "points": [
                     [
                       86,
-                      389
+                      388
                     ],
                     [
                       91,
-                      394
+                      393
                     ],
                     [
                       99,
-                      384
+                      383
                     ]
                   ],
                   "color": "$surface",
@@ -36589,7 +37320,7 @@
               "type": "text",
               "position": [
                 23,
-                378
+                377
               ],
               "value": "09:00",
               "size": 16,
@@ -36601,7 +37332,7 @@
               "type": "rect",
               "bounds": [
                 116,
-                376,
+                375,
                 5,
                 22
               ],
@@ -36615,7 +37346,7 @@
               "type": "text",
               "position": [
                 129,
-                376
+                375
               ],
               "value": "整理邮件",
               "size": 18,
@@ -36636,7 +37367,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    374,
+                    373,
                     54,
                     27
                   ],
@@ -36650,7 +37381,7 @@
                   "type": "text",
                   "position": [
                     303,
-                    378
+                    377
                   ],
                   "value": "工作",
                   "size": 15,
@@ -36660,27 +37391,11 @@
               ]
             },
             {
-              "id": "line-094",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  407
-                ],
-                [
-                  378,
-                  407
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
-            },
-            {
               "id": "rect-095",
               "type": "rect",
               "bounds": [
                 62,
-                380,
+                379,
                 13,
                 13
               ],
@@ -36694,7 +37409,7 @@
               "type": "text",
               "position": [
                 66,
-                378
+                377
               ],
               "value": "!",
               "size": 11,
@@ -36706,7 +37421,7 @@
               "type": "rect",
               "bounds": [
                 19,
-                412,
+                410,
                 57,
                 31
               ],
@@ -36728,7 +37443,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    417,
+                    415,
                     21,
                     21
                   ],
@@ -36743,15 +37458,15 @@
                   "points": [
                     [
                       86,
-                      428
+                      426
                     ],
                     [
                       91,
-                      433
+                      431
                     ],
                     [
                       99,
-                      423
+                      421
                     ]
                   ],
                   "color": "$surface",
@@ -36764,7 +37479,7 @@
               "type": "text",
               "position": [
                 23,
-                417
+                415
               ],
               "value": "10:00",
               "size": 16,
@@ -36776,7 +37491,7 @@
               "type": "rect",
               "bounds": [
                 116,
-                415,
+                413,
                 5,
                 22
               ],
@@ -36790,7 +37505,7 @@
               "type": "text",
               "position": [
                 129,
-                415
+                413
               ],
               "value": "英语口语练习",
               "size": 18,
@@ -36811,7 +37526,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    413,
+                    411,
                     54,
                     27
                   ],
@@ -36825,7 +37540,7 @@
                   "type": "text",
                   "position": [
                     303,
-                    417
+                    415
                   ],
                   "value": "学习",
                   "size": 15,
@@ -36835,27 +37550,11 @@
               ]
             },
             {
-              "id": "line-107",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  446
-                ],
-                [
-                  378,
-                  446
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
-            },
-            {
               "id": "rect-108",
               "type": "rect",
               "bounds": [
                 62,
-                419,
+                417,
                 13,
                 13
               ],
@@ -36869,7 +37568,7 @@
               "type": "text",
               "position": [
                 66,
-                417
+                415
               ],
               "value": "!",
               "size": 11,
@@ -36891,23 +37590,23 @@
                   "points": [
                     [
                       44,
-                      409
+                      407
                     ],
                     [
                       48,
-                      405
+                      403
                     ],
                     [
                       52,
-                      409
+                      407
                     ],
                     [
                       48,
-                      413
+                      411
                     ],
                     [
                       44,
-                      409
+                      407
                     ]
                   ],
                   "color": "#6a34be",
@@ -36920,7 +37619,7 @@
               "type": "rect",
               "bounds": [
                 29,
-                450,
+                459,
                 47,
                 32
               ],
@@ -36934,7 +37633,7 @@
               "type": "rect",
               "bounds": [
                 29,
-                450,
+                459,
                 8,
                 32
               ],
@@ -36946,7 +37645,28 @@
             {
               "id": "polygon-114",
               "type": "polygon",
-              "points": [[19,466],[29,450],[30,450],[30,482],[29,482]],
+              "points": [
+                [
+                  19,
+                  475
+                ],
+                [
+                  29,
+                  459
+                ],
+                [
+                  30,
+                  459
+                ],
+                [
+                  30,
+                  491
+                ],
+                [
+                  29,
+                  491
+                ]
+              ],
               "fill": "$accent"
             },
             {
@@ -36954,7 +37674,7 @@
               "type": "rect",
               "bounds": [
                 31,
-                452,
+                461,
                 43,
                 28
               ],
@@ -36968,7 +37688,7 @@
               "type": "rect",
               "bounds": [
                 31,
-                452,
+                461,
                 8,
                 28
               ],
@@ -36980,7 +37700,28 @@
             {
               "id": "polygon-117",
               "type": "polygon",
-              "points": [[21,466],[31,452],[32,452],[32,480],[31,480]],
+              "points": [
+                [
+                  21,
+                  475
+                ],
+                [
+                  31,
+                  461
+                ],
+                [
+                  32,
+                  461
+                ],
+                [
+                  32,
+                  489
+                ],
+                [
+                  31,
+                  489
+                ]
+              ],
               "fill": "$accentSoft"
             },
             {
@@ -36996,7 +37737,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    456,
+                    465,
                     21,
                     21
                   ],
@@ -37012,7 +37753,7 @@
               "type": "text",
               "position": [
                 25,
-                456
+                465
               ],
               "value": "13:00",
               "size": 12,
@@ -37024,7 +37765,7 @@
               "type": "rect",
               "bounds": [
                 116,
-                454,
+                463,
                 5,
                 22
               ],
@@ -37038,7 +37779,7 @@
               "type": "text",
               "position": [
                 129,
-                454
+                463
               ],
               "value": "牙医报到",
               "size": 18,
@@ -37059,7 +37800,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    452,
+                    461,
                     54,
                     27
                   ],
@@ -37073,7 +37814,7 @@
                   "type": "text",
                   "position": [
                     303,
-                    456
+                    465
                   ],
                   "value": "生活",
                   "size": 15,
@@ -37083,27 +37824,11 @@
               ]
             },
             {
-              "id": "line-126",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  485
-                ],
-                [
-                  378,
-                  485
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
-            },
-            {
               "id": "rect-127",
               "type": "rect",
               "bounds": [
                 19,
-                490,
+                510,
                 57,
                 31
               ],
@@ -37125,7 +37850,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    495,
+                    515,
                     21,
                     21
                   ],
@@ -37141,7 +37866,7 @@
               "type": "text",
               "position": [
                 23,
-                495
+                515
               ],
               "value": "15:00",
               "size": 18,
@@ -37162,7 +37887,7 @@
                   "type": "rect",
                   "bounds": [
                     116,
-                    493,
+                    513,
                     5,
                     22
                   ],
@@ -37178,7 +37903,7 @@
               "type": "text",
               "position": [
                 129,
-                493
+                513
               ],
               "value": "线性代数练习",
               "size": 18,
@@ -37199,7 +37924,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    491,
+                    511,
                     54,
                     27
                   ],
@@ -37213,7 +37938,7 @@
                   "type": "text",
                   "position": [
                     303,
-                    495
+                    515
                   ],
                   "value": "学习",
                   "size": 15,
@@ -37221,22 +37946,6 @@
                   "weight": 700
                 }
               ]
-            },
-            {
-              "id": "line-137",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  524
-                ],
-                [
-                  378,
-                  524
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
             },
             {
               "id": "component-138",
@@ -37251,7 +37960,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    534,
+                    550,
                     21,
                     21
                   ],
@@ -37267,9 +37976,9 @@
               "type": "text",
               "position": [
                 23,
-                534
+                550
               ],
-              "value": "18:00",
+              "value": "16:00",
               "size": 18,
               "color": "$muted",
               "weight": 400
@@ -37279,11 +37988,11 @@
               "type": "rect",
               "bounds": [
                 116,
-                532,
+                548,
                 5,
                 22
               ],
-              "fill": "#e42883",
+              "fill": "#8d37f4",
               "stroke": null,
               "radius": 2,
               "strokeWidth": 2
@@ -37293,9 +38002,9 @@
               "type": "text",
               "position": [
                 129,
-                532
+                548
               ],
-              "value": "买日用品",
+              "value": "复习错题",
               "size": 18,
               "color": "$ink",
               "weight": 700
@@ -37305,8 +38014,8 @@
               "type": "component",
               "role": "chip",
               "props": {
-                "label": "生活",
-                "tone": "life"
+                "label": "学习",
+                "tone": "study"
               },
               "children": [
                 {
@@ -37314,11 +38023,11 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    530,
+                    546,
                     54,
                     27
                   ],
-                  "fill": "#ffcae3",
+                  "fill": "#e3c6ff",
                   "stroke": null,
                   "radius": 9,
                   "strokeWidth": 2
@@ -37328,30 +38037,44 @@
                   "type": "text",
                   "position": [
                     303,
-                    534
+                    550
                   ],
-                  "value": "生活",
+                  "value": "学习",
                   "size": 15,
-                  "color": "#8f1550",
+                  "color": "#4820a6",
                   "weight": 700
                 }
               ]
             },
             {
-              "id": "line-146",
+              "id": "agenda-seam-fill",
+              "type": "rect",
+              "bounds": [
+                85,
+                538,
+                292,
+                10
+              ],
+              "fill": "#e3c6ff",
+              "stroke": null,
+              "radius": 0,
+              "strokeWidth": 0
+            },
+            {
+              "id": "agenda-seam-divider",
               "type": "line",
               "points": [
                 [
-                  22,
-                  563
+                  85,
+                  543
                 ],
                 [
-                  378,
-                  563
+                  376,
+                  543
                 ]
               ],
-              "color": "$border",
-              "strokeWidth": 2
+              "color": "#d0b2f4",
+              "strokeWidth": 1
             },
             {
               "id": "component-147",
@@ -37366,7 +38089,7 @@
                   "type": "rect",
                   "bounds": [
                     82,
-                    573,
+                    600,
                     21,
                     21
                   ],
@@ -37382,7 +38105,7 @@
               "type": "text",
               "position": [
                 23,
-                573
+                600
               ],
               "value": "19:30",
               "size": 18,
@@ -37394,7 +38117,7 @@
               "type": "rect",
               "bounds": [
                 116,
-                571,
+                598,
                 5,
                 22
               ],
@@ -37408,7 +38131,7 @@
               "type": "text",
               "position": [
                 129,
-                571
+                598
               ],
               "value": "夜跑",
               "size": 18,
@@ -37429,7 +38152,7 @@
                   "type": "rect",
                   "bounds": [
                     291,
-                    569,
+                    596,
                     54,
                     27
                   ],
@@ -37443,76 +38166,11 @@
                   "type": "text",
                   "position": [
                     303,
-                    573
+                    600
                   ],
                   "value": "运动",
                   "size": 15,
                   "color": "#00634e",
-                  "weight": 700
-                }
-              ]
-            },
-            {
-              "id": "line-155",
-              "type": "line",
-              "points": [
-                [
-                  22,
-                  602
-                ],
-                [
-                  378,
-                  602
-                ]
-              ],
-              "color": "$border",
-              "strokeWidth": 2
-            },
-            {
-              "id": "text-156",
-              "type": "text",
-              "position": [
-                23,
-                607
-              ],
-              "value": "待排任务",
-              "size": 19,
-              "color": "$ink",
-              "weight": 700
-            },
-            {
-              "id": "component-157",
-              "type": "component",
-              "role": "chip",
-              "props": {
-                "label": "优先级 ↕",
-                "tone": "blue"
-              },
-              "children": [
-                {
-                  "id": "rect-158",
-                  "type": "rect",
-                  "bounds": [
-                    272,
-                    602,
-                    80,
-                    27
-                  ],
-                  "fill": "$accentSoft",
-                  "stroke": null,
-                  "radius": 9,
-                  "strokeWidth": 2
-                },
-                {
-                  "id": "text-159",
-                  "type": "text",
-                  "position": [
-                    284,
-                    606
-                  ],
-                  "value": "优先级 ↕",
-                  "size": 14,
-                  "color": "$accent",
                   "weight": 700
                 }
               ]
@@ -63511,7 +64169,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.10.3",
+                  "value": "软件版本 v0.10.4",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -64111,7 +64769,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.10.3",
+                  "value": "软件版本 v0.10.4",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -64303,7 +64961,8 @@
         "confirmDeleteTemplate"
       ],
       "state": {
-        "deletionScope": "saved-template-only"
+        "deletionScope": "saved-template-only",
+        "templateAppearance": "colored identity with icon and tag"
       },
       "views": {
         "desktop": {
@@ -64645,16 +65304,125 @@
               },
               "children": [
                 {
-                  "id": "text-028",
-                  "type": "text",
-                  "position": [
-                    23,
-                    200
-                  ],
-                  "value": "上课日",
-                  "size": 18,
-                  "color": "$ink",
-                  "weight": 700
+                  "id": "template-identity-1",
+                  "type": "component",
+                  "role": "template-identity",
+                  "props": {
+                    "title": "上课日",
+                    "tag": "学习"
+                  },
+                  "children": [
+                    {
+                      "id": "template-identity-bg-1",
+                      "type": "rect",
+                      "bounds": [
+                        23,
+                        197,
+                        117,
+                        25
+                      ],
+                      "fill": "#e3c6ff",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-accent-1",
+                      "type": "rect",
+                      "bounds": [
+                        23,
+                        197,
+                        3,
+                        25
+                      ],
+                      "fill": "#8d37f4",
+                      "stroke": null,
+                      "radius": 1,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-icon-1",
+                      "type": "line",
+                      "points": [
+                        [
+                          30,
+                          204
+                        ],
+                        [
+                          36,
+                          204
+                        ],
+                        [
+                          38,
+                          206
+                        ],
+                        [
+                          43,
+                          204
+                        ],
+                        [
+                          43,
+                          214
+                        ],
+                        [
+                          38,
+                          216
+                        ],
+                        [
+                          36,
+                          214
+                        ],
+                        [
+                          30,
+                          214
+                        ],
+                        [
+                          30,
+                          204
+                        ]
+                      ],
+                      "color": "#4820a6",
+                      "strokeWidth": 1
+                    },
+                    {
+                      "id": "template-identity-name-1",
+                      "type": "text",
+                      "position": [
+                        49,
+                        200
+                      ],
+                      "value": "上课日",
+                      "size": 16,
+                      "color": "#4820a6",
+                      "weight": 700
+                    },
+                    {
+                      "id": "template-identity-tag-bg-1",
+                      "type": "rect",
+                      "bounds": [
+                        99,
+                        202,
+                        35,
+                        16
+                      ],
+                      "fill": "$surface",
+                      "stroke": null,
+                      "radius": 4,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-tag-1",
+                      "type": "text",
+                      "position": [
+                        103,
+                        202
+                      ],
+                      "value": "学习",
+                      "size": 12,
+                      "color": "#4820a6",
+                      "weight": 700
+                    }
+                  ]
                 },
                 {
                   "id": "component-029",
@@ -64783,16 +65551,125 @@
               },
               "children": [
                 {
-                  "id": "text-039",
-                  "type": "text",
-                  "position": [
-                    23,
-                    256
-                  ],
-                  "value": "居家工作日",
-                  "size": 18,
-                  "color": "$ink",
-                  "weight": 700
+                  "id": "template-identity-2",
+                  "type": "component",
+                  "role": "template-identity",
+                  "props": {
+                    "title": "居家工作日",
+                    "tag": "工作"
+                  },
+                  "children": [
+                    {
+                      "id": "template-identity-bg-2",
+                      "type": "rect",
+                      "bounds": [
+                        23,
+                        253,
+                        149,
+                        25
+                      ],
+                      "fill": "#bee4ff",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-accent-2",
+                      "type": "rect",
+                      "bounds": [
+                        23,
+                        253,
+                        3,
+                        25
+                      ],
+                      "fill": "#0d84ea",
+                      "stroke": null,
+                      "radius": 1,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-icon-2",
+                      "type": "line",
+                      "points": [
+                        [
+                          30,
+                          260
+                        ],
+                        [
+                          36,
+                          260
+                        ],
+                        [
+                          38,
+                          262
+                        ],
+                        [
+                          43,
+                          260
+                        ],
+                        [
+                          43,
+                          270
+                        ],
+                        [
+                          38,
+                          272
+                        ],
+                        [
+                          36,
+                          270
+                        ],
+                        [
+                          30,
+                          270
+                        ],
+                        [
+                          30,
+                          260
+                        ]
+                      ],
+                      "color": "#084181",
+                      "strokeWidth": 1
+                    },
+                    {
+                      "id": "template-identity-name-2",
+                      "type": "text",
+                      "position": [
+                        49,
+                        256
+                      ],
+                      "value": "居家工作日",
+                      "size": 16,
+                      "color": "#084181",
+                      "weight": 700
+                    },
+                    {
+                      "id": "template-identity-tag-bg-2",
+                      "type": "rect",
+                      "bounds": [
+                        131,
+                        258,
+                        35,
+                        16
+                      ],
+                      "fill": "$surface",
+                      "stroke": null,
+                      "radius": 4,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-tag-2",
+                      "type": "text",
+                      "position": [
+                        135,
+                        258
+                      ],
+                      "value": "工作",
+                      "size": 12,
+                      "color": "#084181",
+                      "weight": 700
+                    }
+                  ]
                 },
                 {
                   "id": "component-040",
@@ -64921,16 +65798,125 @@
               },
               "children": [
                 {
-                  "id": "text-050",
-                  "type": "text",
-                  "position": [
-                    23,
-                    312
-                  ],
-                  "value": "休息日",
-                  "size": 18,
-                  "color": "$ink",
-                  "weight": 700
+                  "id": "template-identity-3",
+                  "type": "component",
+                  "role": "template-identity",
+                  "props": {
+                    "title": "休息日",
+                    "tag": "游玩"
+                  },
+                  "children": [
+                    {
+                      "id": "template-identity-bg-3",
+                      "type": "rect",
+                      "bounds": [
+                        23,
+                        309,
+                        117,
+                        25
+                      ],
+                      "fill": "#ffdcc2",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-accent-3",
+                      "type": "rect",
+                      "bounds": [
+                        23,
+                        309,
+                        3,
+                        25
+                      ],
+                      "fill": "#f57827",
+                      "stroke": null,
+                      "radius": 1,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-icon-3",
+                      "type": "line",
+                      "points": [
+                        [
+                          30,
+                          316
+                        ],
+                        [
+                          36,
+                          316
+                        ],
+                        [
+                          38,
+                          318
+                        ],
+                        [
+                          43,
+                          316
+                        ],
+                        [
+                          43,
+                          326
+                        ],
+                        [
+                          38,
+                          328
+                        ],
+                        [
+                          36,
+                          326
+                        ],
+                        [
+                          30,
+                          326
+                        ],
+                        [
+                          30,
+                          316
+                        ]
+                      ],
+                      "color": "#633211",
+                      "strokeWidth": 1
+                    },
+                    {
+                      "id": "template-identity-name-3",
+                      "type": "text",
+                      "position": [
+                        49,
+                        312
+                      ],
+                      "value": "休息日",
+                      "size": 16,
+                      "color": "#633211",
+                      "weight": 700
+                    },
+                    {
+                      "id": "template-identity-tag-bg-3",
+                      "type": "rect",
+                      "bounds": [
+                        99,
+                        314,
+                        35,
+                        16
+                      ],
+                      "fill": "$surface",
+                      "stroke": null,
+                      "radius": 4,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-tag-3",
+                      "type": "text",
+                      "position": [
+                        103,
+                        314
+                      ],
+                      "value": "游玩",
+                      "size": 12,
+                      "color": "#633211",
+                      "weight": 700
+                    }
+                  ]
                 },
                 {
                   "id": "component-051",
@@ -65496,16 +66482,125 @@
               },
               "children": [
                 {
-                  "id": "text-029",
-                  "type": "text",
-                  "position": [
-                    23,
-                    200
-                  ],
-                  "value": "上课日",
-                  "size": 18,
-                  "color": "$ink",
-                  "weight": 700
+                  "id": "template-identity-1",
+                  "type": "component",
+                  "role": "template-identity",
+                  "props": {
+                    "title": "上课日",
+                    "tag": "学习"
+                  },
+                  "children": [
+                    {
+                      "id": "template-identity-bg-1",
+                      "type": "rect",
+                      "bounds": [
+                        23,
+                        197,
+                        117,
+                        25
+                      ],
+                      "fill": "#e3c6ff",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-accent-1",
+                      "type": "rect",
+                      "bounds": [
+                        23,
+                        197,
+                        3,
+                        25
+                      ],
+                      "fill": "#8d37f4",
+                      "stroke": null,
+                      "radius": 1,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-icon-1",
+                      "type": "line",
+                      "points": [
+                        [
+                          30,
+                          204
+                        ],
+                        [
+                          36,
+                          204
+                        ],
+                        [
+                          38,
+                          206
+                        ],
+                        [
+                          43,
+                          204
+                        ],
+                        [
+                          43,
+                          214
+                        ],
+                        [
+                          38,
+                          216
+                        ],
+                        [
+                          36,
+                          214
+                        ],
+                        [
+                          30,
+                          214
+                        ],
+                        [
+                          30,
+                          204
+                        ]
+                      ],
+                      "color": "#4820a6",
+                      "strokeWidth": 1
+                    },
+                    {
+                      "id": "template-identity-name-1",
+                      "type": "text",
+                      "position": [
+                        49,
+                        200
+                      ],
+                      "value": "上课日",
+                      "size": 16,
+                      "color": "#4820a6",
+                      "weight": 700
+                    },
+                    {
+                      "id": "template-identity-tag-bg-1",
+                      "type": "rect",
+                      "bounds": [
+                        99,
+                        202,
+                        35,
+                        16
+                      ],
+                      "fill": "$surface",
+                      "stroke": null,
+                      "radius": 4,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-tag-1",
+                      "type": "text",
+                      "position": [
+                        103,
+                        202
+                      ],
+                      "value": "学习",
+                      "size": 12,
+                      "color": "#4820a6",
+                      "weight": 700
+                    }
+                  ]
                 },
                 {
                   "id": "component-030",
@@ -65634,16 +66729,125 @@
               },
               "children": [
                 {
-                  "id": "text-040",
-                  "type": "text",
-                  "position": [
-                    23,
-                    256
-                  ],
-                  "value": "居家工作日",
-                  "size": 18,
-                  "color": "$ink",
-                  "weight": 700
+                  "id": "template-identity-2",
+                  "type": "component",
+                  "role": "template-identity",
+                  "props": {
+                    "title": "居家工作日",
+                    "tag": "工作"
+                  },
+                  "children": [
+                    {
+                      "id": "template-identity-bg-2",
+                      "type": "rect",
+                      "bounds": [
+                        23,
+                        253,
+                        149,
+                        25
+                      ],
+                      "fill": "#bee4ff",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-accent-2",
+                      "type": "rect",
+                      "bounds": [
+                        23,
+                        253,
+                        3,
+                        25
+                      ],
+                      "fill": "#0d84ea",
+                      "stroke": null,
+                      "radius": 1,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-icon-2",
+                      "type": "line",
+                      "points": [
+                        [
+                          30,
+                          260
+                        ],
+                        [
+                          36,
+                          260
+                        ],
+                        [
+                          38,
+                          262
+                        ],
+                        [
+                          43,
+                          260
+                        ],
+                        [
+                          43,
+                          270
+                        ],
+                        [
+                          38,
+                          272
+                        ],
+                        [
+                          36,
+                          270
+                        ],
+                        [
+                          30,
+                          270
+                        ],
+                        [
+                          30,
+                          260
+                        ]
+                      ],
+                      "color": "#084181",
+                      "strokeWidth": 1
+                    },
+                    {
+                      "id": "template-identity-name-2",
+                      "type": "text",
+                      "position": [
+                        49,
+                        256
+                      ],
+                      "value": "居家工作日",
+                      "size": 16,
+                      "color": "#084181",
+                      "weight": 700
+                    },
+                    {
+                      "id": "template-identity-tag-bg-2",
+                      "type": "rect",
+                      "bounds": [
+                        131,
+                        258,
+                        35,
+                        16
+                      ],
+                      "fill": "$surface",
+                      "stroke": null,
+                      "radius": 4,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-tag-2",
+                      "type": "text",
+                      "position": [
+                        135,
+                        258
+                      ],
+                      "value": "工作",
+                      "size": 12,
+                      "color": "#084181",
+                      "weight": 700
+                    }
+                  ]
                 },
                 {
                   "id": "component-041",
@@ -65772,16 +66976,125 @@
               },
               "children": [
                 {
-                  "id": "text-051",
-                  "type": "text",
-                  "position": [
-                    23,
-                    312
-                  ],
-                  "value": "休息日",
-                  "size": 18,
-                  "color": "$ink",
-                  "weight": 700
+                  "id": "template-identity-3",
+                  "type": "component",
+                  "role": "template-identity",
+                  "props": {
+                    "title": "休息日",
+                    "tag": "游玩"
+                  },
+                  "children": [
+                    {
+                      "id": "template-identity-bg-3",
+                      "type": "rect",
+                      "bounds": [
+                        23,
+                        309,
+                        117,
+                        25
+                      ],
+                      "fill": "#ffdcc2",
+                      "stroke": null,
+                      "radius": 5,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-accent-3",
+                      "type": "rect",
+                      "bounds": [
+                        23,
+                        309,
+                        3,
+                        25
+                      ],
+                      "fill": "#f57827",
+                      "stroke": null,
+                      "radius": 1,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-icon-3",
+                      "type": "line",
+                      "points": [
+                        [
+                          30,
+                          316
+                        ],
+                        [
+                          36,
+                          316
+                        ],
+                        [
+                          38,
+                          318
+                        ],
+                        [
+                          43,
+                          316
+                        ],
+                        [
+                          43,
+                          326
+                        ],
+                        [
+                          38,
+                          328
+                        ],
+                        [
+                          36,
+                          326
+                        ],
+                        [
+                          30,
+                          326
+                        ],
+                        [
+                          30,
+                          316
+                        ]
+                      ],
+                      "color": "#633211",
+                      "strokeWidth": 1
+                    },
+                    {
+                      "id": "template-identity-name-3",
+                      "type": "text",
+                      "position": [
+                        49,
+                        312
+                      ],
+                      "value": "休息日",
+                      "size": 16,
+                      "color": "#633211",
+                      "weight": 700
+                    },
+                    {
+                      "id": "template-identity-tag-bg-3",
+                      "type": "rect",
+                      "bounds": [
+                        99,
+                        314,
+                        35,
+                        16
+                      ],
+                      "fill": "$surface",
+                      "stroke": null,
+                      "radius": 4,
+                      "strokeWidth": 0
+                    },
+                    {
+                      "id": "template-identity-tag-3",
+                      "type": "text",
+                      "position": [
+                        103,
+                        314
+                      ],
+                      "value": "游玩",
+                      "size": 12,
+                      "color": "#633211",
+                      "weight": 700
+                    }
+                  ]
                 },
                 {
                   "id": "component-052",

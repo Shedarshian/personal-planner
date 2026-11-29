@@ -3,7 +3,7 @@ import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockD
   writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.3";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.3").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.10.4").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.9").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
@@ -53,15 +53,17 @@ const untagged = {name:"",tone:"external"};
 const tag = key => get("tags",key) || untagged;
 const hex = value => /^#[\da-f]{6}$/i.test(value) ? value : "";
 const rgb = color => [1,3,5].map(offset=>parseInt(color.slice(offset,offset+2),16));
-const customColour = (color, target, ratio) => `rgb(${rgb(color).map(channel=>Math.round(channel*(1-ratio)+target*ratio)).join(",")})`;
+const customColour = (color, target, ratio) => "#"+rgb(color).map(channel=>Math.round(channel*(1-ratio)+target*ratio).toString(16).padStart(2,"0")).join("");
 const tagPresets = layout.tokens.tagPresets;
 
-function tagStyle(key) {
-  const value = tag(key), tone = layout.tokens.tags[value.tone] || layout.tokens.tags.external;
-  const color=hex(value.color);
-  if (color) return `--tag-ink:${customColour(color,0,.65)};--tag-bg:${customColour(color,255,.77)};--tag-accent:${color}`;
-  return '--tag-ink:'+tone.ink+';--tag-bg:'+tone.background+';--tag-accent:'+tone.accent;
+function tagColours(key,override="") {
+  const value = tag(key);
+  const color=hex(override)||hex(value.color);
+  if (color) return {ink:customColour(color,0,.65),background:customColour(color,255,.77),accent:color};
+  return layout.tokens.tags[value.tone] || layout.tokens.tags.external;
 }
+const colourStyle = ({ink,background,accent}) => `--tag-ink:${ink};--tag-bg:${background};--tag-accent:${accent}`;
+const tagStyle = key => colourStyle(tagColours(key));
 function tagChip(key) {
   return key && get("tags",key) ? '<span class="chip" style="'+tagStyle(key)+'">'+esc(tag(key).name)+'</span>' : "";
 }
@@ -271,7 +273,21 @@ function eventMeta(item) {
   return {priority:value==null||value===""?null:Number(value),
     due:Object.hasOwn(item,"due")?item.due:plan?.due||""};
 }
-function agenda(events, {date=day,compact=false,draft=false,source=events,showDeadlines=false}={}) {
+function agendaGaps(events,intervals) {
+  const {baseGapPx,maxExtraGapPx,capMinutes}=layout.sharedRules.agendaSpacing;
+  let occupiedUntil=-Infinity;
+  return events.map((item,index)=>{
+    const defaultGap=index?baseGapPx:0;
+    const slot=intervals.get(item.id), previous=intervals.get(events[index-1]?.id);
+    if (!slot) return defaultGap;
+    const freeMinutes=slot.start-occupiedUntil;
+    occupiedUntil=Math.max(occupiedUntil,slot.end);
+    if (!previous) return defaultGap;
+    if (freeMinutes>0) return baseGapPx+maxExtraGapPx*Math.min(freeMinutes,capMinutes)/capMinutes;
+    return freeMinutes===0&&previous.end===slot.start&&!overlap(previous,slot)?0:baseGapPx;
+  });
+}
+function agenda(events, {date=day,compact=false,draft=false,source=events,showDeadlines=false,timeline=false}={}) {
   if (!events.length) return '<p class="empty">这一天还没有日程。</p>';
   const now = +new Date();
   const current = date === todayDate() && !compact && !draft;
@@ -283,7 +299,9 @@ function agenda(events, {date=day,compact=false,draft=false,source=events,showDe
   const nextIndex = current && !activeItems.size ? events.findIndex(item=>clocked(item) && now<+moments(item).start) : -1;
   const lastTimed = events.findLastIndex(clocked);
   const intervals=new Map(conflictIntervals(source,date).map(item=>[item.event.id,item]));
-  return '<div class="agenda">'+events.map((item,i)=>{
+  const gaps=timeline?agendaGaps(events,intervals):[];
+  const colours=events.map(item=>tagColours(item.tag));
+  return '<div class="agenda'+(timeline?' agenda-timeline':'')+'">'+events.map((item,i)=>{
     const point=isPoint(item), activeItem=activeItems.has(item.id);
     const continuation=itemDay(item)<date;
     const time=item.flexible?(point?"时刻待定":"不定时"):item.allDay?"全天":continuation?"延续":point?startClock(item):startClock(item)+"–"+endClock(item);
@@ -294,20 +312,32 @@ function agenda(events, {date=day,compact=false,draft=false,source=events,showDe
     const collisions=thisSlot?[...intervals.values()].filter(other=>other!==thisSlot && overlap(other,thisSlot)):[];
     const warning=!item.ignoreConflict && collisions.some(other=>!other.event.ignoreConflict);
     const adjacent=warning && previous && !previous.event.ignoreConflict && overlap(thisSlot,previous);
-    return '<article data-event-id="'+esc(item.id)+'" class="event-row '+(activeItem?"now-active":i===nextIndex?"now-between":current&&!activeItems.size&&nextIndex===-1&&i===lastTimed?"now-after":"")+'">'+
+    const rowClasses=["event-row"];
+    if (activeItem) rowClasses.push("now-active");
+    else if (i===nextIndex) rowClasses.push("now-between");
+    else if (current&&!activeItems.size&&nextIndex===-1&&i===lastTimed) rowClasses.push("now-after");
+    if (i>0&&gaps[i]===0) {
+      rowClasses.push("event-joined-above");
+      if (colours[i].background.toLowerCase()===colours[i-1].background.toLowerCase()) rowClasses.push("event-color-divider");
+    }
+    if (gaps[i+1]===0) rowClasses.push("event-joined-below");
+    const gapStyle=timeline&&i>0?' style="--agenda-gap:'+gaps[i]+'px"':"";
+    const group=draft&&templateDraft.groups.find(group=>group.id===item.templateGroupId);
+    return '<article data-event-id="'+esc(item.id)+'" class="'+rowClasses.join(" ")+'"'+gapStyle+'>'+
       '<div class="event-time '+(collisions.length?"time-conflict ":"")+(shape?'shape-edge event-time-shaped" data-shape="'+shape:'')+'">'+
       (adjacent?'<span class="overlap-marker" role="img" aria-label="与上一条日程时间冲突"></span>':"")+
       (shape?'<span>'+esc(time)+'</span>':('<span class="mobile-only inline">'+esc(item.allDay||continuation?time:startClock(item))+'</span>'+
         '<span class="plan-meta">'+esc(time)+'</span>'))+
       (item.flexible&&!point?'<small>'+esc(item.durationMinutes)+' 分钟</small>':"")+
       (warning?'<span class="time-warning" title="时间冲突，可在日程编辑中忽略提示" aria-label="时间冲突">!</span>':"")+
-      '</div><div class="event-body '+(draft?"draft-event":"")+'" style="'+tagStyle(item.tag)+'">'+
+      '</div><div class="event-body '+(draft?"draft-event":"")+'" style="'+colourStyle(colours[i])+'">'+
       (draft?"":'<input data-complete="'+esc(item.id)+'" type="checkbox" aria-label="完成 '+esc(item.title)+'"'+check(item.completedAt)+'>')+
       '<button type="button" class="plain" data-action="'+(draft?"edit-template-block":"edit-event")+'" data-id="'+esc(item.id)+'"'+
       (compact?' title="'+esc(item.title)+'"':"")+'>'+icon(item.icon)+esc(item.title)+'</button><span class="event-badges">'+
       (item.reminder?.enabled&&!item.flexible?'<span title="同步到 Apple 提醒事项" class="chip">提醒</span>':"")+
       (Number.isFinite(meta.priority)?priority(meta.priority):"")+
       (showDeadlines&&item.showDue&&meta.due?'<span class="chip event-due">截止 '+planDue(meta.due,item.completedAt)+'</span>':"")+
+      (group?'<span class="chip">'+esc(group.name)+'</span>':"")+
       tagChip(item.tag)+(sourceTagId(item.source)!==item.tag?tagChip(sourceTagId(item.source)):"")+
       (draft?button("移除","remove-template-block",item.id,"danger"):"")+'</span></div></article>';
   }).join("")+'</div>';
@@ -340,7 +370,7 @@ function today() {
   const pending = sortedPlans(data.plans.filter(item=>!item.done && !planned.has(item.id)));
   return title("今日")+'<div class="toolbar">'+dayControl(day,"day")+button("今天","today-date")+tagSelect("today")+
     button("日模板","page","templates","quiet")+button("每日回顾","page","review","quiet")+button("＋ 新建日程","edit-event","","primary")+
-    '</div><div class="cols"><section><h2>当天时间表</h2>'+agenda(events,{source:full,showDeadlines:true})+'</section><section><h2>待排任务</h2>'+
+    '</div><div class="cols"><section><h2>当天时间表</h2>'+agenda(events,{source:full,showDeadlines:true,timeline:true})+'</section><section><h2>待排任务</h2>'+
     (pending.length?'<div class="pending-row plan-header"><span class="plan-header-actions">'+sortHeading("manual","计划")+sortHeading("due","截止日")+'</span>'+sortHeading("priority","优先级")+'<span></span></div><div class="small-stack">'+pending.map(item=>planRow(item,true)).join("")+'</div>':
       '<p class="empty">在计划列表添加待办后，可以从这里安排它。</p>')+
     '<div class="toolbar">'+button("＋ 新建计划","edit-plan","","quiet")+'</div></section></div>';
@@ -592,9 +622,14 @@ function review() {
   return '<div class="stack">'+heading("每日回顾")+'<div class="row">'+dayControl(day,"day")+'</div><div class="panel stack"><h2>今日完成率 '+rate+'%</h2><progress value="'+rate+'" max="100"></progress><p>'+
     completed.length+' / '+events.length+' 项完成 · '+(completed.length-late)+' 项按时完成</p></div><div class="panel"><h2>未按计划 '+(late+missed)+' 项</h2><p>晚完成 '+late+' 项 · 已过时段 '+missed+' 项 · 仍可安排 '+(events.length-completed.length-missed)+' 项</p></div></div>';
 }
+function templateIdentity(item) {
+  const tags=[...new Set([item.tag,...(Array.isArray(item.tags)?item.tags:[])])];
+  return '<div class="template-identity" style="'+colourStyle(tagColours(item.tag,item.color))+'"><strong>'+icon(item.icon)+esc(item.title)+'</strong>'+
+    tags.map(tagChip).join("")+'</div>';
+}
 function templates() {
   return '<div class="stack">'+heading("日模板")+'<div class="row">'+button("＋ 新建模板","new-template","","primary")+button("从当天保存模板","template-from-day")+'</div>'+
-    data.templates.map(item=>'<div class="data-row"><strong>'+esc(item.title)+'</strong><div class="row">'+button("编辑","edit-template",item.id)+
+    data.templates.map(item=>'<div class="data-row template-list-row">'+templateIdentity(item)+'<div class="row">'+button("编辑","edit-template",item.id)+
       button("套用","apply-template",item.id,"quiet")+button("删除","delete-template",item.id,"danger")+'</div></div>').join("")+
     (data.templates.length?"":'<p class="empty">可以先排好一天，再把它存为模板。</p>')+'</div>';
 }
@@ -618,9 +653,9 @@ function dialog(content,wide=false) {
   editor.innerHTML=content;
   if (!editor.open) editor.showModal();
 }
-function tagColourField(item) {
+function tagColourField(item,legend="标签颜色",attributes="") {
   const color=(hex(item.color)||layout.tokens.tags[item.tone]?.accent||layout.tokens.tags.study.accent).toLowerCase();
-  return '<fieldset class="tag-field stack"><legend>标签颜色</legend><div class="tag-palette" aria-label="预设颜色">'+
+  return '<fieldset class="tag-field stack"'+attributes+'><legend>'+esc(legend)+'</legend><div class="tag-palette" aria-label="预设颜色">'+
     tagPresets.map(preset=>'<button type="button" class="tag-swatch" style="--sample:'+preset.color+'" title="'+esc(preset.label)+
       '" aria-label="'+esc(preset.label)+'" aria-pressed="'+(color===preset.color)+'" data-action="tag-preset" data-id="'+preset.color+'"></button>').join("")+
     '</div><div class="tag-rgb"><label>调色盘<input type="color" name="color" value="'+color+'"></label>'+
@@ -688,12 +723,26 @@ function readClock(value,end=false) {
 }
 const editorEndClock = minute => prefs.extendedDay?displayClock(minute>1800?minute-1440:minute):clock(minute);
 
-function templateStartPicker() {
-  const {pickerLabel,buttonLabel,stepMinutes}=templateBlockStart;
-  const first=boundary();
-  const times=Array.from({length:1440/stepMinutes},(_,index)=>displayClock(first+index*stepMinutes));
-  return '<select class="template-start-picker" name="quickStart" aria-label="'+esc(pickerLabel)+'"><option value="">'+esc(buttonLabel)+'</option>'+
-    times.map(time=>'<option>'+time+'</option>').join("")+'</select>';
+const templateMaxHour=()=>prefs.extendedDay?templateBlockStart.extendedMaxHour:templateBlockStart.maxHour;
+function templateStartPicker(start) {
+  const [hour,minute]=start.split(":");
+  const part=(name,label,current,max,step)=>{
+    const values=Array.from({length:max/step+1},(_,index)=>String(index*step).padStart(2,"0"));
+    return '<div class="template-time-part"><input name="'+name+'" aria-label="'+label+'" value="'+esc(current)+'" inputmode="numeric" pattern="[0-9]{1,2}" required>'+
+      '<select data-time-part="'+name+'" aria-label="选择'+label+'"><option value="">▾</option>'+
+      values.map(value=>'<option>'+value+'</option>').join("")+'</select></div>';
+  };
+  return '<div data-event-fields="start"><div class="field-top"><label id="template-start-label" data-start-label>开始</label></div>'+
+    '<div class="template-start-picker" role="group" aria-labelledby="template-start-label">'+
+    part("startHour","小时",hour,templateMaxHour(),1)+'<span aria-hidden="true">:</span>'+
+    part("startMinute","分钟",minute,templateBlockStart.maxMinute,templateBlockStart.stepMinutes)+'</div></div>';
+}
+function eventStartMinute(form) {
+  const {start,startHour,startMinute}=form.elements;
+  if (start) return readClock(start.value);
+  const hour=Number(startHour.value), minute=Number(startMinute.value);
+  if (!/^\d{1,2}$/.test(startHour.value)||!/^\d{1,2}$/.test(startMinute.value)||hour>templateMaxHour()||minute>templateBlockStart.maxMinute) return NaN;
+  return planningMinute((hour*60+minute)%1440,boundary());
 }
 
 function eventEditor(item=null, context={}) {
@@ -718,8 +767,7 @@ function eventEditor(item=null, context={}) {
   const end=editorEndClock(hm(start)+duration);
   const timeAttrs=prefs.extendedDay?' pattern="'+inputClockPattern+'" placeholder="例如 26:00"':"";
   const startInput='<input id="time-start" type="'+inputClockType()+'" name="start" value="'+esc(start)+'"'+timeAttrs+' required>';
-  const startField=context.template?'<div data-event-fields="start"><div class="field-top"><label for="time-start" data-start-label>开始</label>'+
-    templateStartPicker()+'</div>'+startInput+'</div>':'<div class="time-input" data-event-fields="start"><label><span data-start-label>开始</span>'+startInput+'</label></div>';
+  const startField=context.template?templateStartPicker(start):'<div class="time-input" data-event-fields="start"><label><span data-start-label>开始</span>'+startInput+'</label></div>';
   dialog(dialogForm("event",context.template?"编辑模板时间块":existing?"编辑日程":"新建日程",
     '<div class="event-editor-grid">'+(!context.template?'<aside id="day-occupancy" class="panel"><div data-axis></div><div id="slots" class="slot-list" aria-live="polite" hidden></div></aside>':"")+
     '<div class="editor-fields">'+(linked?'<p class="muted">来自计划 · '+esc(linked.title)+'</p>':"")+
@@ -730,6 +778,7 @@ function eventEditor(item=null, context={}) {
     button(timing?"改用结束":"改用时长","timing-mode")+'</div><input id="time-end" name="timeEnd" type="'+(timing?"number":inputClockType())+'" value="'+
     esc(timing?duration:end)+'" '+(timing?"min=1 max=1440":timeAttrs)+' required></div><input type="hidden" name="timing" value="'+(timing?"duration":"end")+'">'+
     '<div data-event-fields="float-duration">'+field("floatMinutes","持续分钟",duration,"number","min=1 max=1440 required")+'</div></div>'+
+    (context.template&&!templateDraft.apply?select("templateGroupId","可选选项组",[["","始终套用"],...templateDraft.groups.map(group=>[group.id,group.name])],item.templateGroupId||""):"")+
     '<div class="event-options"><label class="checkbox"><input name="allDay" type="checkbox"'+check(item.allDay)+'>全天</label>'+
     '<label class="checkbox"><input name="point" type="checkbox"'+check(point)+'>时刻</label>'+
     '<label class="checkbox"><input name="flexible" type="checkbox"'+check(item.flexible)+'>不定时</label>'+
@@ -793,7 +842,7 @@ function renderOccupancy(form) {
     }).join("")+proposed+preview+'</div>';
 }
 function durationFrom(form) {
-  const difference=readClock(form.elements.timeEnd.value,true)-readClock(form.elements.start.value);
+  const difference=readClock(form.elements.timeEnd.value,true)-eventStartMinute(form);
   const amount=form.elements.timing.value==="duration"?Number(form.elements.timeEnd.value):
     difference===1440?1440:(difference+1440)%1440;
   return Number.isFinite(amount) && amount > 0 ? amount : 30;
@@ -808,7 +857,7 @@ function toggleTiming(form) {
   else {
     input.removeAttribute("min");input.removeAttribute("max");
     if (prefs.extendedDay) {input.pattern=inputClockPattern;input.placeholder="例如 26:00";}
-    const start=readClock(form.elements.start.value);
+    const start=eventStartMinute(form);
     input.value=Number.isFinite(start)?editorEndClock(start+amount):"";
   }
   $("#ends-label").textContent=next==="duration"?"持续分钟":"结束";
@@ -861,17 +910,20 @@ function placeTemplateBlock(block,date) {
   const entry={...block,date:civil,point:isPoint(block),endDate:undefined};
   return {...entry,endDate:eventEndDate(entry)};
 }
+function includedTemplateBlocks() {
+  return templateDraft.blocks.filter(block=>!templateDraft.excludedGroups.has(block.templateGroupId));
+}
 function shiftedTemplateBlocks() {
-  const {blocks,shiftMinutes}=templateDraft;
+  const {shiftMinutes}=templateDraft, blocks=includedTemplateBlocks();
   return shiftMinutes?shiftTemplateBlocks(blocks,shiftMinutes,boundary()):blocks;
 }
 function templateShiftLimits() {
   const first=boundary(), last=first+1439;
-  const starts=templateDraft.blocks.filter(clocked).map(block=>planningMinute(hm(block.start||""),first));
+  const starts=includedTemplateBlocks().filter(clocked).map(block=>planningMinute(hm(block.start||""),first));
   if (!starts.length||!starts.every(start=>start>=first&&start<=last)) return [0,0];
   return [first-Math.min(...starts),last-Math.max(...starts)];
 }
-function updateTemplateShift(form,requested,control) {
+function updateTemplateShift(form,requested,control,refresh=false) {
   const [min,max]=templateShiftLimits();
   const offset=Math.max(min,Math.min(max,requested));
   const {shiftRange,shiftAmount}=form.elements;
@@ -882,9 +934,10 @@ function updateTemplateShift(form,requested,control) {
   }
   shiftRange.value=offset;
   if (control!==shiftAmount) shiftAmount.value=offset;
-  if (offset!==templateDraft.shiftMinutes) {
+  if (refresh||offset!==templateDraft.shiftMinutes) {
     templateDraft.shiftMinutes=offset;
     form.querySelector("#template-preview").innerHTML=templatePreview();
+    form.querySelector("[data-template-apply]").disabled=!includedTemplateBlocks().length;
   }
   const status=form.querySelector("#template-shift-status");
   status.hidden=offset===requested;
@@ -906,31 +959,60 @@ function templatePreview() {
     '</div><div class="cols '+(apply?"":"template-only")+'"><section><h2>'+ (apply?"待套用时间表":"模板时间表")+'</h2>'+agenda(entries,{date,draft:true,source})+
     '</section>'+(apply?'<section><h2>已有安排</h2>'+agenda(existing,{date,compact:true,source})+'</section>':"")+'</div>';
 }
+function templateAppearance(item) {
+  const hasColor=Boolean(hex(item.color));
+  return '<details class="template-appearance"'+(item.appearanceOpen?' open':'')+'><summary>模板颜色、标签和图标</summary><div class="stack">'+
+    '<label class="checkbox"><input type="checkbox" name="useTemplateColor"'+check(hasColor)+'>自定义模板颜色</label>'+
+    tagColourField({color:item.color||tagColours(item.tag).accent},"模板配色",' data-template-colour'+(hasColor?'':' hidden disabled'))+
+    tagFields(item)+iconField(item)+'</div></details>';
+}
+function templateGroups() {
+  const {groups,groupsOpen,excludedGroups,apply}=templateDraft;
+  if (apply) return groups.length?'<fieldset class="tag-field"><legend>可选选项组</legend><div class="row">'+groups.map(group=>
+    '<label class="checkbox"><input type="checkbox" data-change="template-include-group" value="'+esc(group.id)+'"'+check(!excludedGroups.has(group.id))+'>'+esc(group.name)+'</label>').join("")+'</div></fieldset>':"";
+  return '<details class="template-groups"'+(groupsOpen?' open':'')+'><summary>可选选项组（'+groups.length+'）</summary><div class="small-stack">'+groups.map((group,index)=>
+    '<div class="template-group-row"><input type="text" data-template-group="'+esc(group.id)+'" aria-label="组 '+(index+1)+' 名称" maxlength="32" value="'+esc(group.name)+'">'+
+    button("移除组","remove-template-group",group.id,"danger")+'</div>').join("")+
+    '<div>'+button("＋ 新增组","add-template-group","","quiet")+'</div></div></details>';
+}
 function templateView() {
   if (!templateDraft) return heading("日模板");
   const {title:name,date,apply,shiftMinutes}=templateDraft;
   const range=Math.max(templateShift.sliderHalfRangeMinutes,Math.abs(shiftMinutes));
   return '<form id="template-form" class="stack" data-form="template">'+heading(apply?"套用日模板":"编辑日模板")+
-    (apply?field("date","套用日期",date,"date","required"):field("title","模板名称",name,"text","required"))+
+    (apply?templateIdentity(templateDraft)+'<div class="template-apply-options">'+field("date","套用日期",date,"date","required")+templateGroups()+'</div>':
+      field("title","模板名称",name,"text","required")+templateAppearance(templateDraft)+templateGroups())+
     (apply?'<div class="template-shift"><label for="template-shift-amount">'+esc(templateShift.label)+'</label><div class="template-shift-controls">'+
       '<input name="shiftRange" type="range" min="'+(-range)+'" max="'+range+'" value="'+shiftMinutes+'" aria-label="'+esc(templateShift.sliderLabel)+'">'+
       '<input id="template-shift-amount" name="shiftAmount" type="text" value="'+shiftMinutes+'">'+
       button(templateShift.resetLabel,"reset-template-shift")+'</div><p id="template-shift-status" class="muted" role="status" hidden></p></div>':"")+
     '<div id="template-preview">'+templatePreview()+'</div>'+
-    '<div class="toolbar">'+button("取消","cancel-template")+'<button class="primary">'+(apply?"套用到当天":"保存模板")+'</button></div></form>';
+    '<div class="toolbar">'+button("取消","cancel-template")+'<button class="primary"'+(apply?' data-template-apply'+(includedTemplateBlocks().length?'':' disabled'):'')+'>'+
+    (apply?"套用到当天":"保存模板")+'</button></div></form>';
 }
 function readTemplateForm() {
   const form=$("#template-form");
   if (!form) return;
   if (form.elements.date) templateDraft.date=form.elements.date.value;
-  if (form.elements.title) templateDraft.title=form.elements.title.value;
+  if (form.elements.title) {
+    const fields=new FormData(form);
+    Object.assign(templateDraft,{title:form.elements.title.value,tag:fields.get("tag")||"",tags:selectedTags(fields),
+      icon:fields.get("icon")||"",color:hex(fields.get("color")),appearanceOpen:form.querySelector(".template-appearance").open,
+      groupsOpen:form.querySelector(".template-groups").open});
+    for (const input of form.querySelectorAll("[data-template-group]")) {
+      const group=templateDraft.groups.find(group=>group.id===input.dataset.templateGroup);
+      if (group&&input.value.trim()) group.name=input.value.trim();
+    }
+  }
 }
 function refreshTemplateDraft() {
-  if (!templateDraft.blocks.some(clocked)) templateDraft.shiftMinutes=0;
+  if (!includedTemplateBlocks().some(clocked)) templateDraft.shiftMinutes=0;
   render();
 }
 function openTemplate(item, apply=false) {
-  templateDraft={id:item?.id||id(),title:item?.title||"",blocks:structuredClone(item?.blocks||[]).map(block=>({...block,id:id()})),date:day,apply,shiftMinutes:templateShift.defaultMinutes};
+  templateDraft={id:item?.id||id(),title:item?.title||"",color:hex(item?.color),tag:item?.tag||"",tags:item?.tags||[],icon:item?.icon||"",
+    groups:Array.isArray(item?.groups)?structuredClone(item.groups):[],excludedGroups:new Set(),
+    blocks:structuredClone(item?.blocks||[]).map(block=>({...block,id:id()})),date:day,apply,shiftMinutes:templateShift.defaultMinutes};
   goto("template-edit");
 }
 async function updateIcs(text,source,feed) {
@@ -1205,7 +1287,10 @@ const clicks = {
     if(activeSourceTag(get("tags",key))||!confirm("移除共用标签？计划和日程会保留。"))return;
     await commit(next=>{
       next.tags=next.tags.filter(t=>t.id!==key);
-      for (const item of [...next.events,...next.plans]) {if(item.tag===key)item.tag="";if(item.tags)item.tags=item.tags.filter(id=>id!==key);}
+      for (const item of [...next.events,...next.plans,...next.templates,...next.templates.flatMap(template=>template.blocks||[])]) {
+        if (item.tag===key) item.tag="";
+        if (item.tags) item.tags=item.tags.filter(id=>id!==key);
+      }
     });
     for(const filter of Object.values(filters)) filter.delete(key);
     editor.close();render();
@@ -1228,6 +1313,22 @@ const clicks = {
     notice("已删除日模板");
   },
   "template-from-day":()=>openTemplate({title:shortDay(day)+"模板",blocks:agendaEvents(data.events,day).filter(e=>!e.source&&itemDay(e)===day)}),
+  "add-template-group":()=>{
+    readTemplateForm();
+    const groups=templateDraft.groups;
+    let number=groups.length+1;
+    while (groups.some(group=>group.name==="组"+number)) number++;
+    const key=id();
+    groups.push({id:key,name:"组"+number});
+    render();
+    app.querySelector('[data-template-group="'+key+'"]')?.select();
+  },
+  "remove-template-group":key=>{
+    readTemplateForm();
+    templateDraft.groups=templateDraft.groups.filter(group=>group.id!==key);
+    for (const block of templateDraft.blocks) if (block.templateGroupId===key) delete block.templateGroupId;
+    render();
+  },
   "reset-template-shift":(_,target)=>updateTemplateShift(target.form,0),
   "new-template-block":()=>{
     readTemplateForm();
@@ -1237,8 +1338,8 @@ const clicks = {
   },
   "edit-template-block":key=>{
     readTemplateForm();
-    const blocks=shiftedTemplateBlocks(), index=blocks.findIndex(block=>block.id===key);
-    if(index>=0)eventEditor(placeTemplateBlock(blocks[index],templateDraft.date),{template:true,index});
+    const block=shiftedTemplateBlocks().find(block=>block.id===key), index=templateDraft.blocks.findIndex(block=>block.id===key);
+    if(block)eventEditor(placeTemplateBlock(block,templateDraft.date),{template:true,index});
   },
   "remove-template-block":key=>{readTemplateForm();templateDraft.blocks=templateDraft.blocks.filter(block=>block.id!==key);refreshTemplateDraft();},
   "cancel-template":()=>{templateDraft=null;goto("templates");},
@@ -1255,6 +1356,10 @@ document.addEventListener("pointerdown",event=>{
   if (event.target.closest('[data-action="format-note"]')) event.preventDefault();
 });
 document.addEventListener("keydown",event=>{
+  if (event.key==="Enter"&&event.target.hasAttribute("data-template-group")) {
+    event.preventDefault();
+    event.target.blur();
+  }
   if (event.key==="Enter"&&["shiftAmount","shiftRange"].includes(event.target.name)&&event.target.form?.id==="template-form") {
     event.preventDefault();
     event.target.form.querySelector('[data-action="reset-template-shift"]')?.focus();
@@ -1323,7 +1428,7 @@ document.addEventListener("input",event=>{
     const value=event.target.value.trim(), amount=Number(value);
     if (/^[+-]?\d+$/.test(value)&&Number.isSafeInteger(amount)) updateTemplateShift(form,amount,event.target);
   }
-  if (form?.dataset.form==="tag") {
+  if (form?.dataset.form==="tag"||(form?.dataset.form==="template"&&form.elements.color)) {
     if (event.target.name==="color") setTagColour(form,event.target.value);
     else if (/^rgb[0-2]$/.test(event.target.name)) {
       const channels=[0,1,2].map(i=>form.elements["rgb"+i]);
@@ -1363,13 +1468,19 @@ document.addEventListener("change",async event=>{
     else if (action==="slot") {await openArchive(target.value);render();}
     else if (action==="note-color") formatNote("foreColor",target.value);
     else if (action==="note-size" && /^[235]$/.test(target.value)) formatNote("fontSize",target.value);
-    else if (target.name==="quickStart"&&target.form?.dataset.form==="event"&&target.value) {
-      target.form.elements.start.value=target.value;
+    else if (target.dataset.timePart&&target.form?.dataset.form==="event"&&target.value) {
+      target.form.elements[target.dataset.timePart].value=target.value;
       target.value="";
-      adjustEventForm(target.form,"start");
     } else if (target.form?.dataset.form==="event"&&["allDay","point","flexible","reminder","useDue","usePriority","start","timeEnd","date"].includes(target.name)) {
       if (["allDay","point","flexible","start","timeEnd","date"].includes(target.name)) clearSlotSuggestions(target.form);
       adjustEventForm(target.form,target.name);
+    } else if (action==="template-include-group") {
+      if (target.checked) templateDraft.excludedGroups.delete(target.value);
+      else templateDraft.excludedGroups.add(target.value);
+      updateTemplateShift(target.form,templateDraft.shiftMinutes,undefined,true);
+    } else if (target.form?.id==="template-form"&&target.name==="useTemplateColor") {
+      const colour=target.form.querySelector("[data-template-colour]");
+      colour.disabled=colour.hidden=!target.checked;
     } else if (target.form?.id==="template-form"&&target.name==="shiftAmount") {
       target.value=templateDraft.shiftMinutes;
     } else if (target.form?.dataset.form==="template"&&target.name==="date"&&target.value) {
@@ -1420,7 +1531,8 @@ async function saveForm(form, fields, value) {
     const {item,context}=options.get("event"), allDay=fields.has("allDay"), point=fields.has("point"), flexible=fields.has("flexible");
     let schedule={date:value.date,start:allDay?"00:00":"",end:allDay?"00:00":"",allDay,point,flexible,endDate:shiftDay(value.date,1)};
     if (!allDay&&!flexible) {
-      const start=readClock(value.start);
+      const start=eventStartMinute(form);
+      if (context.template&&!Number.isFinite(start)) throw new Error("小时须在 0–"+templateMaxHour()+"，分钟须在 0–60");
       let end=point?start:value.timing==="duration"?start+Number(value.timeEnd):readClock(value.timeEnd,true);
       if (!Number.isFinite(start)||!Number.isFinite(end)) throw new Error(prefs.extendedDay?"开始时间须在 06:00–29:59，结束时间可到 30:00":"请输入有效时间");
       if (!point&&start===end) throw new Error("开始和结束不能相同");
@@ -1435,6 +1547,7 @@ async function saveForm(form, fields, value) {
       reminder:{enabled:form.elements.reminder?.checked??false,urgent:value.reminderKind?value.reminderKind==="urgent":!!item.reminder?.urgent,
         minutes:Number(value.reminderBefore??item.reminder?.minutes??10)}};
     if (context.template) {
+      if (form.elements.templateGroupId) entry.templateGroupId=value.templateGroupId||undefined;
       const offset=templateDraft.shiftMinutes;
       templateDraft.blocks[context.index]=offset&&clocked(entry)?shiftTemplateBlocks([entry],-offset,boundary())[0]:entry;
       editor.close();refreshTemplateDraft();return;
@@ -1447,10 +1560,12 @@ async function saveForm(form, fields, value) {
     if (!templateDraft.blocks.length) throw new Error("请添加至少一个时间块");
     if (templateDraft.apply) {
       const date=templateDraft.date;
-      const pending=shiftedTemplateBlocks().map(({source,externalUid,...block})=>({...placeTemplateBlock(block,date),id:id(),completedAt:null,ignoreConflict:false}));
+      const pending=shiftedTemplateBlocks().map(({source,externalUid,templateGroupId,...block})=>({...placeTemplateBlock(block,date),id:id(),completedAt:null,ignoreConflict:false}));
+      if (!pending.length) throw new Error("请至少选择一个要套用的时间块");
       await commit(next=>next.events.push(...pending));day=date;goto("today");
     } else {
-      await setItem("templates",{id:templateDraft.id,title:templateDraft.title,blocks:templateDraft.blocks});goto("templates");
+      const {id,title,blocks,tag,tags,icon,color,groups}=templateDraft;
+      await setItem("templates",{id,title,blocks,tag,tags,icon,color,groups});goto("templates");
     }
     templateDraft=null;
   }
