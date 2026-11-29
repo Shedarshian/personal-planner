@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.9.2",
+  "revision": "0.9.3",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -781,7 +781,7 @@
     }
   },
   "sharedRules": {
-    "tags": "Stable tag IDs shared by events and plans. Primary tag supplies row color. Month visibility only filters month events.",
+    "tags": "Stable tag IDs shared by events and plans. Imported calendars get an editable source tag. Primary tag supplies row color. Month visibility only filters month events.",
     "conflicts": {
       "placement": "absolute marker between adjacent clock cells",
       "occupiesSpace": false,
@@ -17232,7 +17232,7 @@
     {
       "id": "calendar-sources",
       "label": "日历导入",
-      "caption": "可导入 .ics 文件和订阅。新版家中服务可读取 Eventernote。",
+      "caption": "导入文件或订阅会生成可编辑的来源标签。",
       "image": "06-calendar-sources.png",
       "tab": "日历",
       "commandBar": true,
@@ -17247,6 +17247,9 @@
         "refreshFeed",
         "openFeedUrl"
       ],
+      "state": {
+        "attachSourceTag": true
+      },
       "views": {
         "desktop": {
           "label": "桌面 · 日历导入",
@@ -17509,7 +17512,19 @@
               "type": "text",
               "position": [
                 23,
-                133
+                125
+              ],
+              "value": "导入后可在「标签」中编辑来源标签。",
+              "size": 17,
+              "color": "$muted",
+              "weight": 400
+            },
+            {
+              "id": "text-022",
+              "type": "text",
+              "position": [
+                23,
+                160
               ],
               "value": "导入 .ics",
               "size": 24,
@@ -17517,7 +17532,7 @@
               "weight": 700
             },
             {
-              "id": "component-022",
+              "id": "component-023",
               "type": "component",
               "role": "chip",
               "props": {
@@ -17526,11 +17541,11 @@
               },
               "children": [
                 {
-                  "id": "rect-023",
+                  "id": "rect-024",
                   "type": "rect",
                   "bounds": [
                     23,
-                    170,
+                    196,
                     132,
                     35
                   ],
@@ -17540,11 +17555,11 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-024",
+                  "id": "text-025",
                   "type": "text",
                   "position": [
                     35,
-                    176
+                    202
                   ],
                   "value": "选择日历文件",
                   "size": 18,
@@ -17554,27 +17569,27 @@
               ]
             },
             {
-              "id": "line-025",
+              "id": "line-026",
               "type": "line",
               "points": [
                 [
                   22,
-                  220
+                  246
                 ],
                 [
                   1006,
-                  220
+                  246
                 ]
               ],
               "color": "$border",
               "strokeWidth": 2
             },
             {
-              "id": "text-026",
+              "id": "text-027",
               "type": "text",
               "position": [
                 23,
-                234
+                260
               ],
               "value": "订阅日历",
               "size": 23,
@@ -17582,7 +17597,7 @@
               "weight": 700
             },
             {
-              "id": "component-027",
+              "id": "component-028",
               "type": "component",
               "role": "field",
               "props": {
@@ -17591,11 +17606,11 @@
               },
               "children": [
                 {
-                  "id": "text-028",
+                  "id": "text-029",
                   "type": "text",
                   "position": [
                     23,
-                    267
+                    293
                   ],
                   "value": "名称",
                   "size": 19,
@@ -17603,11 +17618,11 @@
                   "weight": 700
                 },
                 {
-                  "id": "rect-029",
+                  "id": "rect-030",
                   "type": "rect",
                   "bounds": [
                     23,
-                    294,
+                    320,
                     610,
                     43
                   ],
@@ -17617,11 +17632,11 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-030",
+                  "id": "text-031",
                   "type": "text",
                   "position": [
                     35,
-                    301
+                    327
                   ],
                   "value": "Eventernote",
                   "size": 22,
@@ -17631,7 +17646,7 @@
               ]
             },
             {
-              "id": "component-031",
+              "id": "component-032",
               "type": "component",
               "role": "field",
               "props": {
@@ -17640,11 +17655,11 @@
               },
               "children": [
                 {
-                  "id": "text-032",
+                  "id": "text-033",
                   "type": "text",
                   "position": [
                     23,
-                    344
+                    370
                   ],
                   "value": "HTTPS 或 webcal 网址",
                   "size": 19,
@@ -17652,11 +17667,11 @@
                   "weight": 700
                 },
                 {
-                  "id": "rect-033",
+                  "id": "rect-034",
                   "type": "rect",
                   "bounds": [
                     23,
-                    371,
+                    397,
                     610,
                     43
                   ],
@@ -17666,11 +17681,11 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-034",
+                  "id": "text-035",
                   "type": "text",
                   "position": [
                     35,
-                    378
+                    404
                   ],
                   "value": "https://www.eventernote.com/…",
                   "size": 22,
@@ -17680,7 +17695,7 @@
               ]
             },
             {
-              "id": "component-035",
+              "id": "component-036",
               "type": "component",
               "role": "chip",
               "props": {
@@ -17689,11 +17704,11 @@
               },
               "children": [
                 {
-                  "id": "rect-036",
+                  "id": "rect-037",
                   "type": "rect",
                   "bounds": [
                     23,
-                    431,
+                    457,
                     143,
                     35
                   ],
@@ -17703,11 +17718,11 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-037",
+                  "id": "text-038",
                   "type": "text",
                   "position": [
                     35,
-                    438
+                    464
                   ],
                   "value": "新增订阅并刷新",
                   "size": 17,
@@ -17717,11 +17732,11 @@
               ]
             },
             {
-              "id": "rect-038",
+              "id": "rect-039",
               "type": "rect",
               "bounds": [
                 23,
-                480,
+                506,
                 982,
                 83
               ],
@@ -17731,11 +17746,11 @@
               "strokeWidth": 2
             },
             {
-              "id": "text-039",
+              "id": "text-040",
               "type": "text",
               "position": [
                 34,
-                492
+                518
               ],
               "value": "连接家中服务可刷新 Eventernote",
               "size": 16,
@@ -17743,11 +17758,11 @@
               "weight": 700
             },
             {
-              "id": "text-040",
+              "id": "text-041",
               "type": "text",
               "position": [
                 34,
-                524
+                550
               ],
               "value": "日历源链接 · 另存为 .ics 后导入",
               "size": 16,
@@ -17755,7 +17770,7 @@
               "weight": 700
             },
             {
-              "id": "component-041",
+              "id": "component-042",
               "type": "component",
               "role": "command-bar",
               "props": {
@@ -17763,7 +17778,7 @@
               },
               "children": [
                 {
-                  "id": "line-042",
+                  "id": "line-043",
                   "type": "line",
                   "points": [
                     [
@@ -17779,7 +17794,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "rect-043",
+                  "id": "rect-044",
                   "type": "rect",
                   "bounds": [
                     23,
@@ -17793,7 +17808,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-044",
+                  "id": "text-045",
                   "type": "text",
                   "position": [
                     33,
@@ -17805,7 +17820,7 @@
                   "weight": 400
                 },
                 {
-                  "id": "component-045",
+                  "id": "component-046",
                   "type": "component",
                   "role": "chip",
                   "props": {
@@ -17814,7 +17829,7 @@
                   },
                   "children": [
                     {
-                      "id": "rect-046",
+                      "id": "rect-047",
                       "type": "rect",
                       "bounds": [
                         929,
@@ -17828,7 +17843,7 @@
                       "strokeWidth": 2
                     },
                     {
-                      "id": "text-047",
+                      "id": "text-048",
                       "type": "text",
                       "position": [
                         941,
@@ -18122,7 +18137,19 @@
               "type": "text",
               "position": [
                 23,
-                133
+                125
+              ],
+              "value": "导入后可在「标签」中编辑来源标签。",
+              "size": 17,
+              "color": "$muted",
+              "weight": 400
+            },
+            {
+              "id": "text-023",
+              "type": "text",
+              "position": [
+                23,
+                160
               ],
               "value": "导入 .ics",
               "size": 24,
@@ -18130,7 +18157,7 @@
               "weight": 700
             },
             {
-              "id": "component-023",
+              "id": "component-024",
               "type": "component",
               "role": "chip",
               "props": {
@@ -18139,11 +18166,11 @@
               },
               "children": [
                 {
-                  "id": "rect-024",
+                  "id": "rect-025",
                   "type": "rect",
                   "bounds": [
                     23,
-                    170,
+                    196,
                     132,
                     35
                   ],
@@ -18153,11 +18180,11 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-025",
+                  "id": "text-026",
                   "type": "text",
                   "position": [
                     35,
-                    176
+                    202
                   ],
                   "value": "选择日历文件",
                   "size": 18,
@@ -18167,27 +18194,27 @@
               ]
             },
             {
-              "id": "line-026",
+              "id": "line-027",
               "type": "line",
               "points": [
                 [
                   22,
-                  220
+                  246
                 ],
                 [
                   378,
-                  220
+                  246
                 ]
               ],
               "color": "$border",
               "strokeWidth": 2
             },
             {
-              "id": "text-027",
+              "id": "text-028",
               "type": "text",
               "position": [
                 23,
-                234
+                260
               ],
               "value": "订阅日历",
               "size": 23,
@@ -18195,7 +18222,7 @@
               "weight": 700
             },
             {
-              "id": "component-028",
+              "id": "component-029",
               "type": "component",
               "role": "field",
               "props": {
@@ -18204,11 +18231,11 @@
               },
               "children": [
                 {
-                  "id": "text-029",
+                  "id": "text-030",
                   "type": "text",
                   "position": [
                     23,
-                    267
+                    293
                   ],
                   "value": "名称",
                   "size": 19,
@@ -18216,11 +18243,11 @@
                   "weight": 700
                 },
                 {
-                  "id": "rect-030",
+                  "id": "rect-031",
                   "type": "rect",
                   "bounds": [
                     23,
-                    294,
+                    320,
                     354,
                     43
                   ],
@@ -18230,11 +18257,11 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-031",
+                  "id": "text-032",
                   "type": "text",
                   "position": [
                     35,
-                    301
+                    327
                   ],
                   "value": "Eventernote",
                   "size": 22,
@@ -18244,7 +18271,7 @@
               ]
             },
             {
-              "id": "component-032",
+              "id": "component-033",
               "type": "component",
               "role": "field",
               "props": {
@@ -18253,11 +18280,11 @@
               },
               "children": [
                 {
-                  "id": "text-033",
+                  "id": "text-034",
                   "type": "text",
                   "position": [
                     23,
-                    344
+                    370
                   ],
                   "value": "HTTPS 或 webcal 网址",
                   "size": 19,
@@ -18265,11 +18292,11 @@
                   "weight": 700
                 },
                 {
-                  "id": "rect-034",
+                  "id": "rect-035",
                   "type": "rect",
                   "bounds": [
                     23,
-                    371,
+                    397,
                     354,
                     43
                   ],
@@ -18279,11 +18306,11 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-035",
+                  "id": "text-036",
                   "type": "text",
                   "position": [
                     35,
-                    378
+                    404
                   ],
                   "value": "https://www.eventernote.com/…",
                   "size": 22,
@@ -18293,7 +18320,7 @@
               ]
             },
             {
-              "id": "component-036",
+              "id": "component-037",
               "type": "component",
               "role": "chip",
               "props": {
@@ -18302,11 +18329,11 @@
               },
               "children": [
                 {
-                  "id": "rect-037",
+                  "id": "rect-038",
                   "type": "rect",
                   "bounds": [
                     23,
-                    431,
+                    457,
                     143,
                     35
                   ],
@@ -18316,11 +18343,11 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-038",
+                  "id": "text-039",
                   "type": "text",
                   "position": [
                     35,
-                    438
+                    464
                   ],
                   "value": "新增订阅并刷新",
                   "size": 17,
@@ -18330,11 +18357,11 @@
               ]
             },
             {
-              "id": "rect-039",
+              "id": "rect-040",
               "type": "rect",
               "bounds": [
                 23,
-                480,
+                506,
                 354,
                 83
               ],
@@ -18344,11 +18371,11 @@
               "strokeWidth": 2
             },
             {
-              "id": "text-040",
+              "id": "text-041",
               "type": "text",
               "position": [
                 34,
-                492
+                518
               ],
               "value": "连接家中服务可刷新 Eventernote",
               "size": 16,
@@ -18356,11 +18383,11 @@
               "weight": 700
             },
             {
-              "id": "text-041",
+              "id": "text-042",
               "type": "text",
               "position": [
                 34,
-                524
+                550
               ],
               "value": "日历源链接 · 另存为 .ics 后导入",
               "size": 16,
@@ -18368,7 +18395,7 @@
               "weight": 700
             },
             {
-              "id": "component-042",
+              "id": "component-043",
               "type": "component",
               "role": "command-bar",
               "props": {
@@ -18376,7 +18403,7 @@
               },
               "children": [
                 {
-                  "id": "line-043",
+                  "id": "line-044",
                   "type": "line",
                   "points": [
                     [
@@ -18392,7 +18419,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "rect-044",
+                  "id": "rect-045",
                   "type": "rect",
                   "bounds": [
                     23,
@@ -18406,7 +18433,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-045",
+                  "id": "text-046",
                   "type": "text",
                   "position": [
                     33,
@@ -18418,7 +18445,7 @@
                   "weight": 400
                 },
                 {
-                  "id": "component-046",
+                  "id": "component-047",
                   "type": "component",
                   "role": "chip",
                   "props": {
@@ -18427,7 +18454,7 @@
                   },
                   "children": [
                     {
-                      "id": "rect-047",
+                      "id": "rect-048",
                       "type": "rect",
                       "bounds": [
                         317,
@@ -18441,7 +18468,7 @@
                       "strokeWidth": 2
                     },
                     {
-                      "id": "text-048",
+                      "id": "text-049",
                       "type": "text",
                       "position": [
                         329,
@@ -18463,7 +18490,7 @@
     {
       "id": "tags",
       "label": "标签管理",
-      "caption": "从主导航的标签进入。日程和计划共用同一套标签。",
+      "caption": "日程和计划共用同一套标签。导入来源也可以改名、配色和设置月历显示。",
       "image": "07-tags.png",
       "tab": "标签",
       "commandBar": true,
@@ -18910,7 +18937,7 @@
                 809,
                 234
               ],
-              "value": "编辑    移除",
+              "value": "编辑",
               "size": 19,
               "color": "$accent",
               "weight": 400
@@ -19036,7 +19063,7 @@
                 809,
                 289
               ],
-              "value": "编辑    移除",
+              "value": "编辑",
               "size": 19,
               "color": "$accent",
               "weight": 400
@@ -19162,7 +19189,7 @@
                 809,
                 344
               ],
-              "value": "编辑    移除",
+              "value": "编辑",
               "size": 19,
               "color": "$accent",
               "weight": 400
@@ -19288,7 +19315,7 @@
                 809,
                 399
               ],
-              "value": "编辑    移除",
+              "value": "编辑",
               "size": 19,
               "color": "$accent",
               "weight": 400
@@ -19414,7 +19441,7 @@
                 809,
                 454
               ],
-              "value": "编辑    移除",
+              "value": "编辑",
               "size": 19,
               "color": "$accent",
               "weight": 400
@@ -19440,7 +19467,7 @@
               "type": "component",
               "role": "chip",
               "props": {
-                "label": "游玩",
+                "label": "课程日历",
                 "tone": "rest"
               },
               "children": [
@@ -19450,7 +19477,7 @@
                   "bounds": [
                     23,
                     505,
-                    64,
+                    104,
                     35
                   ],
                   "fill": "#ffdcc2",
@@ -19465,7 +19492,7 @@
                     35,
                     510
                   ],
-                  "value": "游玩",
+                  "value": "课程日历",
                   "size": 20,
                   "color": "#633211",
                   "weight": 700
@@ -19479,7 +19506,7 @@
                 268,
                 509
               ],
-              "value": "3",
+              "value": "9",
               "size": 21,
               "color": "$ink",
               "weight": 400
@@ -19491,7 +19518,7 @@
                 395,
                 509
               ],
-              "value": "1",
+              "value": "0",
               "size": 21,
               "color": "$ink",
               "weight": 400
@@ -19540,13 +19567,25 @@
                 809,
                 509
               ],
-              "value": "编辑    移除",
+              "value": "编辑",
               "size": 19,
               "color": "$accent",
               "weight": 400
             },
             {
-              "id": "line-086",
+              "id": "text-086",
+              "type": "text",
+              "position": [
+                157,
+                511
+              ],
+              "value": "日历来源",
+              "size": 16,
+              "color": "$muted",
+              "weight": 400
+            },
+            {
+              "id": "line-087",
               "type": "line",
               "points": [
                 [
@@ -19562,7 +19601,7 @@
               "strokeWidth": 2
             },
             {
-              "id": "component-087",
+              "id": "component-088",
               "type": "component",
               "role": "command-bar",
               "props": {
@@ -19570,7 +19609,7 @@
               },
               "children": [
                 {
-                  "id": "line-088",
+                  "id": "line-089",
                   "type": "line",
                   "points": [
                     [
@@ -19586,7 +19625,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "rect-089",
+                  "id": "rect-090",
                   "type": "rect",
                   "bounds": [
                     23,
@@ -19600,7 +19639,7 @@
                   "strokeWidth": 2
                 },
                 {
-                  "id": "text-090",
+                  "id": "text-091",
                   "type": "text",
                   "position": [
                     33,
@@ -19612,7 +19651,7 @@
                   "weight": 400
                 },
                 {
-                  "id": "component-091",
+                  "id": "component-092",
                   "type": "component",
                   "role": "chip",
                   "props": {
@@ -19621,7 +19660,7 @@
                   },
                   "children": [
                     {
-                      "id": "rect-092",
+                      "id": "rect-093",
                       "type": "rect",
                       "bounds": [
                         929,
@@ -19635,7 +19674,7 @@
                       "strokeWidth": 2
                     },
                     {
-                      "id": "text-093",
+                      "id": "text-094",
                       "type": "text",
                       "position": [
                         941,
@@ -20474,7 +20513,7 @@
               "type": "component",
               "role": "chip",
               "props": {
-                "label": "游玩",
+                "label": "课程日历",
                 "tone": "rest"
               },
               "children": [
@@ -20484,7 +20523,7 @@
                   "bounds": [
                     23,
                     446,
-                    60,
+                    88,
                     35
                   ],
                   "fill": "#ffdcc2",
@@ -20497,10 +20536,10 @@
                   "type": "text",
                   "position": [
                     35,
-                    452
+                    453
                   ],
-                  "value": "游玩",
-                  "size": 18,
+                  "value": "课程日历",
+                  "size": 16,
                   "color": "#633211",
                   "weight": 700
                 }
@@ -20510,10 +20549,10 @@
               "id": "text-068",
               "type": "text",
               "position": [
-                100,
+                119,
                 454
               ],
-              "value": "3 日程 · 1 计划",
+              "value": "日历来源",
               "size": 13,
               "color": "$muted",
               "weight": 400
@@ -63506,7 +63545,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.9.2",
+                  "value": "软件版本 v0.9.3",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -64106,7 +64145,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.9.2",
+                  "value": "软件版本 v0.9.3",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400

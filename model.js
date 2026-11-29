@@ -34,6 +34,47 @@ export function normalize(input) {
   return result;
 }
 
+export const sourceTagId = source => source ? "calendar-source:"+source : "";
+
+function sourceName(source, feed) {
+  let name=String(feed?.name??"").trim();
+  if (source.startsWith("file:")) name=source.slice(5).replace(/\.ics$/i, "").trim();
+  else if ((!name||name==="订阅日历")&&typeof feed?.url==="string") {
+    try { name=new URL(feed.url.replace(/^webcal:/i,"https:")).hostname.replace(/^www\./i, ""); }
+    catch {}
+  }
+  return Array.from(name||"导入日历").slice(0,40).join("");
+}
+
+export function ensureSourceTags(data) {
+  const sources = new Map(data.feeds.filter(feed=>feed.id).map(feed=>[feed.id,feed]));
+  for (const item of data.events) {
+    if (typeof item.source==="string"&&item.source&&!sources.has(item.source)) sources.set(item.source,null);
+  }
+  if (!sources.size) return false;
+
+  const known = new Set(data.tags.map(tag=>tag.id));
+  const tones=Object.keys(defaultNames);
+  let changed=false;
+  for (const [source,feed] of sources) {
+    const key=sourceTagId(source);
+    if (known.has(key)) continue;
+    const hash=Array.from(source).reduce((value,char)=>(value*31+char.codePointAt(0))>>>0,0);
+    data.tags.push({id:key,name:sourceName(source,feed),tone:tones[hash%tones.length],month:true,importSource:source});
+    known.add(key);
+    changed=true;
+  }
+  data.events=data.events.map(item=>{
+    if (!sources.has(item.source)) return item;
+    const key=sourceTagId(item.source), main=known.has(item.tag)?item.tag:key;
+    const tags=Array.isArray(item.tags)?item.tags:[];
+    if (main===item.tag&&tags.includes(key)) return item;
+    changed=true;
+    return {...item,tag:main,tags:tags.includes(key)?tags:[...tags,key]};
+  });
+  return changed;
+}
+
 export function isPoint(event) {
   return event.point ?? (!event.allDay && !event.flexible && !!event.start && event.start===event.end && event.endDate===event.date);
 }

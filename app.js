@@ -1,8 +1,9 @@
 import {id, dateKey, localDate, shiftDay, hm, clock, isPoint, eventEndDate, eventMoments, eventsOn,
-  availableSlots, dayIntervals, canonicalJSON, mergeArchives, newData, normalize, writeIcs, fromIcs, overlap} from "./model.js?v=0.9";
+  availableSlots, dayIntervals, canonicalJSON, mergeArchives, newData, normalize, sourceTagId, ensureSourceTags,
+  writeIcs, fromIcs, overlap} from "./model.js?v=0.9.3";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.9.2").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.9.3").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.9").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
@@ -98,7 +99,7 @@ async function api(path, options={}) {
   });
   if (!response.ok) {
     if (response.status===401) throw new Error("访问密钥无效");
-    if (response.status===409) throw new Error("另一设备已修改数据，请重新进入家中会话后重试");
+    if (response.status===409) throw Object.assign(new Error("另一设备已修改数据，请重新进入家中会话后重试"),{status:409});
     const error = await response.json().catch(()=>({}));
     throw new Error(error.error || `连接失败（${response.status}）`);
   }
@@ -108,6 +109,7 @@ async function commit(update) {
   if (saving) throw new Error("上一条修改正在保存");
   const next = structuredClone(data);
   update(next);
+  ensureSourceTags(next);
   saving = true;
   try {
     if (mode === "home") {
@@ -147,9 +149,19 @@ function localSlots() {
   try {previous=normalize(read("pp.data",newData()));} catch {previous=newData();}
   return [{id:"local-main",name:"本机默认",revision:0,data:previous}];
 }
+function preparedArchive(record) {
+  const value=normalize(record.data);
+  return {data:value,revision:record.revision,upgraded:ensureSourceTags(value)};
+}
 function loadLocal(key=prefs.localSlot) {
-  const record=localSlots().find(slot=>slot.id===key)||localSlots()[0];
-  data=normalize(record.data);revision=record.revision;activeSlot=record.id;
+  const records=localSlots(), record=records.find(slot=>slot.id===key)||records[0];
+  const resolved=preparedArchive(record);
+  data=resolved.data;revision=resolved.revision;activeSlot=record.id;
+  if (resolved.upgraded) {
+    record.data=data;record.revision=revision+1;
+    try {saveLocal("pp.archives",records);revision=record.revision;}
+    catch {notice("来源标签已显示，将在下次成功保存时写入存档");}
+  }
 }
 function homeSession() {
   try {return JSON.parse(sessionStorage.getItem("pp.home"))||{};} catch {return {};}
@@ -160,13 +172,26 @@ async function createArchive(name, value, importKey) {
   saveLocal("pp.archives",[...localSlots(),record]);
   return record;
 }
+async function saveSourceMigration(key, remote) {
+  for (let attempt=0; remote.upgraded&&attempt<2; attempt++) {
+    try {
+      const saved=await api("/api/state",{body:{archive:key,revision:remote.revision,data:remote.data}});
+      return {...remote,revision:saved.revision,upgraded:false};
+    } catch (error) {
+      if (error.status!==409) break;
+      remote=preparedArchive(await api(archivePath("/api/state",key)));
+    }
+  }
+  if (remote.upgraded) notice("来源标签已显示，将在下次成功保存时写入存档");
+  return remote;
+}
 async function openArchive(key) {
   if (saving) throw new Error("正在保存，请稍后切换存档");
   saving=true;
   try {
     if (mode==="home") {
-      const remote=await api(archivePath("/api/state",key));
-      data=normalize(remote.data);revision=remote.revision;activeSlot=key;prefs.homeSlot=key;
+      const remote=await saveSourceMigration(key,preparedArchive(await api(archivePath("/api/state",key))));
+      data=remote.data;revision=remote.revision;activeSlot=key;prefs.homeSlot=key;
     } else {loadLocal(key);prefs.localSlot=activeSlot;}
     savePrefs();
   } finally {saving=false;}
@@ -183,9 +208,9 @@ async function boot() {
     secret=connection.key;homeAddress=connection.origin;
     slots=(await api("/api/archives")).archives;
     const key=slots.some(slot=>slot.id===prefs.homeSlot)?prefs.homeSlot:"main";
-    let remote=await api(archivePath("/api/state",key)), chosen=key;
+    let remote=preparedArchive(await api(archivePath("/api/state",key))), chosen=key;
     if (meaningful(local) && canonicalJSON(local)!==canonicalJSON(remote.data)) {
-      const firstEmptyDefault=key==="main" && slots.length===1 && !meaningful(normalize(remote.data));
+      const firstEmptyDefault=key==="main" && slots.length===1 && !meaningful(remote.data);
       const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(canonicalJSON(local)));
       const importKey=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
       const now=new Date();
@@ -193,11 +218,12 @@ async function boot() {
       const snapshot=await createArchive("本机备份 · "+localName.slice(0,40)+" · "+dateKey(now)+" "+backupTime,local,importKey);
       if (snapshot.created) notice("本机数据已另存到新的家中存档");
       if (firstEmptyDefault) {
-        chosen=snapshot.id;remote=await api(archivePath("/api/state",chosen));
+        chosen=snapshot.id;remote=preparedArchive(await api(archivePath("/api/state",chosen)));
       }
       slots=(await api("/api/archives")).archives;
     }
-    mode="home";data=normalize(remote.data);revision=remote.revision;activeSlot=chosen;prefs.homeSlot=chosen;savePrefs();
+    remote=await saveSourceMigration(chosen,remote);
+    mode="home";data=remote.data;revision=remote.revision;activeSlot=chosen;prefs.homeSlot=chosen;savePrefs();
   } catch (error) {
     secret="";homeAddress="";
     notice("已进入本机。家中连接失败："+(error.message==="找不到接口"?"请先更新家中 server.py":error.message));
@@ -262,7 +288,7 @@ function agenda(events, {date=day,compact=false,draft=false,source=events,showDe
       (item.reminder?.enabled&&!item.flexible?'<span title="同步到 Apple 提醒事项" class="chip">提醒</span>':"")+
       (Number.isFinite(meta.priority)?priority(meta.priority):"")+
       (showDeadlines&&item.showDue&&meta.due?'<span class="chip event-due">截止 '+planDue(meta.due,item.completedAt)+'</span>':"")+
-      tagChip(item.tag)+(item.source && !item.tag?'<span class="chip">外部</span>':"")+
+      tagChip(item.tag)+(sourceTagId(item.source)!==item.tag?tagChip(sourceTagId(item.source)):"")+
       (draft?button("移除","remove-template-block",item.id,"danger"):"")+'</span></div></article>';
   }).join("")+'</div>';
 }
@@ -363,8 +389,12 @@ function calendar() {
   const weekStart = shiftDay(monthDate,-((localDate(monthDate).getDay()+6)%7));
   const monthStart=monthDate.slice(0,8)+"01";
   const gridStart=shiftDay(monthStart,-((localDate(monthStart).getDay()+6)%7));
-  const calEvents = value => eventsOn(data.events,value).filter(item=>matchesTags(item,"calendar") &&
-    (calendarMode!=="month" || tag(item.tag).month!==false || filters.calendar.has(item.tag)));
+  const calEvents = value => eventsOn(data.events,value).filter(item=>{
+    if (!matchesTags(item,"calendar")) return false;
+    const source=sourceTagId(item.source);
+    return calendarMode!=="month" || (tag(item.tag).month!==false&&tag(source).month!==false) ||
+      filters.calendar.has(item.tag)||filters.calendar.has(source);
+  });
   const range = calendarMode==="week"?shortDay(weekStart)+" — "+shortDay(shiftDay(weekStart,6)):
     monthDate.slice(0,7).replace("-"," 年 ")+" 月";
   const tools = '<div class="toolbar">'+button("‹","calendar-date","-1")+'<strong>'+esc(range)+'</strong>'+
@@ -485,6 +515,7 @@ function tags() {
   return heading("标签管理")+'<div class="toolbar">'+button("＋ 新建标签","edit-tag","","primary")+'</div>'+
     data.tags.map(item=>'<div class="data-row"><div>'+tagChip(item.id)+' <small class="muted">'+data.events.filter(e=>e.tags?.includes(item.id)||e.tag===item.id).length+
       ' 日程 · '+data.plans.filter(p=>p.tags?.includes(item.id)||p.tag===item.id).length+' 计划 · 月历'+(item.month?"显示":"隐藏")+
+      (item.importSource?" · 日历来源":"")+
       '</small></div>'+button("编辑","edit-tag",item.id)+'</div>').join("");
 }
 function feedHelpMarkup() {
@@ -492,7 +523,8 @@ function feedHelpMarkup() {
     '" target="_blank" rel="noopener noreferrer">日历源链接</a>。电脑上可右键选择「链接另存为」，文件名填 calendar.ics，再在上方导入。</p>':"";
 }
 function sources() {
-  return '<div class="stack">'+heading("导入")+'<section class="panel stack"><h2>导入 .ics</h2><label>选择日历文件<input id="import-ics" type="file" accept=".ics,text/calendar"></label></section>'+
+  return '<div class="stack">'+heading("导入")+'<p class="muted">导入后会自动创建来源标签，可在「标签」中改名、配色和调整月历显示。</p>'+
+    '<section class="panel stack"><h2>导入 .ics</h2><label>选择日历文件<input id="import-ics" type="file" accept=".ics,text/calendar"></label></section>'+
     '<form class="panel stack" id="feed-form"><h2>订阅日历</h2>'+field("name","名称")+
     field("url","HTTPS 或 webcal 网址","","text","required")+'<div><button class="primary">新增订阅并刷新</button></div></form>'+
     '<div id="feed-help" class="panel stack" role="status"'+(feedHelp?"":" hidden")+'>'+feedHelpMarkup()+'</div>'+
@@ -504,7 +536,7 @@ function exportView() {
     '<div class="form-grid">'+field("from","开始日期","","date")+field("until","结束日期","","date")+'</div>'+
     '<fieldset><legend>按标签匹配任意一项</legend><div class="row">'+data.tags.map(item=>'<label class="checkbox"><input type="checkbox" name="tags" value="'+esc(item.id)+'">'+tagChip(item.id)+'</label>').join("")+
     '<label class="checkbox"><input type="checkbox" name="tags" value="untagged">无标签</label></div></fieldset>'+
-    '<label class="checkbox"><input type="checkbox" name="external">包括外部来源</label><div id="export-count" class="panel"></div>'+
+    '<label class="checkbox"><input type="checkbox" name="external">包括导入的日程</label><div id="export-count" class="panel"></div>'+
     '<div class="row"><button class="primary" name="intent" value="download">下载 .ics</button><button name="intent" value="subscribe" '+(mode==="home"?"":"disabled")+'>生成 Apple 订阅链接</button></div>'+
     (mode==="local"?'<p class="muted">持续订阅在家中会话中可用。</p>':"")+'</form>';
 }
@@ -574,10 +606,12 @@ function setTagColour(form,color,updateRGB=true) {
   }
 }
 function tagFields(item) {
-  const choices=(name,type)=>data.tags.map(t=>'<label class="tag-choice" style="'+tagStyle(t.id)+'"><input type="'+type+'" name="'+name+
+  const source=sourceTagId(item.source);
+  const choices=(name,type)=>data.tags.filter(t=>type==="radio"||t.id!==source).map(t=>'<label class="tag-choice" style="'+tagStyle(t.id)+'"><input type="'+type+'" name="'+name+
     '" value="'+esc(t.id)+'"'+check(type==="radio"?item.tag===t.id:item.tags?.includes(t.id)&&item.tag!==t.id)+'>'+esc(t.name)+'</label>').join("");
-  return '<fieldset class="tag-field"><legend>主标签</legend><div class="row"><label class="tag-choice"><input type="radio" name="tag" value=""'+check(!item.tag)+
-    '>无标签</label>'+choices("tag","radio")+'</div></fieldset><details><summary>其他标签</summary><div class="row">'+choices("tags","checkbox")+'</div></details>';
+  const noTag=source?"":'<label class="tag-choice"><input type="radio" name="tag" value=""'+check(!item.tag)+'>无标签</label>';
+  return '<fieldset class="tag-field"><legend>主标签</legend><div class="row">'+noTag+choices("tag","radio")+
+    '</div></fieldset><details><summary>其他标签</summary><div class="row">'+choices("tags","checkbox")+'</div></details>';
 }
 function linksField(item) {
   return '<details><summary>关联备忘录'+(item.notes?.length ? "（"+item.notes.length+"）":"")+'</summary>'+
@@ -917,10 +951,14 @@ async function mergeSource(value) {
   if (location==="local") {
     const record=localSlots().find(slot=>slot.id===key);
     if (!record) throw new Error("该存档不存在");
-    return normalize(record.data);
+    return preparedArchive(record).data;
   }
-  if (mode==="home" && location==="home") return normalize((await api(archivePath("/api/state",key))).data);
+  if (mode==="home" && location==="home") return preparedArchive(await api(archivePath("/api/state",key))).data;
   throw new Error("该存档不可用");
+}
+
+function activeSourceTag(item) {
+  return item?.importSource && (data.feeds.some(feed=>feed.id===item.importSource)||data.events.some(event=>event.source===item.importSource));
 }
 
 async function saveNewArchive(name,value) {
@@ -1047,11 +1085,11 @@ const clicks = {
     options.set("tag",item);
     dialog(dialogForm("tag","编辑共享标签",field("name","名称",item.name,"text","required maxlength=40")+tagColourField(item)+
       '<label class="checkbox"><input name="month" type="checkbox"'+check(item.month)+'>默认在月历显示</label>',
-      get("tags",key)?button("移除标签","remove-tag",key,"danger"):""));
+      get("tags",key)&&!activeSourceTag(item)?button("移除标签","remove-tag",key,"danger"):""));
   },
   "tag-preset":(color,target)=>setTagColour(target.form,color),
   "remove-tag":async key=>{
-    if(!confirm("移除共用标签？计划和日程会保留。"))return;
+    if(activeSourceTag(get("tags",key))||!confirm("移除共用标签？计划和日程会保留。"))return;
     await commit(next=>{
       next.tags=next.tags.filter(t=>t.id!==key);
       for (const item of [...next.events,...next.plans]) {if(item.tag===key)item.tag="";if(item.tags)item.tags=item.tags.filter(id=>id!==key);}
