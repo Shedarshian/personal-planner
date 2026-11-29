@@ -1,10 +1,10 @@
 import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockDuration, localDate, shiftDay, hm, clock, isPoint, eventEndDate, eventMoments, eventsOn,
-  availableSlots, dayIntervals, canonicalJSON, mergeArchives, newData, normalize, sourceTagId, ensureSourceTags,
-  writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.3";
+  availableSlots, dayIntervals, canonicalJSON, mergeArchives, rebaseArchive, newData, normalize, sourceTagId, ensureSourceTags,
+  writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.9";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.8").then(response => response.json()),
-  fetch("./tailscale-setup.md?v=0.10.6").then(response => response.text()),
+  fetch("./ui-layout.json?v=0.10.9").then(response => response.json()),
+  fetch("./tailscale-setup.md?v=0.10.9").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
 const icons = new Set(iconGroups.flatMap(group=>Object.keys(group.icons)));
@@ -14,7 +14,7 @@ const mobile = matchMedia("(max-width:"+ (layout.responsive.breakpointPx-1) +"px
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const saveLocal = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 const weekStartSetting=layout.sharedRules.weekStart;
-const prefs = {...{theme:"iris",address:"",calendarMode:"week",monthMode:"compact",weekStart:weekStartSetting.default,timing:"end",extendedDay:false,timeZone:"",localSlot:"local-main",homeSlot:"main"},...read("pp.settings",{})};
+const prefs = {...{theme:"iris",address:"",calendarMode:"week",monthMode:"compact",weekStart:weekStartSetting.default,timing:"end",extendedDay:false,timeZone:"",showCommand:layout.sharedRules.commandBar.defaultVisible,localSlot:"local-main",homeSlot:"main"},...read("pp.settings",{})};
 const savePrefs = () => saveLocal("pp.settings",prefs);
 const deviceZone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
 const timeZone=()=>prefs.timeZone||deviceZone;
@@ -29,7 +29,12 @@ let data = newData(), mode = "local", revision = 0, secret = "", homeAddress = "
 let day = todayDate(), monthDate = day, calendarMode = prefs.calendarMode, monthMode = prefs.monthMode, planFilter = "", planSort = "manual";
 let settingsPage = "connection", planDrag = null, planPick = null, feedHelp = null;
 let moduleMenu = false, saving = false, noteDraft = null, templateDraft = null, options = new Map();
+let noteBaseline=null;
 let slots = [], activeSlot = "local-main", booting = false;
+let archiveEpoch=0, syncingHome=false, refreshingSubscriptions=false, nextFeedRefresh=0, backgroundRenderPending=false;
+const syncInterval=layout.sharedRules.archives.syncPollMs;
+const feedRefreshInterval=layout.sharedRules.feedRefresh.intervalMinutes*60*1000;
+const feedJobs=new Set();
 const slotSuggestions = new WeakMap();
 const filters = {today:new Set(),plans:new Set(),calendar:new Set(),kinds:new Set()};
 const planKinds = layout.planKinds;
@@ -115,21 +120,52 @@ async function api(path, options={}) {
   });
   if (!response.ok) {
     if (response.status===401) throw new Error("访问密钥无效");
-    if (response.status===409) throw Object.assign(new Error("另一设备已修改数据，请重新进入家中会话后重试"),{status:409});
     const error = await response.json().catch(()=>({}));
-    throw new Error(error.error || `连接失败（${response.status}）`);
+    throw Object.assign(new Error(error.error || `连接失败（${response.status}）`),{status:response.status});
   }
   return response.json();
 }
-async function commit(update) {
+async function commit(update,{replay=false,merge=true,base=data}={}) {
   if (saving) throw new Error("上一条修改正在保存");
-  const next = structuredClone(data);
-  update(next);
-  ensureSourceTags(next);
+  const apply=current=>{
+    const next=structuredClone(current);
+    update(next);
+    ensureSourceTags(next);
+    return next;
+  };
+  const wanted=apply(base);
+  if (canonicalJSON(wanted)===canonicalJSON(base)) return false;
+  let accepted="";
+  const reconcile=current=>{
+    if (replay) return apply(current);
+    const rebased=rebaseArchive(base,wanted,current);
+    ensureSourceTags(rebased.data);
+    if (rebased.conflicts.length) {
+      const signature=canonicalJSON(rebased.conflicts.map(({kind,id})=>[kind,id,id?current[kind].find(item=>item.id===id):current[kind].map(item=>item.id)]));
+      if (signature!==accepted&&!confirm("另一设备也改了同一处。确定保留你这次的改动？取消可继续编辑。")) throw new Error("已取消保存");
+      accepted=signature;
+    }
+    return rebased.data;
+  };
+  let next=base===data?wanted:reconcile(data);
+  if (base!==data&&canonicalJSON(next)===canonicalJSON(data)) return false;
   saving = true;
   try {
     if (mode === "home") {
-      revision = (await api("/api/state",{body:{archive:activeSlot,revision,data:next}})).revision;
+      let currentRevision=revision;
+      for (let attempt=0; ; attempt++) {
+        try {
+          revision=(await api("/api/state",{body:{archive:activeSlot,revision:currentRevision,data:next}})).revision;
+          break;
+        } catch (error) {
+          if (error.status!==409) throw error;
+          if (!merge||attempt>=3) throw new Error("另一设备已更新存档，请稍后重试。");
+          const remote=preparedArchive(await api(archivePath("/api/state")));
+          currentRevision=remote.revision;
+          next=reconcile(remote.data);
+          if (canonicalJSON(next)===canonicalJSON(remote.data)) {revision=currentRevision;break;}
+        }
+      }
     } else {
       const records=localSlots();
       const record=records.find(item=>item.id===activeSlot);
@@ -139,6 +175,7 @@ async function commit(update) {
       revision=record.revision;
     }
     data=next;
+    return true;
   } finally { saving=false; }
 }
 function saveRecord(next, kind, entry) {
@@ -209,8 +246,38 @@ async function openArchive(key) {
       const remote=await saveSourceMigration(key,preparedArchive(await api(archivePath("/api/state",key))));
       data=remote.data;revision=remote.revision;activeSlot=key;prefs.homeSlot=key;
     } else {loadLocal(key);prefs.localSlot=activeSlot;}
+    archiveEpoch++;nextFeedRefresh=0;
     savePrefs();
   } finally {saving=false;}
+}
+
+function editingSurface() {
+  if (editor.open||moduleMenu||planDrag||planPick||["note-editor","template-edit","export"].includes(page)||app.querySelector(".filter-menu[open]")) return true;
+  const active=document.activeElement;
+  if (app.contains(active)&&active?.matches("input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]")) return true;
+  const feed=$("#feed-form"), connection=$("#connection-form");
+  return Boolean($("#command input")?.value||feed&&(feed.elements.name.value||feed.elements.url.value)||
+    connection&&(connection.elements.address.value!==prefs.address||connection.elements.key.value));
+}
+async function syncHome() {
+  if (mode!=="home"||saving||booting||syncingHome||document.hidden||editingSurface()) return;
+  const epoch=archiveEpoch, previousRevision=revision, previousSlots=slots;
+  const current=()=>mode==="home"&&epoch===archiveEpoch&&revision===previousRevision&&slots===previousSlots&&!saving&&!editingSurface();
+  syncingHome=true;
+  try {
+    const list=(await api("/api/archives")).archives;
+    if (!current()) return;
+    const record=list.find(item=>item.id===activeSlot);
+    const remote=record&&record.revision>revision?preparedArchive(await api(archivePath("/api/state"))):null;
+    if (!current()) return;
+    const names=rows=>rows.map(({id,name})=>[id,name]);
+    const changed=canonicalJSON(names(list))!==canonicalJSON(names(slots));
+    slots=list;
+    if (remote&&remote.revision>revision) {data=remote.data;revision=remote.revision;}
+    if (changed||remote&&remote.revision>previousRevision) render();
+  } catch {
+    // Retry on the next foreground check.
+  } finally {syncingHome=false;}
 }
 async function boot() {
   loadLocal();
@@ -252,13 +319,13 @@ function nav() {
 }
 function shell(content) {
   const editingNote = page==="note-editor";
-  return '<div class="shell '+(editingNote?"note-full":"")+'"><header class="header">'+
+  return '<div class="shell'+(editingNote?" note-full":"")+(prefs.showCommand?" has-command":"")+'"><header class="header">'+
     '<button class="module" type="button" data-action="modules" aria-expanded="'+moduleMenu+'">'+(module==="notes"?"备忘录":"时间管理")+' ▾</button>'+
     (moduleMenu?'<div class="module-menu">'+button("时间管理","page","today")+button("备忘录","page","notes")+'</div>':"")+
     '<nav class="nav" aria-label="当前模块">'+nav()+'</nav><span class="session-state">'+(mode==="home"?"家中":"本机")+' · '+
     esc((mode==="home"?slots:localSlots()).find(slot=>slot.id===activeSlot)?.name || "默认存档")+
     '</span></header><main class="content">'+content+'</main>'+
-    '<form class="command-bar" id="command"><input name="query" placeholder="例如：只看学习日程" aria-label="自然语言操作" required><button class="primary command-submit"><span>执行</span></button></form>'+
+    (prefs.showCommand?'<form class="command-bar" id="command"><input name="query" placeholder="例如：只看学习日程" aria-label="自然语言操作" required><button class="primary command-submit"><span>执行</span></button></form>':"")+
     '<nav class="nav mobile-nav" aria-label="当前模块">'+nav()+'</nav></div>';
 }
 const dayControl = (key,action) => button("‹",action,"-1")+ '<strong>'+esc(shortDay(key))+'</strong>'+button("›",action,"1");
@@ -560,7 +627,7 @@ function settings() {
   const archives='<section class="panel stack"><h2>存档</h2><p class="muted">当前使用'+(mode==="home"?"家中":"本机")+'存档。切换、创建、合并均保留原存档。</p>'+
     '<div class="row"><label>存档位 <select data-change="slot" aria-label="选择存档位">'+records.map(slot=>
       '<option value="'+esc(slot.id)+'"'+selected(slot.id===activeSlot)+'>'+esc(slot.name)+'</option>').join("")+'</select></label>'+
-    button("＋ 新建存档","new-archive","","quiet")+button("合并存档","merge-archive")+'</div></section>'+
+    button("＋ 新建存档","new-archive","","quiet")+button("重命名存档","rename-archive")+button("合并存档","merge-archive")+'</div></section>'+
     '<section class="panel stack"><h2>备份</h2><div class="row">'+button("导出 JSON 备份","backup")+
     '<label>从 JSON 恢复<input type="file" accept=".json,application/json" id="restore"></label></div></section>';
   const zones=[...new Set(["UTC",deviceZone,"Asia/Tokyo","Asia/Shanghai","Asia/Hong_Kong","Asia/Singapore","Europe/London","America/New_York","America/Los_Angeles",
@@ -576,7 +643,8 @@ function settings() {
     '<label>每周起始日<select data-change="week-start">'+weekStartSetting.options.map(([key,label])=>
       '<option value="'+esc(key)+'"'+selected(prefs.weekStart===key)+'>'+esc(label)+'</option>').join("")+'</select></label></div></section>'+
     '<section class="panel stack"><h2>Apple 提醒事项</h2>'+onlyHome+'<p><a href="./reminders-setup.md" target="_blank" rel="noopener">查看 iPhone 快捷指令配置</a></p></section>';
-  const appearance='<section class="panel stack"><h2>主题颜色</h2><div class="theme-options">'+themeOptions+'</div></section>';
+  const appearance='<section class="panel stack"><h2>主题颜色</h2><div class="theme-options">'+themeOptions+'</div></section>'+
+    '<section class="panel stack"><h2>底部工具栏</h2><label class="checkbox"><input type="checkbox" data-change="show-command"'+check(prefs.showCommand)+'>显示自然语言对话</label></section>';
   const about='<section class="panel stack"><h2>关于 Personal Planner</h2><p>用于整理日程、长期计划和备忘录。</p><p>软件版本 <strong>v'+esc(layout.revision)+
     '</strong></p><div class="row"><a href="'+esc(layout.about.authorUrl)+'" target="_blank" rel="noopener noreferrer">作者 GitHub</a><a href="'+
     esc(layout.about.issuesUrl)+'" target="_blank" rel="noopener noreferrer">反馈问题</a></div></section>';
@@ -667,6 +735,7 @@ function templates() {
 
 const views={today,plans,calendar,notes,"note-editor":noteEditor,settings,tags,sources,export:exportView,review,templates,"template-edit":templateView};
 function render() {
+  backgroundRenderPending=false;
   if (booting) {
     app.innerHTML='<main class="shell"><div class="content"><h1>个人规划</h1><p>正在连接家中存档…</p></div></main>';return;
   }
@@ -677,11 +746,14 @@ function render() {
   showExportCount();
 }
 
-const dialogForm = (kind,heading,body,extra="") => '<form data-form="'+kind+'">'+title(heading)+body+
+const dialogForm = (kind,heading,body,extra="") => '<form class="dialog-form" data-form="'+kind+'"><header class="dialog-heading">'+title(heading)+
+  '</header><div class="dialog-scroll">'+body+'</div>'+
   '<div class="submit-bar">'+extra+button("取消","close-dialog")+'<button class="primary">保存</button></div></form>';
 function dialog(content,wide=false) {
+  options.set("dialog-baseline",data);
   editor.classList.toggle("editor-wide",wide);
   editor.innerHTML=content;
+  editor.classList.toggle("editor-fixed",Boolean(editor.querySelector(".dialog-form")));
   if (!editor.open) editor.showModal();
 }
 function tagColourField(item,legend="标签颜色",attributes="") {
@@ -803,7 +875,7 @@ function eventEditor(item=null, context={}) {
     '<div class="event-editor-grid">'+(!context.template?'<aside id="day-occupancy" class="panel"><div data-axis></div><div id="slots" class="slot-list" aria-live="polite" hidden></div></aside>':"")+
     '<div class="editor-fields">'+(linked?'<p class="muted">来自计划 · '+esc(linked.title)+'</p>':"")+
     field("title","标题",item.title,"text","required maxlength=200")+
-    '<div class="form-grid">'+(!context.template?field("date",prefs.extendedDay?"计划日":"日期",date,"date","required"):'<input type="hidden" name="date" value="'+esc(date)+'">')+
+    '<div class="form-grid event-times">'+(!context.template?'<div class="event-date">'+field("date",prefs.extendedDay?"计划日":"日期",date,"date","required")+'</div>':'<input type="hidden" name="date" value="'+esc(date)+'">')+
     startField+
     '<div data-event-fields="range"><div class="field-top"><label id="ends-label" for="time-end">'+(timing?"持续分钟":"结束")+'</label>'+
     button(timing?"改用结束":"改用时长","timing-mode")+'</div><input id="time-end" name="timeEnd" type="'+(timing?"number":inputClockType())+'" value="'+
@@ -1019,7 +1091,7 @@ function templateView() {
       '<input id="template-shift-amount" name="shiftAmount" type="text" value="'+shiftMinutes+'">'+
       button(templateShift.resetLabel,"reset-template-shift")+'</div><p id="template-shift-status" class="muted" role="status" hidden></p></div>':"")+
     '<div id="template-preview">'+templatePreview()+'</div>'+
-    '<div class="toolbar">'+button("取消","cancel-template")+'<button class="primary"'+(apply?' data-template-apply'+(includedTemplateBlocks().length?'':' disabled'):'')+'>'+
+    '<div class="toolbar template-submit">'+button("取消","cancel-template")+'<button class="primary"'+(apply?' data-template-apply'+(includedTemplateBlocks().length?'':' disabled'):'')+'>'+
     (apply?"套用到当天":"保存模板")+'</button></div></form>';
 }
 function readTemplateForm() {
@@ -1044,19 +1116,24 @@ function refreshTemplateDraft() {
 function openTemplate(item, apply=false) {
   templateDraft={id:item?.id||id(),title:item?.title||"",color:hex(item?.color),tag:item?.tag||"",tags:item?.tags||[],icon:item?.icon||"",
     groups:Array.isArray(item?.groups)?structuredClone(item.groups):[],excludedGroups:new Set(),
-    blocks:structuredClone(item?.blocks||[]).map(block=>({...block,id:id()})),date:day,apply,shiftMinutes:templateShift.defaultMinutes};
+    blocks:structuredClone(item?.blocks||[]).map(block=>({...block,id:id()})),date:day,apply,shiftMinutes:templateShift.defaultMinutes,baseline:data};
   goto("template-edit");
 }
-async function updateIcs(text,source,feed) {
+async function updateIcs(text,source,feed,{epoch=archiveEpoch,automatic=false,existing=false,zone=feed?.timeZone||timeZone()}={}) {
   const library=await import("./assets/ical.mjs");
   let imported;
   try {
     if (!/^BEGIN:VCALENDAR(?:\r?\n)/i.test(text.trimStart())) throw new Error();
-    imported=fromIcs(library.default||globalThis.ICAL,text.trimStart(),source,timeZone());
+    imported=fromIcs(library.default||globalThis.ICAL,text.trimStart(),source,zone);
   } catch {
     throw new Error("读取到的内容无法解析为 .ics 日历");
   }
-  await commit(next=>{
+  if (epoch!==archiveEpoch||automatic&&(saving||editingSurface())) return false;
+  const changed=await commit(next=>{
+    if (existing) {
+      const currentFeed=next.feeds.find(item=>item.id===feed.id);
+      if (!currentFeed||currentFeed.url!==feed.url||(currentFeed.timeZone&&currentFeed.timeZone!==zone)) return;
+    }
     const current=new Map(next.events.filter(e=>e.source===source).map(e=>[e.id,e]));
     const nextEvents=imported.map(e=>{
       const old=current.get(e.id);
@@ -1065,14 +1142,24 @@ async function updateIcs(text,source,feed) {
         ...(old.override?{title:old.title,date:old.date,endDate:old.endDate,start:old.start,end:old.end,allDay:old.allDay,
           point:isPoint(old),flexible:old.flexible,durationMinutes:old.durationMinutes,timing:old.timing,override:true}:{})}:e;
     });
-    next.events=next.events.filter(e=>e.source!==source).concat(nextEvents);
-    if (feed) saveRecord(next,"feeds",feed);
-  });
-  feedHelp=null;
-  render();
-  notice("已读取 "+imported.length+" 个日历事项");
+    const replacements=new Map(nextEvents.map(item=>[item.id,item]));
+    next.events=next.events.flatMap(item=>{
+      if (item.source!==source) return [item];
+      const replacement=replacements.get(item.id);
+      replacements.delete(item.id);
+      return replacement?[replacement]:[];
+    });
+    next.events.push(...replacements.values());
+    if (feed) saveRecord(next,"feeds",{...feed,timeZone:zone});
+  },{replay:true});
+  if (!automatic) {feedHelp=null;render();notice("已读取 "+imported.length+" 个日历事项");}
+  else if (changed) {
+    if (editingSurface()) backgroundRenderPending=true;
+    else render();
+  }
+  return true;
 }
-async function refreshFeed(feed) {
+async function requestFeed(feed,{epoch,automatic,existing}) {
   if (!feed) return;
   let url;
   try { url=new URL(feed.url.replace(/^webcal:/i,"https:")); }
@@ -1096,12 +1183,41 @@ async function refreshFeed(feed) {
     }
   }
   if (typeof text!=="string") {
+    if (automatic||epoch!==archiveEpoch) return;
     feedHelp={url:url.href,message:message||"未能读取此订阅。"};
     const help=$("#feed-help");
     if (help) { help.innerHTML=feedHelpMarkup(); help.hidden=false; }
     return;
   }
-  await updateIcs(text,feed.id,feed);
+  return updateIcs(text,feed.id,feed,{epoch,automatic,existing});
+}
+async function refreshFeed(feed,{automatic=false,existing=false}={}) {
+  if (!feed) return;
+  const epoch=archiveEpoch, job=epoch+":"+feed.id;
+  if (feedJobs.has(job)) return;
+  feedJobs.add(job);
+  try {return await requestFeed(feed,{epoch,automatic,existing});}
+  finally {feedJobs.delete(job);}
+}
+async function refreshSubscriptions() {
+  if (booting||saving||refreshingSubscriptions||document.hidden||editingSurface()||!data.feeds.length||Date.now()<nextFeedRefresh) return;
+  const epoch=archiveEpoch;
+  nextFeedRefresh=Date.now()+feedRefreshInterval;
+  refreshingSubscriptions=true;
+  try {
+    for (const feed of [...data.feeds]) {
+      if (epoch!==archiveEpoch) return;
+      if (saving||editingSurface()||document.hidden) {nextFeedRefresh=Date.now()+syncInterval;return;}
+      try {
+        if (await refreshFeed(feed,{automatic:true,existing:true})===false&&epoch===archiveEpoch) {
+          nextFeedRefresh=Date.now()+syncInterval;
+          return;
+        }
+      } catch {
+        // A subscription can be temporarily unavailable without blocking other sources.
+      }
+    }
+  } finally {refreshingSubscriptions=false;}
 }
 function download(content,mime,name) {
   const url=URL.createObjectURL(new Blob([content],{type:mime}));
@@ -1109,7 +1225,7 @@ function download(content,mime,name) {
   a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const remove = (kind, key) => commit(next=>{next[kind]=next[kind].filter(item=>item.id!==key);});
-const setItem = (kind, item) => commit(next=>saveRecord(next,kind,item));
+const setItem = (kind,item,base=data) => commit(next=>saveRecord(next,kind,item),{base});
 let bodySelection=null;
 document.addEventListener("selectionchange",()=>{
   const selection=window.getSelection(), body=$("#note-body");
@@ -1198,6 +1314,26 @@ async function saveNewArchive(name,value) {
   await openArchive(record.id);
   editor.close();render();notice("已切换到新存档："+record.name);
 }
+async function renameArchive(name,{key,previous}) {
+  if (saving) throw new Error("正在保存，请稍后重试");
+  name=name.trim();
+  if (!name||Array.from(name).length>80) throw new Error("请输入 1–80 个字符的名称");
+  saving=true;
+  try {
+    if (mode==="home") {
+      const changed=await api("/api/archives/rename",{body:{archive:key,name,previousName:previous}});
+      slots=slots.map(slot=>slot.id===key?{...slot,name:changed.name}:slot);
+    } else {
+      const records=localSlots();
+      const record=records.find(slot=>slot.id===key);
+      if (!record) throw new Error("找不到存档");
+      if (record.name!==previous&&record.name!==name) throw new Error("此存档已在另一标签页重命名。请重新打开重命名窗口。");
+      record.name=name;
+      saveLocal("pp.archives",records);
+    }
+    editor.close();render();notice("已重命名存档");
+  } finally {saving=false;}
+}
 
 function setPriorityColour(input) {
   input.closest(".priority-input")?.classList.remove("high","medium","low");
@@ -1228,6 +1364,12 @@ const clicks = {
   "apply-connection":()=>{if(!saving)location.reload();},
   "use-local":()=>{if(!saving){sessionStorage.removeItem("pp.home");location.reload();}},
   "new-archive":()=>dialog(dialogForm("archive-new","新建空存档",field("name","存档名称","","text","required maxlength=80"))),
+  "rename-archive":()=>{
+    const record=(mode==="home"?slots:localSlots()).find(slot=>slot.id===activeSlot);
+    if (!record) return;
+    options.set("archive-rename",{key:record.id,previous:record.name});
+    dialog(dialogForm("archive-rename","重命名存档",field("name","存档名称",record.name,"text","required maxlength=80")));
+  },
   "merge-archive":archiveMergeForm,
   "close-dialog":()=>editor.close(),
   day:value=>{day=shiftDay(day,Number(value));render();},
@@ -1304,7 +1446,7 @@ const clicks = {
   },
   "edit-note":key=>{
     if (editor.open) editor.close();
-    noteDraft=get("notes",key)||{id:id(),title:"",body:""};module="notes";goto("note-editor");
+    noteDraft=get("notes",key)||{id:id(),title:"",body:""};noteBaseline=data;module="notes";goto("note-editor");
   },
   "event-notes":key=>{
     const notes=eventNotes(get("events",key));
@@ -1312,7 +1454,11 @@ const clicks = {
     if (notes.length) dialog(title("关联备忘录")+'<div class="small-stack">'+
       notes.map(note=>button(noteName(note),"edit-note",note.id)).join("")+'</div><div class="submit-bar">'+button("关闭","close-dialog")+'</div>');
   },
-  "close-note":()=>{if(!textPreview($("#note-body").innerHTML) || $("#note-body").innerHTML===cleanNote(noteDraft.body||"") || confirm("放弃本次编辑？")){noteDraft=null;goto("notes");}},
+  "close-note":()=>{
+    const title=$("#note-form").elements.title.value;
+    const changed=title!==(noteDraft.title||"")||$("#note-body").innerHTML!==cleanNote(noteDraft.body||"");
+    if (!changed||confirm("放弃本次编辑？")) {noteDraft=noteBaseline=null;goto("notes");}
+  },
   "format-note":key=>["heading","paragraph"].includes(key)?formatNote("formatBlock",key==="heading"?"h2":"p"):formatNote(key),
   "note-backlinks":key=>{
     const find=(items,action)=>items.filter(i=>i.notes?.includes(key)).map(i=>button(i.title,action,i.id));
@@ -1338,7 +1484,7 @@ const clicks = {
     for(const filter of Object.values(filters)) filter.delete(key);
     editor.close();render();
   },
-  "refresh-feed":key=>refreshFeed(get("feeds",key)),
+  "refresh-feed":key=>refreshFeed(get("feeds",key),{existing:true}),
   "remove-feed":async key=>{
     if (!confirm("移除该订阅及其导入的事件？")) return;
     await commit(next=>{next.feeds=next.feeds.filter(item=>item.id!==key);next.events=next.events.filter(item=>item.source!==key);});
@@ -1501,6 +1647,9 @@ document.addEventListener("change",async event=>{
     else if (action==="calendar-default") {calendarMode=prefs.calendarMode=target.value;savePrefs();}
     else if (action==="month-default") {monthMode=prefs.monthMode=target.value;savePrefs();}
     else if (action==="week-start") {prefs.weekStart=target.value;savePrefs();}
+    else if (action==="show-command") {
+      prefs.showCommand=target.checked;savePrefs();render();app.querySelector('[data-change="show-command"]')?.focus();
+    }
     else if (action==="source-ignore-conflicts") {
       const item=get("tags",target.value);
       if (!activeSourceTag(item)) return;
@@ -1541,7 +1690,7 @@ document.addEventListener("change",async event=>{
       await updateIcs(await target.files[0].text(),"file:"+target.files[0].name);
     } else if (target.id==="restore"&&target.files[0]&&confirm("恢复备份会替换当前会话的数据。继续？")) {
       const loaded=normalize(JSON.parse(await target.files[0].text()));
-      await commit(next=>Object.assign(next,loaded));
+      await commit(next=>Object.assign(next,loaded),{merge:false});
       render();notice("已恢复备份");
     }
   } catch (error) {
@@ -1557,6 +1706,7 @@ function selectedTags(fields) {
 async function saveForm(form, fields, value) {
   const kind=form.dataset.form;
   if(kind==="archive-new") return saveNewArchive(value.name,newData());
+  if(kind==="archive-rename") return renameArchive(value.name,options.get("archive-rename"));
   if(kind==="archive-merge") {
     const merged=mergeArchives(data,await mergeSource(value.source),value.preference==="other");
     const signature=canonicalJSON({slot:activeSlot,revision,name:value.name,source:value.source,preference:value.preference,data:merged.data});
@@ -1572,13 +1722,13 @@ async function saveForm(form, fields, value) {
     const item=options.get("tag");
     const preset=tagPresets.find(token=>token.color===value.color);
     await setItem("tags",{...item,name:value.name.trim(),tone:preset?.tone||item.tone,
-      color:preset?.tone?undefined:hex(value.color),month:fields.has("month")});
+      color:preset?.tone?undefined:hex(value.color),month:fields.has("month")},options.get("dialog-baseline"));
   }
   if (kind==="plan") {
     const item=options.get("plan");
     await setItem("plans",{...item,title:value.title.trim(),kind:value.kind,priority:Number(value.priority),
       due:value.due,minutes:Number(value.minutes)||30,tag:value.tag,tags:selectedTags(fields),icon:value.icon,
-      notes:fields.getAll("notes"),memo:value.memo,parentId:value.parentId});
+      notes:fields.getAll("notes"),memo:value.memo,parentId:value.parentId},options.get("dialog-baseline"));
   }
   if (kind==="event") {
     const {item,context}=options.get("event"), allDay=fields.has("allDay"), point=fields.has("point"), flexible=fields.has("flexible");
@@ -1605,7 +1755,7 @@ async function saveForm(form, fields, value) {
       templateDraft.blocks[context.index]=offset&&clocked(entry)?shiftTemplateBlocks([entry],-offset,boundary())[0]:entry;
       editor.close();refreshTemplateDraft();return;
     }
-    await setItem("events",entry);
+    await setItem("events",entry,options.get("dialog-baseline"));
     day=value.date;
   }
   if (kind==="template") {
@@ -1613,12 +1763,12 @@ async function saveForm(form, fields, value) {
     if (!templateDraft.blocks.length) throw new Error("请添加至少一个时间块");
     if (templateDraft.apply) {
       const date=templateDraft.date;
-      const pending=shiftedTemplateBlocks().map(({source,externalUid,templateGroupId,...block})=>({...placeTemplateBlock(block,date),id:id(),completedAt:null,ignoreConflict:false}));
+      const pending=shiftedTemplateBlocks().map(({source,externalUid,templateGroupId,...block})=>({...placeTemplateBlock(block,date),completedAt:null,ignoreConflict:false}));
       if (!pending.length) throw new Error("请至少选择一个要套用的时间块");
-      await commit(next=>next.events.push(...pending));day=date;goto("today");
+      await commit(next=>pending.forEach(entry=>saveRecord(next,"events",entry)));day=date;goto("today");
     } else {
       const {id,title,blocks,tag,tags,icon,color,groups}=templateDraft;
-      await setItem("templates",{id,title,blocks,tag,tags,icon,color,groups});goto("templates");
+      await setItem("templates",{id,title,blocks,tag,tags,icon,color,groups},templateDraft.baseline);goto("templates");
     }
     templateDraft=null;
   }
@@ -1647,8 +1797,8 @@ document.addEventListener("submit",async event=>{
     }
     if (form.id==="note-form") {
       const body=$("#note-body"), text=body.innerText.trim().split("\n")[0];
-      await setItem("notes",{...noteDraft,title:mobile.matches ? text.slice(0,70):values.title||text.slice(0,70),
-        body:cleanNote(body.innerHTML),updated:timestamp()}); noteDraft=null;goto("notes");
+      await setItem("notes",{...noteDraft,title:values.title.trim()||text.slice(0,70),
+        body:cleanNote(body.innerHTML),updated:timestamp()},noteBaseline); noteDraft=noteBaseline=null;goto("notes");
     }
     if (form.id==="feed-form") await refreshFeed({id:id(),name:values.name||"订阅日历",url:values.url.trim()});
     if (form.id==="export-form") {
@@ -1667,7 +1817,15 @@ document.addEventListener("submit",async event=>{
   finally {delete form.dataset.submitting;}
 });
 
-boot();
+function checkBackgroundUpdates() {
+  if (backgroundRenderPending&&!editingSurface()&&!document.hidden) render();
+  void syncHome();
+  void refreshSubscriptions();
+}
+void boot().then(checkBackgroundUpdates);
+setInterval(checkBackgroundUpdates,syncInterval);
+document.addEventListener("visibilitychange",checkBackgroundUpdates);
+window.addEventListener("focus",checkBackgroundUpdates);
 setInterval(()=>{
   if (mode && page==="today" && !editor.open && !moduleMenu && !app.contains(document.activeElement)) render();
 },30000);

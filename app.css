@@ -33,7 +33,7 @@ pre{overflow:auto;padding:.7rem;background:var(--surfaceMuted);border-radius:8px
 .nav{display:flex;gap:.25rem}
 .nav button{border-color:transparent;background:transparent}
 .nav button[aria-current=page],.selected{color:var(--accent);background:var(--accentSoft);font-weight:750}
-.session-state{margin-left:auto;background:#c6f9e7;color:#08765b;font-size:.83rem;border-radius:8px;padding:.35rem .55rem}
+.session-state{margin-left:auto;background:#c6f9e7;color:#08765b;font-size:.83rem;border-radius:8px;padding:.35rem .55rem;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .content{flex:1;min-width:0;padding:1.05rem 1.15rem}
 .section-heading{display:flex;gap:.65rem;align-items:center}
 .stack{display:grid;gap:.75rem}
@@ -219,6 +219,7 @@ pre{overflow:auto;padding:.7rem;background:var(--surfaceMuted);border-radius:8px
 .tag-rgb{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:.55rem;align-items:end;max-width:25rem}
 .tag-rgb input[type=color]{height:38px;width:4rem;padding:.15rem;border:1px solid var(--border);border-radius:7px;background:var(--surface);cursor:pointer}
 .event-editor-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+.event-times input,.event-times label{min-width:0}
 .event-editor-grid:has(#day-occupancy){grid-template-columns:minmax(160px,1fr) minmax(0,3fr)}
 .editor-fields{display:grid;gap:.65rem;min-width:0}
 .time-input{display:flex;align-items:end}
@@ -259,6 +260,11 @@ dialog.editor-wide{width:min(960px,calc(100vw - 16px))}
 dialog::backdrop{background:#251d4260}
 dialog form{display:grid;gap:.65rem}
 dialog .submit-bar{display:flex;gap:.45rem;align-items:center;justify-content:end;flex-wrap:wrap}
+dialog.editor-fixed[open]{display:grid;grid-template-rows:minmax(0,1fr);padding:0;overflow:hidden}
+dialog .dialog-form{min-height:0;grid-template-rows:auto minmax(0,1fr) auto;gap:0}
+.dialog-heading{padding:.8rem 1rem .65rem}
+.dialog-scroll{display:grid;align-content:start;gap:.65rem;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:.2rem 1rem .75rem}
+.dialog-form .submit-bar{background:var(--surface);border-top:1px solid var(--border);padding:.55rem 1rem calc(.55rem + env(safe-area-inset-bottom))}
 #notice{position:fixed;right:.75rem;bottom:5rem;z-index:9;background:var(--ink);color:white;border-radius:8px;padding:.55rem .8rem;max-width:min(420px,calc(100vw - 1.5rem))}
 #notice:empty{display:none}
 progress{width:100%;accent-color:var(--accent)}
@@ -266,10 +272,18 @@ html[data-mobile] .nav{display:none}
 html[data-mobile] .mobile-nav{display:flex;position:sticky;bottom:0;justify-content:space-around;border-top:1px solid var(--border);padding:0 .3rem env(safe-area-inset-bottom);background:var(--surface);z-index:2}
 html[data-mobile] .mobile-nav button{min-height:44px;padding-inline:.42rem;white-space:nowrap}
 html[data-mobile] .command-bar{bottom:calc(45px + env(safe-area-inset-bottom))}
-html[data-mobile] .shell{margin:0;min-height:100dvh;border-radius:0;border:none}
+html[data-mobile] .shell{margin:0;min-height:100dvh;border-radius:0;border:none;--template-footer-offset:calc(45px + env(safe-area-inset-bottom))}
+html[data-mobile] .shell.has-command{--template-footer-offset:calc(45px + 58px + env(safe-area-inset-bottom))}
 html[data-mobile] .header{border-radius:0}
 html[data-mobile] .content{padding:.75rem}
-html[data-mobile] .template-list-row{grid-template-columns:minmax(0,1fr);gap:.35rem}
+html[data-mobile] .template-list-row{gap:.35rem}
+html[data-mobile] .template-list-row .template-identity{gap:.35rem}
+html[data-mobile] .template-list-row .template-name{padding:.24rem .35rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mobile] .template-list-row .template-tags{flex-wrap:nowrap;justify-content:safe flex-end;overflow-x:auto;scrollbar-width:none}
+html[data-mobile] .template-list-row .template-tags .chip{flex:none;max-width:none;white-space:nowrap;font-size:.72rem;padding:.2rem .3rem}
+html[data-mobile] .template-list-actions{gap:.25rem;flex-wrap:nowrap}
+html[data-mobile] .template-list-actions button{padding:.25rem .32rem;font-size:.75rem;white-space:nowrap}
+html[data-mobile] .template-submit{position:sticky;bottom:var(--template-footer-offset);z-index:1;margin-bottom:0;padding:.45rem 0;background:var(--surface);border-top:1px solid var(--border)}
 html[data-mobile] .cols{grid-template-columns:1fr;gap:.85rem}
 html[data-mobile] .event-row{grid-template-columns:59px minmax(0,1fr);gap:.25rem}
 html[data-mobile] .event-time{font-size:.85rem}
@@ -282,9 +296,12 @@ html[data-mobile] .event-badges{max-width:min(36vw,10rem)}
 html[data-mobile] .event-badges .chip{font-size:.7rem;padding:.12rem .3rem}
 html[data-mobile] .event-badges .chip:not(.event-due){display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 html[data-mobile] .event-editor-grid:has(#day-occupancy){grid-template-columns:1fr}
+html[data-mobile] .event-times{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-mobile] .event-date{grid-column:1/-1}
 html[data-mobile] #day-occupancy{order:1}
 html[data-mobile] .axis{height:255px}
 html[data-mobile] .field-top{gap:.1rem}
+html[data-mobile] .event-times .field-top{flex-wrap:wrap}
 html[data-mobile] .field-top button{font-size:.66rem}
 html[data-mobile] .plan-row{grid-template-columns:minmax(0,1fr) 4.75rem 3.7rem}
 html[data-mobile] .plan-meta{display:none}
@@ -300,7 +317,7 @@ html[data-mobile] .week-day{min-height:unset}
 html[data-mobile] .week-day:has(.cal-empty){display:none}
 html[data-mobile] .month-day{min-height:45px;padding:.12rem}
 html[data-mobile] .month-day .cal-item{font-size:.69rem}
-html[data-mobile] .note-full .header,html[data-mobile] .note-full .command-bar,html[data-mobile] .note-full .mobile-nav,html[data-mobile] .note-title,html[data-mobile] .note-links{display:none}
-html[data-mobile] .note-full .full-note{min-height:calc(100dvh - 1.5rem);grid-template-rows:auto auto 1fr}
+html[data-mobile] .note-full .header,html[data-mobile] .note-full .command-bar,html[data-mobile] .note-full .mobile-nav,html[data-mobile] .note-links{display:none}
+html[data-mobile] .note-full .full-note{min-height:calc(100dvh - 1.5rem);grid-template-rows:auto auto auto 1fr}
 html[data-mobile] .note-body{min-height:45dvh}
 html[data-mobile] button:where(.primary,.module){min-height:40px}

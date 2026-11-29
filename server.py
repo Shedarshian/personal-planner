@@ -11,6 +11,7 @@ import secrets
 import socket
 import ssl
 import sqlite3
+from contextlib import closing, contextmanager
 from datetime import date, datetime, time, timedelta, timezone
 from http.client import HTTPException, HTTPSConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -255,8 +256,10 @@ class PlannerServer(ThreadingHTTPServer):
             if "archive" not in {row[1] for row in db.execute("PRAGMA table_info(subscriptions)")}:
                 db.execute("ALTER TABLE subscriptions ADD COLUMN archive TEXT NOT NULL DEFAULT 'main'")
 
+    @contextmanager
     def open_db(self):
-        return sqlite3.connect(self.file, timeout=5)
+        with closing(sqlite3.connect(self.file, timeout=5)) as db, db:
+            yield db
 
     def state(self, archive="main"):
         with self.open_db() as db:
@@ -434,6 +437,20 @@ class Handler(BaseHTTPRequestHandler):
                     if not created:
                         key, name = db.execute("SELECT id,name FROM archives WHERE import_key=?", (import_key,)).fetchone()
                 return self.json(201 if created else 200, {"id": key, "name": name.strip(), "created": created})
+            if path == "/api/archives/rename":
+                archive, name, previous = payload.get("archive"), payload.get("name"), payload.get("previousName")
+                if not isinstance(archive, str) or not isinstance(name, str) or not isinstance(previous, str) or not 0 < len(name.strip()) <= 80:
+                    raise ValueError("存档名称无效")
+                name = name.strip()
+                with self.server.open_db() as db:
+                    changed = db.execute("UPDATE archives SET name=? WHERE id=? AND name=?", (name, archive, previous)).rowcount
+                    if not changed:
+                        row = db.execute("SELECT name FROM archives WHERE id=?", (archive,)).fetchone()
+                        if row is None:
+                            return self.json(404, {"error": "找不到存档"})
+                        if row[0] != name:
+                            return self.json(409, {"error": "另一设备已重命名此存档。请重新打开重命名窗口。"})
+                return self.json(200, {"id": archive, "name": name})
             if path == "/api/subscriptions":
                 tags = payload.get("tags")
                 if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):

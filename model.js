@@ -185,6 +185,68 @@ export function canonicalJSON(value) {
     Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])) : item);
 }
 
+const sameValue = (a,b) => a===b || canonicalJSON(a)===canonicalJSON(b);
+const scheduleFields = ["date","endDate","start","end","allDay","point","flexible","durationMinutes","timing"];
+const tagFields = ["tag","tags"];
+
+function rebaseRecord(before,edited,current,kind) {
+  if (!before||!edited||!current) return {value:edited,conflict:true};
+  const fields=new Set([...Object.keys(before),...Object.keys(edited)]);
+  const groups=[];
+  for (const group of (kind==="events"?[scheduleFields,tagFields]:[tagFields])) {
+    if (group.some(key=>fields.has(key))) {
+      groups.push(group);
+      for (const key of group) fields.delete(key);
+    }
+  }
+  const value={...current};
+  let conflict=false;
+  for (const group of [...groups,...[...fields].map(key=>[key])]) {
+    if (group.every(key=>sameValue(before[key],edited[key]))) continue;
+    if (group[0]==="updated"&&kind==="notes") {
+      value.updated=[edited.updated,current.updated].filter(Boolean).sort().at(-1);
+      continue;
+    }
+    if (group.some(key=>!sameValue(before[key],current[key]))&&group.some(key=>!sameValue(edited[key],current[key]))) conflict=true;
+    for (const key of group) {
+      if (Object.hasOwn(edited,key)) value[key]=edited[key];
+      else delete value[key];
+    }
+  }
+  return {value,conflict};
+}
+
+// Reapply the edits made against a snapshot without replacing unrelated changes.
+export function rebaseArchive(base,edited,current) {
+  const data={}, conflicts=[];
+  for (const kind of Object.keys(base)) {
+    const before=new Map(base[kind].map(item=>[item.id,item]));
+    const pending=new Map(edited[kind].map(item=>[item.id,item]));
+    const latest=new Map(current[kind].map(item=>[item.id,item]));
+    for (const key of new Set([...before.keys(),...pending.keys()])) {
+      const old=before.get(key), next=pending.get(key), remote=latest.get(key);
+      if (sameValue(old,next)||sameValue(next,remote)) continue;
+      const merged=sameValue(old,remote)?{value:next}:rebaseRecord(old,next,remote,kind);
+      if (merged.conflict) conflicts.push({kind,id:key});
+      if (merged.value) latest.set(key,merged.value);
+      else latest.delete(key);
+    }
+    let rows=[...latest.values()];
+    if (kind==="plans") {
+      const common=new Set(base.plans.map(item=>item.id).filter(key=>pending.has(key)&&latest.has(key)));
+      const order=list=>list.filter(item=>common.has(item.id)).map(item=>item.id);
+      const oldOrder=order(base.plans), newOrder=order(edited.plans), remoteOrder=order(rows);
+      if (!sameValue(oldOrder,newOrder)) {
+        if (!sameValue(oldOrder,remoteOrder)&&!sameValue(newOrder,remoteOrder)) conflicts.push({kind,id:null});
+        let index=0;
+        rows=rows.map(item=>common.has(item.id)?latest.get(newOrder[index++]):item);
+      }
+    }
+    data[kind]=rows;
+  }
+  return {data,conflicts};
+}
+
 export function mergeArchives(current, other, preferOther=false) {
   const result={}, changes={added:0, conflicting:0};
   for (const key of Object.keys(newData())) {
