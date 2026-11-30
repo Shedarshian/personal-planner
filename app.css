@@ -108,6 +108,8 @@ pre{overflow:auto;padding:.7rem;background:var(--surfaceMuted);border-radius:8px
 .plan-header .sort-heading[aria-pressed=true]{border-color:var(--accent);font-weight:800}
 .plan-header-actions{display:flex;align-items:center;gap:.25rem;min-width:0}
 .pending-row .plan-header-actions .sort-heading{font-size:.75rem;padding-inline:.2rem}
+.pending-priority-controls{display:flex;align-items:center;justify-self:end;gap:.25rem;grid-column:2/-1}
+.plan-header .pending-filter-button{min-height:27px;padding:.14rem .28rem;white-space:nowrap;font-size:.75rem;border-color:var(--border)}
 .plan-row>.priority,.pending-row>.priority{justify-self:center}
 .plan-title,.plan-subtitle{display:flex;gap:.35rem;align-items:center;min-width:0}
 .plan-title .plain{text-align:left;max-width:100%;overflow-wrap:anywhere}

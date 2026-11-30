@@ -3,7 +3,7 @@ import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockD
   writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.9";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.11").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.10.12").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.10.9").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
@@ -15,7 +15,7 @@ const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(k
 const saveLocal = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 const weekStartSetting=layout.sharedRules.weekStart;
 const todayPlanDefault=layout.sharedRules.todayPendingPlans.defaultThreshold;
-const prefs = {...{theme:"iris",address:"",calendarMode:"week",monthMode:"compact",weekStart:weekStartSetting.default,timing:"end",extendedDay:false,timeZone:"",showCommand:layout.sharedRules.commandBar.defaultVisible,todayPlanThreshold:todayPlanDefault,localSlot:"local-main",homeSlot:"main"},...read("pp.settings",{})};
+const prefs = {...{theme:"iris",address:"",calendarMode:"week",monthMode:"compact",weekStart:weekStartSetting.default,timing:"end",extendedDay:false,timeZone:"",showCommand:layout.sharedRules.commandBar.defaultVisible,todayPlanThreshold:todayPlanDefault,showBelowTodayThreshold:layout.sharedRules.todayPendingPlans.showBelowDefault,localSlot:"local-main",homeSlot:"main"},...read("pp.settings",{})};
 const todayPlanThreshold=()=>Number.isFinite(prefs.todayPlanThreshold)?prefs.todayPlanThreshold:todayPlanDefault;
 const savePrefs = () => saveLocal("pp.settings",prefs);
 const deviceZone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
@@ -455,11 +455,18 @@ function today() {
   const events = full.filter(item=>matchesTags(item,"today"));
   const planned = new Set(data.events.map(item=>item.planId).filter(Boolean));
   const unscheduled=data.plans.filter(item=>!item.done&&!planned.has(item.id));
-  const pending=sortedPlans(unscheduled.filter(item=>Number(item.priority??50)>=todayPlanThreshold()));
+  const threshold=todayPlanThreshold(), showBelow=prefs.showBelowTodayThreshold;
+  const pending=sortedPlans(showBelow?unscheduled:unscheduled.filter(item=>Number(item.priority??50)>=threshold));
+  const filterAction=showBelow?"隐藏":"显示";
+  const pendingHeader='<div class="pending-row plan-header"><span class="plan-header-actions">'+sortHeading("manual","计划")+sortHeading("due","截止日")+
+    '</span><span class="pending-priority-controls">'+sortHeading("priority","优先级")+
+    '<button type="button" class="pending-filter-button'+(showBelow?' selected':'')+'" data-action="toggle-today-priority" title="'+
+    filterAction+'优先级低于 '+threshold+' 的计划">'+filterAction+'低优先级</button></span></div>';
   return title("今日")+'<div class="toolbar">'+dayControl(day,"day")+button("今天","today-date")+tagSelect("today")+
     button("每日回顾","page","review","quiet")+button("＋ 新建日程","edit-event","","primary")+
     '</div><div class="cols"><section><h2>当天时间表</h2>'+agenda(events,{source:full,showDeadlines:true,timeline:true})+'</section><section><h2>待排任务</h2>'+
-    (pending.length?'<div class="pending-row plan-header"><span class="plan-header-actions">'+sortHeading("manual","计划")+sortHeading("due","截止日")+'</span>'+sortHeading("priority","优先级")+'<span></span></div><div class="small-stack">'+pending.map(item=>planRow(item,true)).join("")+'</div>':
+    (unscheduled.length?pendingHeader:"")+
+    (pending.length?'<div class="small-stack">'+pending.map(item=>planRow(item,true)).join("")+'</div>':
       '<p class="empty">'+(unscheduled.length?"没有达到最低优先级的待排任务。":"在计划列表添加待办后，可以从这里安排它。")+'</p>')+
     '<div class="toolbar">'+button("＋ 新建计划","edit-plan","","quiet")+'</div></section></div>';
 }
@@ -1418,6 +1425,10 @@ const clicks = {
   modules:()=>{moduleMenu=!moduleMenu;render();if(moduleMenu) app.querySelector(".module-menu button")?.focus();},
   page:goto,
   back:goto,
+  "toggle-today-priority":()=>{
+    prefs.showBelowTodayThreshold=!prefs.showBelowTodayThreshold;
+    savePrefs();render();app.querySelector('[data-action="toggle-today-priority"]')?.focus();
+  },
   "settings-page":key=>{settingsPage=key;render();app.querySelector('.settings-nav [aria-current="page"]')?.focus();},
   "sort-plans":(key,target)=>{
     planPick=null;

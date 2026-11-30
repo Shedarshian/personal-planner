@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.10.11",
+  "revision": "0.10.12",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -846,8 +846,10 @@
     },
     "todayPendingPlans": {
       "defaultThreshold": 30,
+      "showBelowDefault": false,
       "settingsPlacement": "schedule",
-      "filter": "Show unscheduled plans with priority greater than or equal to the threshold on Today. Keep scheduled events and the full plan list available."
+      "togglePlacement": "Beside priority sorting in the Today pending-plan header, including when all pending plans are hidden.",
+      "filter": "Hide unscheduled plans below the threshold unless the toggle shows them. Keep scheduled events and the full plan list available."
     },
     "eventTypes": {
       "point": {
@@ -996,7 +998,8 @@
       "state": {
         "currentTime": "betweenRows",
         "conflictPlacement": "time-column",
-        "agendaSpacing": "touching and proportional gaps"
+        "agendaSpacing": "touching and proportional gaps",
+        "pendingPlanFilter": "toggle beside priority sorting"
       },
       "views": {
         "desktop": {
@@ -3039,7 +3042,7 @@
                   "bounds": [
                     838,
                     210,
-                    83,
+                    72,
                     27
                   ],
                   "fill": "$accentSoft",
@@ -3055,8 +3058,44 @@
                     214
                   ],
                   "value": "优先级 ↕",
-                  "size": 15,
+                  "size": 14,
                   "color": "$accent",
+                  "weight": 700
+                }
+              ]
+            },
+            {
+              "id": "today-priority-toggle",
+              "type": "component",
+              "role": "toggle",
+              "props": {
+                "label": "显示低优先级"
+              },
+              "children": [
+                {
+                  "id": "today-priority-toggle-bg",
+                  "type": "rect",
+                  "bounds": [
+                    914,
+                    210,
+                    90,
+                    27
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": "$border",
+                  "radius": 7,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "today-priority-toggle-label",
+                  "type": "text",
+                  "position": [
+                    920,
+                    215
+                  ],
+                  "value": "显示低优先级",
+                  "size": 13,
+                  "color": "$muted",
                   "weight": 700
                 }
               ]
@@ -34332,7 +34371,8 @@
       "extends": "today",
       "state": {
         "currentTime": "insideEvent",
-        "agendaSpacing": "touching and proportional gaps"
+        "agendaSpacing": "touching and proportional gaps",
+        "pendingPlanFilter": "toggle beside priority sorting"
       },
       "views": {
         "desktop": {
@@ -36373,7 +36413,7 @@
                   "bounds": [
                     838,
                     210,
-                    83,
+                    72,
                     27
                   ],
                   "fill": "$accentSoft",
@@ -36389,8 +36429,44 @@
                     214
                   ],
                   "value": "优先级 ↕",
-                  "size": 15,
+                  "size": 14,
                   "color": "$accent",
+                  "weight": 700
+                }
+              ]
+            },
+            {
+              "id": "today-priority-toggle",
+              "type": "component",
+              "role": "toggle",
+              "props": {
+                "label": "显示低优先级"
+              },
+              "children": [
+                {
+                  "id": "today-priority-toggle-bg",
+                  "type": "rect",
+                  "bounds": [
+                    914,
+                    210,
+                    90,
+                    27
+                  ],
+                  "fill": "$surfaceMuted",
+                  "stroke": "$border",
+                  "radius": 7,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "today-priority-toggle-label",
+                  "type": "text",
+                  "position": [
+                    920,
+                    215
+                  ],
+                  "value": "显示低优先级",
+                  "size": 13,
+                  "color": "$muted",
                   "weight": 700
                 }
               ]
@@ -65997,7 +66073,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.10.11",
+                  "value": "软件版本 v0.10.12",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -66609,7 +66685,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.10.11",
+                  "value": "软件版本 v0.10.12",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
