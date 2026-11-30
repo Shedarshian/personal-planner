@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.10.9",
+  "revision": "0.10.10",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -818,6 +818,13 @@
     "mobileEditors": {
       "dialogButtons": "Keep actions in the footer; scroll the form body independently.",
       "eventTime": "Date on its own row, then start and end or duration in two columns."
+    },
+    "occupancy": {
+      "findSlots": "Calculate only when the Find Slot button is activated. Hovering over a result previews it.",
+      "dragStepMinutes": 5,
+      "drag": "Move the draft outline with the mouse, touch or arrow keys. Preserve the event duration and update the form.",
+      "zoomLevels": [1, 2, 4],
+      "zoomPlacement": "Beside the occupancy heading. Keep the draft visible when zooming into it; scroll the zoomed timeline independently."
     },
     "planOrder": {
       "default": "manual",
@@ -12358,7 +12365,9 @@
         "advanced-settings"
       ],
       "actions": [
-        "showSlotsOnHoverOrFocus",
+        "findSlotsOnClick",
+        "dragDraftTime",
+        "zoomOccupancyTimeline",
         "previewAvailableSlot",
         "applyOrUndoSlot",
         "setTimingMode",
@@ -12374,10 +12383,12 @@
       "state": {
         "desktopTimingMode": "startEnd",
         "mobileTimingMode": "startDuration",
-        "slotSuggestionsPlacement": "occupancy-panel",
+        "slotSuggestionsPlacement": "occupancy-panel after the Find Slot button is activated",
         "deadlineShownTodayByDefault": false,
         "mobileFooter": "fixed with independent form scrolling",
-        "mobileTimeGrid": "date row, then start and duration"
+        "mobileTimeGrid": "date row, then start and duration",
+        "occupancyZoom": "1×, 2×, 4×",
+        "occupancyDraft": "draggable; changes start time and preserves duration"
       },
       "views": {
         "desktop": {
@@ -12636,6 +12647,96 @@
               "size": 20,
               "color": "$ink",
               "weight": 700
+            },
+            {
+              "id": "occupancy-zoom-design",
+              "type": "component",
+              "role": "timeline-zoom",
+              "props": {
+                "levels": [
+                  1,
+                  2,
+                  4
+                ]
+              },
+              "children": [
+                {
+                  "id": "occupancy-zoom-out",
+                  "type": "rect",
+                  "bounds": [
+                    136,
+                    132,
+                    22,
+                    22
+                  ],
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "radius": 5,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "occupancy-zoom-out-text",
+                  "type": "text",
+                  "position": [
+                    142,
+                    132
+                  ],
+                  "value": "−",
+                  "size": 14,
+                  "color": "$muted",
+                  "weight": 700
+                },
+                {
+                  "id": "occupancy-zoom-level",
+                  "type": "text",
+                  "position": [
+                    162,
+                    134
+                  ],
+                  "value": "1×",
+                  "size": 14,
+                  "color": "$muted",
+                  "weight": 700
+                },
+                {
+                  "id": "occupancy-zoom-in",
+                  "type": "rect",
+                  "bounds": [
+                    187,
+                    132,
+                    22,
+                    22
+                  ],
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "radius": 5,
+                  "strokeWidth": 1
+                },
+                {
+                  "id": "occupancy-zoom-in-text",
+                  "type": "text",
+                  "position": [
+                    191,
+                    132
+                  ],
+                  "value": "＋",
+                  "size": 13,
+                  "color": "$muted",
+                  "weight": 700
+                },
+                {
+                  "id": "occupancy-drag-help",
+                  "type": "text",
+                  "position": [
+                    36,
+                    161
+                  ],
+                  "value": "拖动虚线框调整时间",
+                  "size": 11,
+                  "color": "$muted",
+                  "weight": 700
+                }
+              ]
             },
             {
               "id": "text-020",
@@ -65780,7 +65881,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.10.9",
+                  "value": "软件版本 v0.10.10",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -66392,7 +66493,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.10.9",
+                  "value": "软件版本 v0.10.10",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400

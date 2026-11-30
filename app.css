@@ -225,11 +225,19 @@ pre{overflow:auto;padding:.7rem;background:var(--surfaceMuted);border-radius:8px
 .time-input{display:flex;align-items:end}
 .time-input>label{width:100%}
 .time-input input{margin-top:.2rem}
-#day-occupancy{align-self:start}
-.axis{position:relative;height:410px;margin:14px 0 6px 2.7rem;border-inline-start:1px solid var(--border)}
+#day-occupancy{align-self:start;min-width:0;--axis-base-height:410px}
+.axis-heading,.axis-zoom{display:flex;align-items:center;gap:.28rem}
+.axis-heading{justify-content:space-between;margin-bottom:.2rem}
+.axis-heading h2{font-size:1rem}
+.axis-zoom{font-size:.76rem;white-space:nowrap}
+.axis-zoom button{min-width:25px;min-height:26px;padding:.1rem .26rem}
+.axis-viewport{position:relative;max-height:calc(var(--axis-base-height) + 24px);overflow:auto;scrollbar-gutter:stable}
+.axis{position:relative;height:calc(var(--axis-base-height)*var(--axis-zoom));margin:10px .25rem 14px 2.7rem;border-inline-start:1px solid var(--border)}
 .axis-mark{position:absolute;top:var(--at);left:-2.7rem;width:100%;border-top:1px solid var(--border);font-size:.72rem;color:var(--muted)}
 .axis-block{position:absolute;top:var(--at);height:var(--length);min-height:2px;left:var(--left,0%);width:var(--width,100%);background:var(--tag-bg,var(--accentSoft));border-inline-start:3px solid var(--tag-accent,var(--accent));border-radius:3px}
-.axis-draft{background:transparent;border:2px dashed var(--accent);z-index:1}
+.axis-draft{background:transparent;border:2px dashed var(--accent);z-index:1;cursor:grab;touch-action:none;user-select:none}
+.axis-draft::before{content:"";position:absolute;inset-inline:0;top:50%;height:max(100%,22px);transform:translateY(-50%)}
+.axis-draft.is-dragging{cursor:grabbing}
 .axis-draft.axis-point{height:2px;border:0;border-top:2px dashed var(--accent)}
 .axis-preview{background:var(--accentSoft);border:2px solid var(--accent);min-height:5px;z-index:2;pointer-events:none}
 .slot-list{display:grid;gap:.4rem;padding-top:.55rem;margin-top:.3rem;border-top:1px solid var(--border)}
@@ -298,8 +306,7 @@ html[data-mobile] .event-badges .chip:not(.event-due){display:block;max-width:10
 html[data-mobile] .event-editor-grid:has(#day-occupancy){grid-template-columns:1fr}
 html[data-mobile] .event-times{grid-template-columns:repeat(2,minmax(0,1fr))}
 html[data-mobile] .event-date{grid-column:1/-1}
-html[data-mobile] #day-occupancy{order:1}
-html[data-mobile] .axis{height:255px}
+html[data-mobile] #day-occupancy{order:1;--axis-base-height:255px}
 html[data-mobile] .field-top{gap:.1rem}
 html[data-mobile] .event-times .field-top{flex-wrap:wrap}
 html[data-mobile] .field-top button{font-size:.66rem}

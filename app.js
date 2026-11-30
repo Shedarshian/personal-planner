@@ -3,7 +3,7 @@ import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockD
   writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.9";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.9").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.10.10").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.10.9").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
@@ -36,6 +36,8 @@ const syncInterval=layout.sharedRules.archives.syncPollMs;
 const feedRefreshInterval=layout.sharedRules.feedRefresh.intervalMinutes*60*1000;
 const feedJobs=new Set();
 const slotSuggestions = new WeakMap();
+const occupancyStates = new WeakMap();
+const occupancyLayout = layout.sharedRules.occupancy;
 const filters = {today:new Set(),plans:new Set(),calendar:new Set(),kinds:new Set()};
 const planKinds = layout.planKinds;
 const settingsPages = layout.navigation.settings;
@@ -915,13 +917,41 @@ function adjustEventForm(form,changed="") {
   }
   renderOccupancy(form);
 }
+function occupancyState(form) {
+  if (!occupancyStates.has(form)) occupancyStates.set(form,{level:0,drag:null});
+  return occupancyStates.get(form);
+}
+function draftAxisPosition(start,duration) {
+  const offset=start-boundary(), end=Math.min(1440,offset+duration);
+  const label=displayClock(start)+(duration?"–"+displayClock(start+duration):"");
+  return {at:offset/14.4+"%",length:(end-offset)/14.4+"%",label};
+}
+function renderSlotPreview(form) {
+  const axis=form.querySelector(".axis");
+  const state=slotSuggestions.get(form);
+  const start=state?.preview?hm(state.preview):NaN;
+  let preview=axis?.querySelector(".axis-preview");
+  if (!axis||!Number.isFinite(start)||start===eventStartMinute(form)) {preview?.remove();return;}
+  if (!preview) {
+    preview=document.createElement("span");
+    preview.className="axis-block axis-preview";
+    preview.title="预览空档";
+    preview.setAttribute("aria-label","预览空档");
+    axis.append(preview);
+  }
+  const position=draftAxisPosition(start,state.duration);
+  preview.style.setProperty("--at",position.at);
+  preview.style.setProperty("--length",position.length);
+}
 function renderOccupancy(form) {
   const panel=form.querySelector("[data-axis]");
   if (!panel) return;
+  const scrollTop=panel.querySelector(".axis-viewport")?.scrollTop||0;
+  const {level,drag}=occupancyState(form), zoom=occupancyLayout.zoomLevels[level];
   const date=form.elements.date.value;
   const startOfDay=boundary();
   const intervals=busyIntervals(data.events,date,options.get("event").item.id);
-  const marks=Array.from({length:13},(_,index)=>'<span class="axis-mark" style="--at:'+index/12*100+'%">'+displayClock(startOfDay+index*120)+'</span>');
+  const marks=Array.from({length:12*zoom+1},(_,index)=>'<span class="axis-mark" style="--at:'+index/(12*zoom)*100+'%">'+displayClock(startOfDay+index*120/zoom)+'</span>');
   const laneEnds=[];
   const blocks=intervals.map(slot=>{
     let lane=laneEnds.findIndex(end=>end<=slot.start);
@@ -931,19 +961,39 @@ function renderOccupancy(form) {
   });
   const block=(start,end,style,extra,label) => '<span class="axis-block '+extra+'" style="'+style+
     ';--at:'+start/14.4+'%;--length:'+(end-start)/14.4+'%" title="'+esc(label)+'" aria-label="'+esc(label)+'"></span>';
-  const entered=readClock(form.elements.start.value)-startOfDay;
-  const proposed=form.elements.start.disabled||!Number.isFinite(entered)?"":
-    block(entered,Math.min(1440,entered+(form.elements.point.checked?0:durationFrom(form))),
-      "",form.elements.point.checked?"axis-draft axis-point":"axis-draft","正在编辑的时间");
-  const suggestions=slotSuggestions.get(form);
-  const previewOffset=suggestions?.preview?hm(suggestions.preview)-startOfDay:NaN;
-  const preview=Number.isFinite(previewOffset)&&previewOffset!==entered?block(previewOffset,previewOffset+suggestions.duration,"","axis-preview","预览空档"):"";
-  panel.innerHTML='<h2>当日占用</h2><p class="muted">'+(date?esc(shortDay(date)):"选择日期")+
-    ' · 虚线框为当前编辑时段</p><div class="axis">'+marks.join("")+blocks.map(slot=>{
+  const start=eventStartMinute(form), point=form.elements.point.checked;
+  const hasDraft=!form.elements.start.disabled&&Number.isFinite(start);
+  const draft=hasDraft?draftAxisPosition(start,point?0:durationFrom(form)):null;
+  const proposed=draft?'<span class="axis-block axis-draft'+(point?' axis-point':'')+(drag?' is-dragging':'')+
+    '" style="--at:'+draft.at+';--length:'+draft.length+'" tabindex="0" role="slider" aria-label="日程开始时间" aria-orientation="vertical"'+
+    ' aria-valuemin="'+startOfDay+'" aria-valuemax="'+(startOfDay+1439)+'" aria-valuenow="'+start+'" aria-valuetext="'+draft.label+'" title="'+draft.label+'"></span>':"";
+  panel.innerHTML='<div class="axis-heading"><h2>当日占用</h2><div class="axis-zoom" role="group" aria-label="时间轴缩放">'+
+    '<button type="button" data-action="zoom-occupancy" data-id="-1" aria-label="缩小时间轴"'+(level===0?' disabled':'')+'>−</button>'+
+    '<span aria-live="polite">'+zoom+'×</span><button type="button" data-action="zoom-occupancy" data-id="1" aria-label="放大时间轴"'+
+    (level===occupancyLayout.zoomLevels.length-1?' disabled':'')+'>＋</button></div></div><p class="muted">'+(date?esc(shortDay(date)):"选择日期")+
+    (draft?' · 拖动虚线框调整时间':'')+'</p><div class="axis-viewport"'+(zoom>1?' tabindex="0" role="region" aria-label="滚动查看时间轴"':'')+'>'+
+    '<div class="axis" style="--axis-zoom:'+zoom+'">'+marks.join("")+blocks.map(slot=>{
       const width=100/Math.max(1,laneEnds.length);
       return block(slot.start,slot.end,tagStyle(slot.event.tag)+';--left:'+width*slot.lane+'%;--width:'+width+'%',"",
         displayClock(startOfDay+slot.start)+"–"+displayClock(startOfDay+slot.end)+(tag(slot.event.tag).name?" · "+tag(slot.event.tag).name:""));
-    }).join("")+proposed+preview+'</div>';
+    }).join("")+proposed+'</div></div>';
+  renderSlotPreview(form);
+  panel.querySelector(".axis-viewport").scrollTop=scrollTop;
+}
+function zoomOccupancy(form,delta) {
+  const state=occupancyState(form), level=state.level+delta;
+  if (level<0||level>=occupancyLayout.zoomLevels.length) return;
+  const previous=form.querySelector(".axis-viewport"), axis=previous.querySelector(".axis");
+  const draft=axis.querySelector(".axis-draft"), center=previous.scrollTop+previous.clientHeight/2;
+  const draftCenter=draft?axis.offsetTop+draft.offsetTop+draft.offsetHeight/2:NaN;
+  const anchor=(draftCenter>=previous.scrollTop&&draftCenter<=previous.scrollTop+previous.clientHeight?draftCenter:center)-axis.offsetTop;
+  const ratio=anchor/axis.clientHeight;
+  state.level=level;
+  renderOccupancy(form);
+  const next=form.querySelector(".axis-viewport"), nextAxis=next.querySelector(".axis");
+  next.scrollTop=nextAxis.offsetTop+ratio*nextAxis.clientHeight-next.clientHeight/2;
+  const zoomIn=form.querySelector('[data-action="zoom-occupancy"][data-id="'+delta+'"]');
+  (zoomIn.disabled?form.querySelector('[data-action="zoom-occupancy"]:enabled'):zoomIn)?.focus({preventScroll:true});
 }
 function durationFrom(form) {
   const difference=readClock(form.elements.timeEnd.value,true)-eventStartMinute(form);
@@ -989,10 +1039,31 @@ function showSlotSuggestions(form) {
   }).join("")+'</div>':'<p class="muted">这一天没有可替换的空档。</p>';
   list.hidden=false;
 }
+function setOccupiedStart(form,start,duration) {
+  const {start:startInput,timeEnd,timing,point}=form.elements;
+  startInput.value=displayClock(start);
+  if (!point.checked&&timing.value==="end") timeEnd.value=editorEndClock(start+duration);
+}
+function moveOccupancyDraft(form,start,duration) {
+  const limit=boundary();
+  start=Math.min(limit+1439,Math.max(limit,start));
+  if (start===eventStartMinute(form)) return;
+  const outline=form.querySelector(".axis-draft");
+  if (!outline) return;
+  clearSlotSuggestions(form);
+  form.querySelector(".axis-preview")?.remove();
+  setOccupiedStart(form,start,duration);
+  const position=draftAxisPosition(start,duration);
+  outline.style.setProperty("--at",position.at);
+  outline.style.setProperty("--length",position.length);
+  outline.setAttribute("aria-valuenow",start);
+  outline.setAttribute("aria-valuetext",position.label);
+  outline.title=position.label;
+}
 function applySlotSuggestion(form,start) {
   const state=slotSuggestions.get(form);
   if (!state?.choices.includes(start)) return;
-  const {start:startInput,timeEnd:endInput,timing}=form.elements;
+  const {start:startInput,timeEnd:endInput}=form.elements;
   if (state.applied===start) {
     startInput.value=state.original.start;
     endInput.value=state.original.end;
@@ -1000,8 +1071,7 @@ function applySlotSuggestion(form,start) {
     state.original=null;
   } else {
     state.original ||= {start:startInput.value,end:endInput.value};
-    startInput.value=start;
-    if (!form.elements.point.checked&&timing.value==="end") endInput.value=editorEndClock(hm(start)+state.duration);
+    setOccupiedStart(form,hm(start),state.duration);
     state.applied=start;
   }
   for (const choice of form.querySelectorAll('[data-action="select-slot"]')) {
@@ -1421,6 +1491,7 @@ const clicks = {
     showSlotSuggestions(target.form);
     if (mobile.matches) target.form.querySelector("#slots")?.scrollIntoView({block:"nearest"});
   },
+  "zoom-occupancy":(direction,target)=>zoomOccupancy(target.form,Number(direction)),
   "select-slot":(start,target)=>applySlotSuggestion(target.form,start),
   "return-to-plan":async key=>{
     const entry=get("events",key), plan=get("plans",entry?.planId);
@@ -1555,18 +1626,51 @@ document.addEventListener("keydown",event=>{
   }
 });
 function slotHover(event,entering) {
-  const target=event.target.closest('button[data-action="find-slot"],button[data-action="select-slot"]');
+  const target=event.target.closest('button[data-action="select-slot"]');
   if (!target || event.pointerType==="touch") return;
   const form=target.form;
-  if (target.dataset.action==="find-slot") {
-    if (entering) showSlotSuggestions(form);
-    return;
-  }
   const state=slotSuggestions.get(form);
-  if (state) {state.preview=entering?target.dataset.id:null;renderOccupancy(form);}
+  if (state) {state.preview=entering?target.dataset.id:null;renderSlotPreview(form);}
 }
 for (const type of ["pointerover","focusin"]) editor.addEventListener(type,event=>slotHover(event,true));
 for (const type of ["pointerout","focusout"]) editor.addEventListener(type,event=>slotHover(event,false));
+editor.addEventListener("pointerdown",event=>{
+  const outline=event.target.closest(".axis-draft");
+  if (!outline||event.button!==0) return;
+  const panel=outline.closest("[data-axis]"), form=panel.closest("form");
+  const state=occupancyState(form);
+  if (state.drag) return;
+  event.preventDefault();
+  outline.focus({preventScroll:true});
+  const viewport=panel.querySelector(".axis-viewport"), axis=viewport.querySelector(".axis");
+  state.drag={pointer:event.pointerId,y:event.clientY,scroll:viewport.scrollTop,height:axis.clientHeight,start:eventStartMinute(form),
+    duration:form.elements.point.checked?0:durationFrom(form)};
+  axis.querySelector(".axis-draft")?.classList.add("is-dragging");
+  panel.setPointerCapture(event.pointerId);
+});
+editor.addEventListener("pointermove",event=>{
+  const panel=event.target.closest("[data-axis]"), form=panel?.closest("form"), drag=form&&occupancyStates.get(form)?.drag;
+  if (!drag||drag.pointer!==event.pointerId||!drag.height) return;
+  const viewport=panel.querySelector(".axis-viewport"), step=occupancyLayout.dragStepMinutes;
+  const pixels=event.clientY-drag.y+viewport.scrollTop-drag.scroll;
+  moveOccupancyDraft(form,drag.start+Math.round(pixels*1440/(drag.height*step))*step,drag.duration);
+});
+function endOccupancyDrag(event) {
+  const panel=event.target.closest("[data-axis]"), form=panel?.closest("form"), state=form&&occupancyStates.get(form);
+  if (state?.drag?.pointer!==event.pointerId) return;
+  state.drag=null;
+  panel.querySelector(".axis-draft")?.classList.remove("is-dragging");
+}
+for (const type of ["pointerup","pointercancel","lostpointercapture"]) editor.addEventListener(type,endOccupancyDrag);
+editor.addEventListener("keydown",event=>{
+  const outline=event.target.closest(".axis-draft");
+  if (!outline||!["ArrowUp","ArrowDown","Home","End"].includes(event.key)) return;
+  event.preventDefault();
+  const form=outline.closest("form"), step=occupancyLayout.dragStepMinutes;
+  const start=event.key==="Home"?boundary():event.key==="End"?boundary()+1439:eventStartMinute(form)+(event.key==="ArrowUp"?-step:step);
+  moveOccupancyDraft(form,start,form.elements.point.checked?0:durationFrom(form));
+  outline.scrollIntoView({block:"nearest",inline:"nearest"});
+});
 function clearPlanDrop() {
   app.querySelector(".drop-before,.drop-after")?.classList.remove("drop-before","drop-after");
 }
