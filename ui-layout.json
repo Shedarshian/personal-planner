@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.10.10",
+  "revision": "0.10.11",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -843,6 +843,11 @@
         "descending",
         "manual"
       ]
+    },
+    "todayPendingPlans": {
+      "defaultThreshold": 30,
+      "settingsPlacement": "schedule",
+      "filter": "Show unscheduled plans with priority greater than or equal to the threshold on Today. Keep scheduled events and the full plan list available."
     },
     "eventTypes": {
       "point": {
@@ -56229,7 +56234,8 @@
         "openRemindersGuide"
       ],
       "state": {
-        "category": "schedule"
+        "category": "schedule",
+        "todayPlanThreshold": 30
       },
       "views": {
         "desktop": {
@@ -56618,7 +56624,7 @@
                     227,
                     132,
                     778,
-                    365
+                    447
                   ],
                   "fill": "$surfaceMuted",
                   "stroke": "$border",
@@ -56939,11 +56945,72 @@
                   ]
                 },
                 {
+                  "id": "today-plan-priority-settings",
+                  "type": "component",
+                  "role": "field",
+                  "props": {
+                    "label": "最低优先级",
+                    "exampleValue": "30"
+                  },
+                  "children": [
+                    {
+                      "id": "today-plan-settings-title",
+                      "type": "text",
+                      "position": [
+                        240,
+                        445
+                      ],
+                      "value": "今日待排任务",
+                      "size": 20,
+                      "color": "$ink",
+                      "weight": 700
+                    },
+                    {
+                      "id": "today-plan-settings-label",
+                      "type": "text",
+                      "position": [
+                        240,
+                        476
+                      ],
+                      "value": "最低优先级",
+                      "size": 17,
+                      "color": "$muted",
+                      "weight": 700
+                    },
+                    {
+                      "id": "today-plan-settings-input",
+                      "type": "rect",
+                      "bounds": [
+                        240,
+                        501,
+                        140,
+                        34
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 6,
+                      "strokeWidth": 1
+                    },
+                    {
+                      "id": "today-plan-settings-value",
+                      "type": "text",
+                      "position": [
+                        250,
+                        506
+                      ],
+                      "value": "30",
+                      "size": 18,
+                      "color": "$ink",
+                      "weight": 400
+                    }
+                  ]
+                },
+                {
                   "id": "text-052",
                   "type": "text",
                   "position": [
                     240,
-                    459
+                    553
                   ],
                   "value": "Apple 提醒事项 · 快捷指令配置",
                   "size": 17,
@@ -57766,16 +57833,65 @@
                   ]
                 },
                 {
-                  "id": "text-053",
-                  "type": "text",
-                  "position": [
-                    36,
-                    591
-                  ],
-                  "value": "Apple 提醒事项 · 快捷指令配置",
-                  "size": 17,
-                  "color": "$accent",
-                  "weight": 700
+                  "id": "today-plan-priority-settings",
+                  "type": "component",
+                  "role": "field",
+                  "props": {
+                    "label": "最低优先级",
+                    "exampleValue": "30"
+                  },
+                  "children": [
+                    {
+                      "id": "today-plan-settings-title",
+                      "type": "text",
+                      "position": [
+                        36,
+                        576
+                      ],
+                      "value": "今日待排任务",
+                      "size": 15,
+                      "color": "$ink",
+                      "weight": 700
+                    },
+                    {
+                      "id": "today-plan-settings-label",
+                      "type": "text",
+                      "position": [
+                        36,
+                        604
+                      ],
+                      "value": "最低优先级",
+                      "size": 14,
+                      "color": "$muted",
+                      "weight": 700
+                    },
+                    {
+                      "id": "today-plan-settings-input",
+                      "type": "rect",
+                      "bounds": [
+                        118,
+                        598,
+                        69,
+                        25
+                      ],
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "radius": 6,
+                      "strokeWidth": 1
+                    },
+                    {
+                      "id": "today-plan-settings-value",
+                      "type": "text",
+                      "position": [
+                        128,
+                        600
+                      ],
+                      "value": "30",
+                      "size": 15,
+                      "color": "$ink",
+                      "weight": 400
+                    }
+                  ]
                 }
               ]
             },
@@ -65881,7 +65997,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.10.10",
+                  "value": "软件版本 v0.10.11",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -66493,7 +66609,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.10.10",
+                  "value": "软件版本 v0.10.11",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400

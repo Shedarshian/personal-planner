@@ -3,7 +3,7 @@ import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockD
   writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.9";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.10").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.10.11").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.10.9").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
@@ -14,7 +14,9 @@ const mobile = matchMedia("(max-width:"+ (layout.responsive.breakpointPx-1) +"px
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const saveLocal = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 const weekStartSetting=layout.sharedRules.weekStart;
-const prefs = {...{theme:"iris",address:"",calendarMode:"week",monthMode:"compact",weekStart:weekStartSetting.default,timing:"end",extendedDay:false,timeZone:"",showCommand:layout.sharedRules.commandBar.defaultVisible,localSlot:"local-main",homeSlot:"main"},...read("pp.settings",{})};
+const todayPlanDefault=layout.sharedRules.todayPendingPlans.defaultThreshold;
+const prefs = {...{theme:"iris",address:"",calendarMode:"week",monthMode:"compact",weekStart:weekStartSetting.default,timing:"end",extendedDay:false,timeZone:"",showCommand:layout.sharedRules.commandBar.defaultVisible,todayPlanThreshold:todayPlanDefault,localSlot:"local-main",homeSlot:"main"},...read("pp.settings",{})};
+const todayPlanThreshold=()=>Number.isFinite(prefs.todayPlanThreshold)?prefs.todayPlanThreshold:todayPlanDefault;
 const savePrefs = () => saveLocal("pp.settings",prefs);
 const deviceZone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
 const timeZone=()=>prefs.timeZone||deviceZone;
@@ -452,12 +454,13 @@ function today() {
   const full = agendaEvents(data.events,day);
   const events = full.filter(item=>matchesTags(item,"today"));
   const planned = new Set(data.events.map(item=>item.planId).filter(Boolean));
-  const pending = sortedPlans(data.plans.filter(item=>!item.done && !planned.has(item.id)));
+  const unscheduled=data.plans.filter(item=>!item.done&&!planned.has(item.id));
+  const pending=sortedPlans(unscheduled.filter(item=>Number(item.priority??50)>=todayPlanThreshold()));
   return title("今日")+'<div class="toolbar">'+dayControl(day,"day")+button("今天","today-date")+tagSelect("today")+
     button("每日回顾","page","review","quiet")+button("＋ 新建日程","edit-event","","primary")+
     '</div><div class="cols"><section><h2>当天时间表</h2>'+agenda(events,{source:full,showDeadlines:true,timeline:true})+'</section><section><h2>待排任务</h2>'+
     (pending.length?'<div class="pending-row plan-header"><span class="plan-header-actions">'+sortHeading("manual","计划")+sortHeading("due","截止日")+'</span>'+sortHeading("priority","优先级")+'<span></span></div><div class="small-stack">'+pending.map(item=>planRow(item,true)).join("")+'</div>':
-      '<p class="empty">在计划列表添加待办后，可以从这里安排它。</p>')+
+      '<p class="empty">'+(unscheduled.length?"没有达到最低优先级的待排任务。":"在计划列表添加待办后，可以从这里安排它。")+'</p>')+
     '<div class="toolbar">'+button("＋ 新建计划","edit-plan","","quiet")+'</div></section></div>';
 }
 function priority(value) {
@@ -644,6 +647,7 @@ function settings() {
     selected(prefs.monthMode==="compact")+'>简洁</option><option value="detailed"'+selected(prefs.monthMode==="detailed")+'>详情</option></select></label>'+
     '<label>每周起始日<select data-change="week-start">'+weekStartSetting.options.map(([key,label])=>
       '<option value="'+esc(key)+'"'+selected(prefs.weekStart===key)+'>'+esc(label)+'</option>').join("")+'</select></label></div></section>'+
+    '<section class="panel stack"><h2>今日待排任务</h2><label>最低优先级<input type="number" step="any" inputmode="decimal" data-change="today-plan-threshold" value="'+todayPlanThreshold()+'"></label></section>'+
     '<section class="panel stack"><h2>Apple 提醒事项</h2>'+onlyHome+'<p><a href="./reminders-setup.md" target="_blank" rel="noopener">查看 iPhone 快捷指令配置</a></p></section>';
   const appearance='<section class="panel stack"><h2>主题颜色</h2><div class="theme-options">'+themeOptions+'</div></section>'+
     '<section class="panel stack"><h2>底部工具栏</h2><label class="checkbox"><input type="checkbox" data-change="show-command"'+check(prefs.showCommand)+'>显示自然语言对话</label></section>';
@@ -1751,6 +1755,11 @@ document.addEventListener("change",async event=>{
     else if (action==="calendar-default") {calendarMode=prefs.calendarMode=target.value;savePrefs();}
     else if (action==="month-default") {monthMode=prefs.monthMode=target.value;savePrefs();}
     else if (action==="week-start") {prefs.weekStart=target.value;savePrefs();}
+    else if (action==="today-plan-threshold") {
+      const value=target.valueAsNumber;
+      if (!Number.isFinite(value)) {target.value=todayPlanThreshold();return notice("请输入有效的优先级数字");}
+      prefs.todayPlanThreshold=value;savePrefs();
+    }
     else if (action==="show-command") {
       prefs.showCommand=target.checked;savePrefs();render();app.querySelector('[data-change="show-command"]')?.focus();
     }
