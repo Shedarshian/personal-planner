@@ -3,8 +3,8 @@ import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockD
   writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.9";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.12").then(response => response.json()),
-  fetch("./tailscale-setup.md?v=0.10.9").then(response => response.text()),
+  fetch("./ui-layout.json?v=0.10.13").then(response => response.json()),
+  fetch("./tailscale-setup.md?v=0.10.13").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
 const icons = new Set(iconGroups.flatMap(group=>Object.keys(group.icons)));
@@ -220,8 +220,24 @@ function loadLocal(key=prefs.localSlot) {
     catch {notice("来源标签已显示，将在下次成功保存时写入存档");}
   }
 }
+function savedHomeConnection() {
+  const connection=read("pp.home",null);
+  return typeof connection?.origin==="string"&&typeof connection.key==="string"&&connection.key?connection:null;
+}
 function homeSession() {
-  try {return JSON.parse(sessionStorage.getItem("pp.home"))||{};} catch {return {};}
+  try {
+    if (!prefs.address||sessionStorage.getItem("pp.home-paused")) return null;
+    const origin=endpoint("/",prefs.address).origin;
+    const saved=savedHomeConnection();
+    if (saved) return saved.origin===origin?saved:null;
+    const legacy=JSON.parse(sessionStorage.getItem("pp.home"));
+    if (legacy?.origin!==origin||typeof legacy.key!=="string"||!legacy.key) return null;
+    try {
+      saveLocal("pp.home",{origin,key:legacy.key});
+      sessionStorage.removeItem("pp.home");
+    } catch { /* Keep the legacy connection usable if persistent storage is unavailable. */ }
+    return legacy;
+  } catch {return null;}
 }
 async function createArchive(name, value, importKey) {
   if (mode==="home" || booting) return api("/api/archives",{body:{name,data:value,importKey}});
@@ -286,7 +302,7 @@ async function syncHome() {
 async function boot() {
   loadLocal();
   const connection=homeSession();
-  if (!prefs.address || connection.origin!==prefs.address || !connection.key) {render();return;}
+  if (!connection) {render();return;}
   booting=true;render();
   const local=data, localName=localSlots().find(slot=>slot.id===activeSlot).name;
   const meaningful = value => Object.keys(value).some(key=>key!=="tags" && value[key].length) ||
@@ -630,9 +646,11 @@ function settings() {
   const onlyHome = mode==="home"?'<p class="muted">在家中服务设置提醒同步密钥后，用 iPhone 快捷指令读取专用数据源。</p>'+
     '<p><code>'+esc(endpoint(archivePath("/api/reminders")+"&zone="+encodeURIComponent(timeZone())+"&dayStart="+boundary()/60))+'</code></p>':'<p class="muted">家中会话可以把勾选的日程交给 iPhone 快捷指令同步。</p>';
   const records=mode==="home"?slots:localSlots();
+  const keySaved=Boolean(prefs.address&&savedHomeConnection()?.origin===prefs.address);
   const connection='<section class="panel stack"><h2>家中连接</h2><form id="connection-form" class="stack">'+
-    field("address","本机或 Tailscale 地址",prefs.address,"text",'inputmode="url" placeholder="127.0.0.1:8787"')+field("key","访问密钥","","password",'autocomplete="off"')+
-    '<p class="muted">首次打开直接进入本机。保存地址和密钥后，刷新本标签页才连接家中服务。密钥保留在当前标签页的会话中。</p>'+
+    field("address","本机或 Tailscale 地址",prefs.address,"text",'inputmode="url" placeholder="127.0.0.1:8787"')+
+    field("key","访问密钥","","password",'autocomplete="off"'+(keySaved?' placeholder="已保存，可填写新密钥"':''))+
+    '<p class="muted">访问密钥保存在当前浏览器。保存后刷新即可连接，清空地址并保存可移除密钥。</p>'+
     '<div class="row"><button name="intent" value="save" class="primary">保存连接设置</button><button name="intent" value="test">测试连接</button>'+
     button("刷新并应用","apply-connection")+(prefs.address?button("刷新并使用本机","use-local"):"")+'</div></form>'+
     '<details><summary>如何连接 Tailscale</summary>'+guideContent()+'</details></section>';
@@ -929,7 +947,10 @@ function adjustEventForm(form,changed="") {
   renderOccupancy(form);
 }
 function occupancyState(form) {
-  if (!occupancyStates.has(form)) occupancyStates.set(form,{level:0,drag:null});
+  if (!occupancyStates.has(form)) {
+    const level=Math.max(0,occupancyLayout.zoomLevels.indexOf(read("pp.occupancyZoom",1)));
+    occupancyStates.set(form,{level,drag:null});
+  }
   return occupancyStates.get(form);
 }
 function draftAxisPosition(start,duration) {
@@ -957,7 +978,7 @@ function renderSlotPreview(form) {
 function renderOccupancy(form) {
   const panel=form.querySelector("[data-axis]");
   if (!panel) return;
-  const scrollTop=panel.querySelector(".axis-viewport")?.scrollTop||0;
+  const scrollTop=panel.querySelector(".axis-viewport")?.scrollTop;
   const {level,drag}=occupancyState(form), zoom=occupancyLayout.zoomLevels[level];
   const date=form.elements.date.value;
   const startOfDay=boundary();
@@ -989,7 +1010,12 @@ function renderOccupancy(form) {
         displayClock(startOfDay+slot.start)+"–"+displayClock(startOfDay+slot.end)+(tag(slot.event.tag).name?" · "+tag(slot.event.tag).name:""));
     }).join("")+proposed+'</div></div>';
   renderSlotPreview(form);
-  panel.querySelector(".axis-viewport").scrollTop=scrollTop;
+  const viewport=panel.querySelector(".axis-viewport");
+  if (scrollTop!==undefined) viewport.scrollTop=scrollTop;
+  else if (draft&&zoom>1) {
+    const outline=viewport.querySelector(".axis-draft"), axis=outline.parentElement;
+    viewport.scrollTop=axis.offsetTop+outline.offsetTop+(outline.offsetHeight-viewport.clientHeight)/2;
+  }
 }
 function zoomOccupancy(form,delta) {
   const state=occupancyState(form), level=state.level+delta;
@@ -1005,6 +1031,7 @@ function zoomOccupancy(form,delta) {
   next.scrollTop=nextAxis.offsetTop+ratio*nextAxis.clientHeight-next.clientHeight/2;
   const zoomIn=form.querySelector('[data-action="zoom-occupancy"][data-id="'+delta+'"]');
   (zoomIn.disabled?form.querySelector('[data-action="zoom-occupancy"]:enabled'):zoomIn)?.focus({preventScroll:true});
+  saveLocal("pp.occupancyZoom",occupancyLayout.zoomLevels[level]);
 }
 function durationFrom(form) {
   const difference=readClock(form.elements.timeEnd.value,true)-eventStartMinute(form);
@@ -1446,8 +1473,8 @@ const clicks = {
     render();focusPlanHandle(key);
     if (planPick) notice("选择另一个排序手柄作为放置位置，或按方向键移动");
   },
-  "apply-connection":()=>{if(!saving)location.reload();},
-  "use-local":()=>{if(!saving){sessionStorage.removeItem("pp.home");location.reload();}},
+  "apply-connection":()=>{if(!saving){sessionStorage.removeItem("pp.home-paused");location.reload();}},
+  "use-local":()=>{if(!saving){sessionStorage.setItem("pp.home-paused","1");location.reload();}},
   "new-archive":()=>dialog(dialogForm("archive-new","新建空存档",field("name","存档名称","","text","required maxlength=80"))),
   "rename-archive":()=>{
     const record=(mode==="home"?slots:localSlots()).find(slot=>slot.id===activeSlot);
@@ -1912,11 +1939,14 @@ document.addEventListener("submit",async event=>{
         if(!address)throw new Error("请输入服务地址");
         await api("/api/health",{address,anonymous:true});notice("家中服务可达");
       } else {
-        const previous=homeSession();
-        const key=values.key.trim()||(previous.origin===address?previous.key:"");
-        if (address&&key) sessionStorage.setItem("pp.home",JSON.stringify({origin:address,key}));
-        else sessionStorage.removeItem("pp.home");
-        prefs.address=address;savePrefs();notice(address&&!key?"地址已保存，填写访问密钥后刷新":"设置已保存，刷新后生效");
+        const previous=savedHomeConnection()||homeSession();
+        const key=values.key.trim()||(previous?.origin===address?previous.key:"");
+        if (address&&key) saveLocal("pp.home",{origin:address,key});
+        else if (!address) localStorage.removeItem("pp.home");
+        sessionStorage.removeItem("pp.home");
+        sessionStorage.removeItem("pp.home-paused");
+        prefs.address=address;savePrefs();
+        render();notice(address&&!key?"地址已保存，填写访问密钥后刷新":"设置已保存，刷新后生效");
       }
     }
     if (form.id==="note-form") {

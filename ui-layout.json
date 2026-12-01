@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.10.12",
+  "revision": "0.10.13",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -824,7 +824,7 @@
       "dragStepMinutes": 5,
       "drag": "Move the draft outline with the mouse, touch or arrow keys. Preserve the event duration and update the form.",
       "zoomLevels": [1, 2, 4],
-      "zoomPlacement": "Beside the occupancy heading. Keep the draft visible when zooming into it; scroll the zoomed timeline independently."
+      "zoomPlacement": "Beside the occupancy heading. Remember the zoom in this browser and center on the draft when opening a zoomed editor."
     },
     "planOrder": {
       "default": "manual",
@@ -923,7 +923,7 @@
     },
     "archives": {
       "initial": "local",
-      "home": "apply saved connection on reload",
+      "home": "remember the access key for its server origin in this browser and apply the saved connection on reload",
       "slots": "named local and home archives; rename the active archive in settings",
       "syncPollMs": 2000,
       "sync": "Foreground devices on the same home archive check its revision and reload changes. Merge independent changes on save; prompt when both devices changed the same field or ordered list.",
@@ -23315,7 +23315,7 @@
     {
       "id": "settings",
       "label": "家中连接设置",
-      "caption": "保存地址及访问密钥后刷新。此处可展开 Tailscale 教程。",
+      "caption": "浏览器记住此服务器的访问密钥，刷新后可直接连接。此处可展开 Tailscale 教程。",
       "image": "09-settings.png",
       "tab": "设置",
       "commandBar": true,
@@ -23793,7 +23793,7 @@
                   "role": "field",
                   "props": {
                     "label": "访问密钥",
-                    "exampleValue": "••••••••••"
+                    "exampleValue": "已保存，可填写新密钥"
                   },
                   "children": [
                     {
@@ -23829,7 +23829,7 @@
                         252,
                         297
                       ],
-                      "value": "••••••••••",
+                      "value": "已保存，可填写新密钥",
                       "size": 22,
                       "color": "$ink",
                       "weight": 400
@@ -24528,7 +24528,7 @@
                   "role": "field",
                   "props": {
                     "label": "访问密钥",
-                    "exampleValue": "••••••••••"
+                    "exampleValue": "已保存，可填写新密钥"
                   },
                   "children": [
                     {
@@ -24564,7 +24564,7 @@
                         48,
                         429
                       ],
-                      "value": "••••••••••",
+                      "value": "已保存，可填写新密钥",
                       "size": 22,
                       "color": "$ink",
                       "weight": 400
@@ -66073,7 +66073,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.10.12",
+                  "value": "软件版本 v0.10.13",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -66685,7 +66685,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.10.12",
+                  "value": "软件版本 v0.10.13",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
