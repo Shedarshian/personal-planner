@@ -3,13 +3,14 @@ import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockD
   writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.9";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.13").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.10.14").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.10.13").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
 const icons = new Set(iconGroups.flatMap(group=>Object.keys(group.icons)));
 const $ = selector => document.querySelector(selector);
 const app = $("#app"), editor = $("#editor");
+const visualViewport = window.visualViewport;
 const mobile = matchMedia("(max-width:"+ (layout.responsive.breakpointPx-1) +"px)");
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const saveLocal = (key, value) => localStorage.setItem(key, JSON.stringify(value));
@@ -780,12 +781,29 @@ function render() {
 const dialogForm = (kind,heading,body,extra="") => '<form class="dialog-form" data-form="'+kind+'"><header class="dialog-heading">'+title(heading)+
   '</header><div class="dialog-scroll">'+body+'</div>'+
   '<div class="submit-bar">'+extra+button("取消","close-dialog")+'<button class="primary">保存</button></div></form>';
+
+function fitEditorToViewport() {
+  if (!editor.open || !visualViewport) return;
+  const {width,height,offsetLeft,offsetTop,scale}=visualViewport;
+  const {clientWidth,clientHeight}=document.documentElement;
+  const fit=scale>1 || width<clientWidth-1 || height<clientHeight-1;
+  editor.toggleAttribute("data-fit-viewport",fit);
+  if (!fit) return;
+  editor.style.setProperty("--editor-view-x",(offsetLeft+width/2)+"px");
+  editor.style.setProperty("--editor-view-y",(offsetTop+height/2)+"px");
+  editor.style.setProperty("--editor-view-width",width+"px");
+  editor.style.setProperty("--editor-view-height",height+"px");
+}
+visualViewport?.addEventListener("resize",fitEditorToViewport);
+visualViewport?.addEventListener("scroll",fitEditorToViewport);
+
 function dialog(content,wide=false) {
   options.set("dialog-baseline",data);
   editor.classList.toggle("editor-wide",wide);
   editor.innerHTML=content;
   editor.classList.toggle("editor-fixed",Boolean(editor.querySelector(".dialog-form")));
   if (!editor.open) editor.showModal();
+  fitEditorToViewport();
 }
 function tagColourField(item,legend="标签颜色",attributes="") {
   const color=(hex(item.color)||layout.tokens.tags[item.tone]?.accent||layout.tokens.tags.study.accent).toLowerCase();

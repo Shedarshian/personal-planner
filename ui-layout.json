@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.10.13",
+  "revision": "0.10.14",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -817,6 +817,7 @@
     },
     "mobileEditors": {
       "dialogButtons": "Keep actions in the footer; scroll the form body independently.",
+      "zoomedDialog": "Center the dialog in the visible viewport and size it to fit with a 4 px margin on each edge. Reposition and resize on visual viewport changes. Use compact header and footer padding and allow action buttons to wrap.",
       "eventTime": "Date on its own row, then start and end or duration in two columns."
     },
     "occupancy": {
@@ -66073,7 +66074,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.10.13",
+                  "value": "软件版本 v0.10.14",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -66685,7 +66686,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.10.13",
+                  "value": "软件版本 v0.10.14",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
