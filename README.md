@@ -15,10 +15,10 @@ Windows 已安装 Git 和 Python 3 时，打开 PowerShell，克隆项目并运�
 ```powershell
 git clone https://github.com/Shedarshian/personal-planner.git
 cd personal-planner
-.\setup-tailscale.ps1
+.\setup-tailscale.ps1 -Share:$false
 ```
 
-脚本会启动仅监听本机的后台服务，默认页面为 `http://127.0.0.1:8787/`。网页首次打开使用浏览器存档。若要用家中服务的 SQLite 存档，进入「设置 → 家中连接」，地址填 `127.0.0.1:8787`，访问密钥从 `.planner-local\access.key` 复制，再保存并刷新。浏览器会记住此服务器的访问密钥。
+脚本会启动监听本机的后台服务，默认页面为 `http://127.0.0.1:8787/`。网页首次打开使用浏览器存档。若要用家中服务的 SQLite 存档，进入「设置 → 家中连接」，地址填 `127.0.0.1:8787`，访问密钥从 `.planner-local\access.key` 复制，然后点「刷新并应用」。浏览器会记住此服务器的访问密钥。
 
 项目中的 `.planner-local/` 已被 Git 忽略。脚本会在其中生成连接参数、两份独立密钥、本地 Python 环境、日志及新建的 SQLite 数据库。如果项目根目录已有 `personal-planner.sqlite3`，脚本会继续使用旧数据库。需要停止本机服务时运行 `.\setup-tailscale.ps1 -Stop`。只生成配置可用 `-InitializeOnly`，本机端口可用 `-Port` 指定。
 
@@ -27,10 +27,10 @@ cd personal-planner
 手机和其他电脑先加入同一 tailnet，并在 Tailscale 管理后台启用 MagicDNS 和 HTTPS 证书。然后在家中电脑的管理员 PowerShell 中运行：
 
 ```powershell
-.\setup-tailscale.ps1 -Share
+.\setup-tailscale.ps1
 ```
 
-脚本用 Tailscale Serve 将本机服务映射到 tailnet，默认 HTTPS 端口为 `8443`。如果该端口已有其他用途，用 `-HttpsPort` 另选端口。复制脚本输出或 `.planner-local\tailnet-url.txt` 中的完整 HTTPS 地址，在手机浏览器打开，或填入 GitHub Pages 版的「设置 → 家中连接」。访问密钥仍使用家中电脑生成的 `.planner-local\access.key`。如果浏览器请求本地网络权限，可允许该请求，或直接打开 Serve 地址。详见 [Tailscale 连接教程](./tailscale-setup.md)。
+脚本默认通过 Tailscale Serve 将本机服务映射到 tailnet，HTTPS 端口默认为 `8443`。如果该端口已有其他用途，用 `-HttpsPort` 另选端口。复制脚本输出或 `.planner-local\tailnet-url.txt` 中的完整 HTTPS 地址。在手机浏览器打开该地址，或使用 GitHub Pages 版，然后在「设置 → 家中连接」填入该地址和家中电脑生成的 `.planner-local\access.key`，点「刷新并应用」。如果浏览器请求本地网络权限，可允许该请求，或直接打开 Serve 地址。详见 [Tailscale 连接教程](./tailscale-setup.md)。
 
 首次连接时，如果本机内容和当前家中存档不同，本机内容会另存为新的家中存档。合并会生成第三份存档，并允许选择同 ID 冲突时保留哪个版本。快捷指令使用 `.planner-local\reminders.key` 中独立的只读密钥。
 

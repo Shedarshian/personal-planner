@@ -4,17 +4,17 @@
 
 ## 1 在家中电脑启动服务
 
-安装 Git 和 Python 3 后，在保存项目的上一级目录打开 PowerShell，克隆项目并执行脚本：
+安装 Git 和 Python 3 后，在保存项目的上一级目录打开 PowerShell，克隆项目并启动本机服务。
 
 ```powershell
 git clone https://github.com/Shedarshian/personal-planner.git
 cd personal-planner
-.\setup-tailscale.ps1
+.\setup-tailscale.ps1 -Share:$false
 ```
 
-已有项目时，可在原项目目录运行 `git pull` 更新，执行 `.\setup-tailscale.ps1 -Stop` 后再启动脚本。原项目的 `.planner-local/` 会继续使用。
+脚本默认开启 Tailscale Serve，`-Share:$false` 跳过共享配置。已有项目时，可在原项目目录运行 `git pull` 更新，执行 `.\setup-tailscale.ps1 -Stop` 后再启动脚本。原项目的 `.planner-local/` 会继续使用。
 
-脚本在 `.planner-local/` 生成连接配置、密钥、日志及独立的 Python 环境，并启动后台服务。该目录被 Git 忽略。直接在电脑上打开 `http://127.0.0.1:8787/`。在「设置 → 家中连接」填 `127.0.0.1:8787`，从 `.planner-local\access.key` 复制访问密钥，点击「保存连接设置」再刷新。界面右上方显示「家中」即表示在使用服务端存档。
+脚本在 `.planner-local/` 生成连接配置、密钥、日志及独立的 Python 环境，并启动后台服务。该目录被 Git 忽略。直接在电脑上打开 `http://127.0.0.1:8787/`。在「设置 → 家中连接」填 `127.0.0.1:8787`，从 `.planner-local\access.key` 复制访问密钥，点击「刷新并应用」。界面右上方显示「家中」即表示在使用服务端存档。
 
 访问密钥保存在当前浏览器，只用于保存时填写的服务器地址。暂时切到本机后，点「刷新并应用」可用已保存的密钥重新连接。清空地址并保存可移除密钥。
 
@@ -26,13 +26,13 @@ cd personal-planner
 
 1. 家中电脑和手机都安装 Tailscale 并加入同一 tailnet。先确认两台设备的 Tailscale 在线。
 2. 在 Tailscale 管理后台的 **DNS** 中启用 **MagicDNS** 和 **HTTPS Certificates**。HTTPS 证书中的设备域名会进入公开证书透明度日志。
-3. 在家中电脑打开管理员 PowerShell，运行下面的命令。脚本默认使用 `8443`，如已被其他 Serve 或 Funnel 映射使用，可用 `-HttpsPort` 另选。服务只向 tailnet 开放，仍需应用访问密钥。
+3. 在家中电脑打开管理员 PowerShell，运行下面的命令。脚本默认开启 Tailscale Serve，使用 `8443`。如已被其他 Serve 或 Funnel 映射使用，可用 `-HttpsPort` 另选。服务只向 tailnet 开放，仍需应用访问密钥。
 
 ```powershell
-.\setup-tailscale.ps1 -Share
+.\setup-tailscale.ps1
 ```
 
-4. 用手机打开脚本输出的完整 HTTPS 地址，或在 GitHub Pages 版的「设置 → 家中连接」填入该地址。它也会保存在 `.planner-local\tailnet-url.txt`，例如 `https://home.example.ts.net:8443/`。填入与电脑相同的访问密钥并保存、刷新。手机上的 `127.0.0.1` 指向手机自身。
+4. 用手机打开脚本输出的完整 HTTPS 地址，或打开 GitHub Pages 版。进入「设置 → 家中连接」，填入该地址和家中电脑生成的访问密钥，点「刷新并应用」。HTTPS 地址也会保存在 `.planner-local\tailnet-url.txt`，例如 `https://home.example.ts.net:8443/`。手机上的 `127.0.0.1` 指向手机自身。
 5. 需要取消映射时，先运行 `tailscale serve status` 确认实际端口，再运行 `tailscale serve --https=8443 off`，将 `8443` 换成实际端口。`-Stop` 用于停止 Personal Planner 进程。
 
 [加入设备](https://tailscale.com/docs/how-to/connect-to-devices) · [启用 HTTPS 证书](https://tailscale.com/docs/how-to/set-up-https-certificates) · [Serve 命令](https://tailscale.com/docs/reference/tailscale-cli/serve)

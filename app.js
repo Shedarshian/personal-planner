@@ -3,8 +3,8 @@ import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockD
   writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.9";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.14").then(response => response.json()),
-  fetch("./tailscale-setup.md?v=0.10.13").then(response => response.text()),
+  fetch("./ui-layout.json?v=0.10.15").then(response => response.json()),
+  fetch("./tailscale-setup.md?v=0.10.15").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
 const icons = new Set(iconGroups.flatMap(group=>Object.keys(group.icons)));
@@ -651,9 +651,9 @@ function settings() {
   const connection='<section class="panel stack"><h2>家中连接</h2><form id="connection-form" class="stack">'+
     field("address","本机或 Tailscale 地址",prefs.address,"text",'inputmode="url" placeholder="127.0.0.1:8787"')+
     field("key","访问密钥","","password",'autocomplete="off"'+(keySaved?' placeholder="已保存，可填写新密钥"':''))+
-    '<p class="muted">访问密钥保存在当前浏览器。保存后刷新即可连接，清空地址并保存可移除密钥。</p>'+
-    '<div class="row"><button name="intent" value="save" class="primary">保存连接设置</button><button name="intent" value="test">测试连接</button>'+
-    button("刷新并应用","apply-connection")+(prefs.address?button("刷新并使用本机","use-local"):"")+'</div></form>'+
+    '<p class="muted">点「刷新并应用」会保存当前设置并连接。访问密钥保存在当前浏览器，清空地址并保存可移除密钥。</p>'+
+    '<div class="row"><button type="submit" name="intent" value="save" class="primary">保存连接设置</button><button type="submit" name="intent" value="test">测试连接</button>'+
+    '<button type="submit" name="intent" value="apply">刷新并应用</button>'+(prefs.address?button("刷新并使用本机","use-local"):"")+'</div></form>'+
     '<details><summary>如何连接 Tailscale</summary>'+guideContent()+'</details></section>';
   const archives='<section class="panel stack"><h2>存档</h2><p class="muted">当前使用'+(mode==="home"?"家中":"本机")+'存档。切换、创建、合并均保留原存档。</p>'+
     '<div class="row"><label>存档位 <select data-change="slot" aria-label="选择存档位">'+records.map(slot=>
@@ -1491,7 +1491,6 @@ const clicks = {
     render();focusPlanHandle(key);
     if (planPick) notice("选择另一个排序手柄作为放置位置，或按方向键移动");
   },
-  "apply-connection":()=>{if(!saving){sessionStorage.removeItem("pp.home-paused");location.reload();}},
   "use-local":()=>{if(!saving){sessionStorage.setItem("pp.home-paused","1");location.reload();}},
   "new-archive":()=>dialog(dialogForm("archive-new","新建空存档",field("name","存档名称","","text","required maxlength=80"))),
   "rename-archive":()=>{
@@ -1952,18 +1951,22 @@ document.addEventListener("submit",async event=>{
   try {
     if (form.dataset.form) return await saveForm(form,fields,values);
     if (form.id==="connection-form") {
-      const address=values.address?endpoint("/",values.address).origin:"";
-      if (event.submitter?.value==="test") {
+      const intent=event.submitter?.value, enteredAddress=values.address.trim();
+      const address=enteredAddress?endpoint("/",enteredAddress).origin:"";
+      if (intent==="test") {
         if(!address)throw new Error("请输入服务地址");
         await api("/api/health",{address,anonymous:true});notice("家中服务可达");
       } else {
+        if (intent==="apply"&&(saving||booting)) throw new Error("请等待当前操作结束后再刷新");
         const previous=savedHomeConnection()||homeSession();
         const key=values.key.trim()||(previous?.origin===address?previous.key:"");
+        if (intent==="apply"&&address&&!key) throw new Error("请输入访问密钥");
         if (address&&key) saveLocal("pp.home",{origin:address,key});
         else if (!address) localStorage.removeItem("pp.home");
         sessionStorage.removeItem("pp.home");
         sessionStorage.removeItem("pp.home-paused");
         prefs.address=address;savePrefs();
+        if (intent==="apply") {location.reload();return;}
         render();notice(address&&!key?"地址已保存，填写访问密钥后刷新":"设置已保存，刷新后生效");
       }
     }

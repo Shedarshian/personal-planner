@@ -1,6 +1,6 @@
 {
   "format": "time-planner-ui/v1",
-  "revision": "0.10.14",
+  "revision": "0.10.15",
   "units": "reference CSS px; all view coordinates relative to their viewport bounds",
   "canvas": {
     "size": [
@@ -66074,7 +66074,7 @@
                     240,
                     221
                   ],
-                  "value": "软件版本 v0.10.14",
+                  "value": "软件版本 v0.10.15",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400
@@ -66686,7 +66686,7 @@
                     36,
                     353
                   ],
-                  "value": "软件版本 v0.10.14",
+                  "value": "软件版本 v0.10.15",
                   "size": 18,
                   "color": "$muted",
                   "weight": 400

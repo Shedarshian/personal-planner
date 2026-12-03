@@ -6,7 +6,7 @@ param(
     [string]$Origin = 'https://shedarshian.github.io',
     [string]$Python,
     [switch]$InitializeOnly,
-    [switch]$Share,
+    [switch]$Share = $true,
     [switch]$Stop
 )
 
@@ -74,7 +74,9 @@ function Start-TailnetShare([string]$LocalAddress) {
     Write-Host "Tailnet address: $address"
 }
 
-if (($InitializeOnly -and ($Share -or $Stop)) -or ($Share -and $Stop)) { throw 'Use one of -InitializeOnly, -Share or -Stop.' }
+if (($InitializeOnly -and $Stop) -or ($PSBoundParameters['Share'] -and ($InitializeOnly -or $Stop))) {
+    throw 'Use one of -InitializeOnly, -Share or -Stop.'
+}
 if ($Stop -and !(Test-Path -LiteralPath $localDir)) { return }
 [void][IO.Directory]::CreateDirectory($localDir)
 $lock = [IO.File]::Open((Join-Path $localDir 'setup.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
