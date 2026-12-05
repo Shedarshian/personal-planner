@@ -339,6 +339,12 @@
     }
   },
   "navigation": {
+    "finance": [
+      ["finance", "流水"],
+      ["finance-categories", "分类"],
+      ["finance-budgets", "月度预算"],
+      ["settings", "设置"]
+    ],
     "planner": [
       [
         "today",
@@ -943,7 +949,8 @@
       "switcher": "top-left",
       "options": [
         "planner",
-        "notes"
+        "notes",
+        "finance"
       ]
     },
     "notes": {

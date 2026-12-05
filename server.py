@@ -30,7 +30,7 @@ CALENDAR_TLS = ssl.create_default_context()
 ASSETS = re.compile(r"/assets/(?:icons/[a-z0-9-]+\.svg|ical\.mjs)")
 PUBLIC_FILES = {
     "/": "index.html", "/index.html": "index.html", "/app.js": "app.js",
-    "/model.js": "model.js", "/app.css": "app.css", "/ui-layout.json": "ui-layout.json",
+    "/model.js": "model.js", "/finance.js": "finance.js", "/app.css": "app.css", "/ui-layout.json": "ui-layout.json",
     "/tailscale-setup.md": "tailscale-setup.md", "/reminders-setup.md": "reminders-setup.md",
 }
 INITIAL_TAGS = {
@@ -38,6 +38,7 @@ INITIAL_TAGS = {
     "routine": "日常", "rest": "游玩",
 }
 DATA_FIELDS = {"events", "plans", "notes", "templates", "feeds", "tags"}
+FINANCE_FIELDS = {"financeCategories", "financeEntries", "financeBudgets"}
 
 
 def calendar_url(value):
@@ -169,9 +170,9 @@ def event_window(item, zone):
 
 
 def valid_state(value):
-    return isinstance(value, dict) and set(value) == DATA_FIELDS and all(
-        isinstance(value[key], list) and all(isinstance(row, dict) and isinstance(row.get("id"), str)
-                                            for row in value[key]) for key in DATA_FIELDS)
+    return isinstance(value, dict) and set(value) in (DATA_FIELDS, DATA_FIELDS | FINANCE_FIELDS) and all(
+        isinstance(rows, list) and all(isinstance(row, dict) and isinstance(row.get("id"), str)
+                                       for row in rows) for rows in value.values())
 
 
 def select_events(state, tags, external):
@@ -343,7 +344,7 @@ class Handler(BaseHTTPRequestHandler):
                 if state is None:
                     return self.json(404, {"error": "找不到存档"})
                 revision, data = state
-                return self.json(200, {"revision": revision, "data": data})
+                return self.json(200, {"revision": revision, "data": data, "finance": True})
             return
         if path == "/api/reminders":
             if self.auth(self.server.reminder_secret):
@@ -418,7 +419,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(archive, str) or not valid_state(new_state) or type(payload.get("revision")) is not int:
                     raise ValueError("数据格式无效")
                 with self.server.open_db() as db:
-                    updated = db.execute("UPDATE archives SET revision=revision+1, data=? WHERE id=? AND revision=?",
+                    # A cached frontend can still save the original planner fields.
+                    updated = db.execute("UPDATE archives SET revision=revision+1, data=json_patch(data, ?) WHERE id=? AND revision=?",
                                          (json.dumps(new_state, ensure_ascii=False), archive, payload["revision"]))
                     if updated.rowcount != 1:
                         return self.json(409, {"error": "数据版本已变化"})

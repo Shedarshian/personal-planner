@@ -1,9 +1,11 @@
 import {id, dateKey, timeKey, planningDate, planningMinute, displayClock, clockDuration, localDate, shiftDay, hm, clock, isPoint, eventEndDate, eventMoments, eventsOn,
   availableSlots, dayIntervals, canonicalJSON, mergeArchives, rebaseArchive, newData, normalize, sourceTagId, ensureSourceTags,
-  writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.10.9";
+  writeIcs, fromIcs, overlap, shiftTemplateBlocks} from "./model.js?v=0.11.0";
+import {amountFromExpression, budgetId, categoryAncestors, categoryTree, financeFields, financeKinds,
+  financeTotals, formatAmount, isFinanceMonth, newFinance, validateFinance} from "./finance.js?v=0.11.0";
 
 const [layout, guide] = await Promise.all([
-  fetch("./ui-layout.json?v=0.10.15").then(response => response.json()),
+  fetch("./ui-layout.json?v=0.11.0").then(response => response.json()),
   fetch("./tailscale-setup.md?v=0.10.15").then(response => response.text()),
 ]);
 const iconGroups = layout.iconGroups;
@@ -32,7 +34,8 @@ let data = newData(), mode = "local", revision = 0, secret = "", homeAddress = "
 let day = todayDate(), monthDate = day, calendarMode = prefs.calendarMode, monthMode = prefs.monthMode, planFilter = "", planSort = "manual";
 let settingsPage = "connection", planDrag = null, planPick = null, feedHelp = null;
 let moduleMenu = false, saving = false, noteDraft = null, templateDraft = null, options = new Map();
-let noteBaseline=null;
+let noteBaseline=null, noteReturn="notes";
+let financeMonth=civilToday().slice(0,7), financeFilter="", homeFinance=false;
 let slots = [], activeSlot = "local-main", booting = false;
 let archiveEpoch=0, syncingHome=false, refreshingSubscriptions=false, nextFeedRefresh=0, backgroundRenderPending=false;
 const syncInterval=layout.sharedRules.archives.syncPollMs;
@@ -47,6 +50,8 @@ const settingsPages = layout.navigation.settings;
 const templateShift = layout.sharedRules.templateShift;
 const templateBlockStart = layout.sharedRules.templateBlockStart;
 const pagesBack = {review:"today","template-edit":"templates",sources:"calendar",export:"calendar"};
+const modules = {planner:["时间管理","today"],notes:["备忘录","notes"],finance:["收支管理","finance"]};
+const financePages = new Set(layout.navigation.finance.map(([key])=>key).filter(key=>key!=="settings"));
 const archivePath = (path,key=activeSlot) => path+"?archive="+encodeURIComponent(key);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const button = (label, action, args="", style="") => '<button type="button" class="'+style+'" data-action="'+action+'" data-id="'+esc(args)+'">'+esc(label)+'</button>';
@@ -130,12 +135,23 @@ async function api(path, options={}) {
   }
   return response.json();
 }
-async function commit(update,{replay=false,merge=true,base=data}={}) {
+const hasFinanceData = value => Object.entries(newFinance()).some(([key,initial])=>canonicalJSON(value[key])!==canonicalJSON(initial));
+const financeUpgrade = "家中服务需要更新并重启后才能同步收支。";
+const plannerPayload = value => Object.fromEntries(Object.entries(value).filter(([key])=>!financeFields.includes(key)));
+
+function homePayload(value,supported=homeFinance) {
+  if (supported) return value;
+  if (hasFinanceData(value)) throw new Error(financeUpgrade);
+  return plannerPayload(value);
+}
+
+async function commit(update,{replay=false,merge=true,base=data,finance=false}={}) {
   if (saving) throw new Error("上一条修改正在保存");
   const apply=current=>{
     const next=structuredClone(current);
     update(next);
     ensureSourceTags(next);
+    if (finance) validateFinance(next);
     return next;
   };
   const wanted=apply(base);
@@ -150,6 +166,7 @@ async function commit(update,{replay=false,merge=true,base=data}={}) {
       if (signature!==accepted&&!confirm("另一设备也改了同一处。确定保留你这次的改动？取消可继续编辑。")) throw new Error("已取消保存");
       accepted=signature;
     }
+    if (finance) validateFinance(rebased.data);
     return rebased.data;
   };
   let next=base===data?wanted:reconcile(data);
@@ -160,12 +177,13 @@ async function commit(update,{replay=false,merge=true,base=data}={}) {
       let currentRevision=revision;
       for (let attempt=0; ; attempt++) {
         try {
-          revision=(await api("/api/state",{body:{archive:activeSlot,revision:currentRevision,data:next}})).revision;
+          revision=(await api("/api/state",{body:{archive:activeSlot,revision:currentRevision,data:homePayload(next)}})).revision;
           break;
         } catch (error) {
           if (error.status!==409) throw error;
           if (!merge||attempt>=3) throw new Error("另一设备已更新存档，请稍后重试。");
           const remote=preparedArchive(await api(archivePath("/api/state")));
+          homeFinance=remote.finance;
           currentRevision=remote.revision;
           next=reconcile(remote.data);
           if (canonicalJSON(next)===canonicalJSON(remote.data)) {revision=currentRevision;break;}
@@ -193,6 +211,7 @@ function goto(view) {
   page=view;
   moduleMenu=false;
   if (view==="notes") module="notes";
+  if (financePages.has(view)) module="finance";
   if (["today","plans","calendar","review","templates","template-edit","tags","sources","export"].includes(view)) module="planner";
   render();
   window.scrollTo(0,0);
@@ -209,7 +228,7 @@ function localSlots() {
 }
 function preparedArchive(record) {
   const value=normalize(record.data);
-  return {data:value,revision:record.revision,upgraded:ensureSourceTags(value)};
+  return {data:value,revision:record.revision,finance:record.finance===true,upgraded:ensureSourceTags(value)};
 }
 function loadLocal(key=prefs.localSlot) {
   const records=localSlots(), record=records.find(slot=>slot.id===key)||records[0];
@@ -241,7 +260,7 @@ function homeSession() {
   } catch {return null;}
 }
 async function createArchive(name, value, importKey) {
-  if (mode==="home" || booting) return api("/api/archives",{body:{name,data:value,importKey}});
+  if (mode==="home" || booting) return api("/api/archives",{body:{name,data:homePayload(value),importKey}});
   const record={id:id(),name,revision:0,data:value};
   saveLocal("pp.archives",[...localSlots(),record]);
   return record;
@@ -249,7 +268,7 @@ async function createArchive(name, value, importKey) {
 async function saveSourceMigration(key, remote) {
   for (let attempt=0; remote.upgraded&&attempt<2; attempt++) {
     try {
-      const saved=await api("/api/state",{body:{archive:key,revision:remote.revision,data:remote.data}});
+      const saved=await api("/api/state",{body:{archive:key,revision:remote.revision,data:homePayload(remote.data,remote.finance)}});
       return {...remote,revision:saved.revision,upgraded:false};
     } catch (error) {
       if (error.status!==409) break;
@@ -265,7 +284,7 @@ async function openArchive(key) {
   try {
     if (mode==="home") {
       const remote=await saveSourceMigration(key,preparedArchive(await api(archivePath("/api/state",key))));
-      data=remote.data;revision=remote.revision;activeSlot=key;prefs.homeSlot=key;
+      data=remote.data;revision=remote.revision;homeFinance=remote.finance;activeSlot=key;prefs.homeSlot=key;
     } else {loadLocal(key);prefs.localSlot=activeSlot;}
     archiveEpoch++;nextFeedRefresh=0;
     savePrefs();
@@ -294,7 +313,7 @@ async function syncHome() {
     const names=rows=>rows.map(({id,name})=>[id,name]);
     const changed=canonicalJSON(names(list))!==canonicalJSON(names(slots));
     slots=list;
-    if (remote&&remote.revision>revision) {data=remote.data;revision=remote.revision;}
+    if (remote&&remote.revision>revision) {data=remote.data;revision=remote.revision;homeFinance=remote.finance;}
     if (changed||remote&&remote.revision>previousRevision) render();
   } catch {
     // Retry on the next foreground check.
@@ -306,16 +325,18 @@ async function boot() {
   if (!connection) {render();return;}
   booting=true;render();
   const local=data, localName=localSlots().find(slot=>slot.id===activeSlot).name;
-  const meaningful = value => Object.keys(value).some(key=>key!=="tags" && value[key].length) ||
-    canonicalJSON(value.tags)!==canonicalJSON(newData().tags);
+  const meaningful = value => Object.keys(value).some(key=>key!=="tags" && !financeFields.includes(key) && value[key].length) ||
+    canonicalJSON(value.tags)!==canonicalJSON(newData().tags) || hasFinanceData(value);
   try {
     secret=connection.key;homeAddress=connection.origin;
     slots=(await api("/api/archives")).archives;
     const key=slots.some(slot=>slot.id===prefs.homeSlot)?prefs.homeSlot:"main";
     let remote=preparedArchive(await api(archivePath("/api/state",key))), chosen=key;
+    homeFinance=remote.finance;
     if (meaningful(local) && canonicalJSON(local)!==canonicalJSON(remote.data)) {
       const firstEmptyDefault=key==="main" && slots.length===1 && !meaningful(remote.data);
-      const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(canonicalJSON(local)));
+      const snapshotData=hasFinanceData(local)?local:plannerPayload(local);
+      const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(canonicalJSON(snapshotData)));
       const importKey=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
       const now=new Date();
       const backupTime=timeKey(now,timeZone())+":"+String(now.getSeconds()).padStart(2,"0");
@@ -327,26 +348,27 @@ async function boot() {
       slots=(await api("/api/archives")).archives;
     }
     remote=await saveSourceMigration(chosen,remote);
-    mode="home";data=remote.data;revision=remote.revision;activeSlot=chosen;prefs.homeSlot=chosen;savePrefs();
+    mode="home";data=remote.data;revision=remote.revision;homeFinance=remote.finance;activeSlot=chosen;prefs.homeSlot=chosen;savePrefs();
   } catch (error) {
     secret="";homeAddress="";
     notice("已进入本机。家中连接失败："+(error.message==="找不到接口"?"请先更新家中 server.py":error.message));
   } finally {booting=false;render();}
 }
 function nav() {
-  const tabs = module==="planner" ? layout.navigation.planner : [["notes","列表"],["settings","设置"]];
-  const activePage=page==="template-edit"?"templates":page;
+  const tabs = layout.navigation[module] || [["notes","列表"],["settings","设置"]];
+  const activePage={"template-edit":"templates","note-editor":"notes"}[page]||page;
   return tabs.map(([key,label])=>'<button type="button" data-action="page" data-id="'+key+'"'+(activePage===key?' aria-current="page"':'')+'>'+label+'</button>').join("");
 }
 function shell(content) {
   const editingNote = page==="note-editor";
-  return '<div class="shell'+(editingNote?" note-full":"")+(prefs.showCommand?" has-command":"")+'"><header class="header">'+
-    '<button class="module" type="button" data-action="modules" aria-expanded="'+moduleMenu+'">'+(module==="notes"?"备忘录":"时间管理")+' ▾</button>'+
-    (moduleMenu?'<div class="module-menu">'+button("时间管理","page","today")+button("备忘录","page","notes")+'</div>':"")+
+  const showCommand=prefs.showCommand&&module!=="finance";
+  return '<div class="shell'+(editingNote?" note-full":"")+(showCommand?" has-command":"")+'"><header class="header">'+
+    '<button class="module" type="button" data-action="modules" aria-expanded="'+moduleMenu+'">'+modules[module][0]+' ▾</button>'+
+    (moduleMenu?'<div class="module-menu">'+Object.values(modules).map(([label,view])=>button(label,"page",view)).join("")+'</div>':"")+
     '<nav class="nav" aria-label="当前模块">'+nav()+'</nav><span class="session-state">'+(mode==="home"?"家中":"本机")+' · '+
     esc((mode==="home"?slots:localSlots()).find(slot=>slot.id===activeSlot)?.name || "默认存档")+
     '</span></header><main class="content">'+content+'</main>'+
-    (prefs.showCommand?'<form class="command-bar" id="command"><input name="query" placeholder="例如：只看学习日程" aria-label="自然语言操作" required><button class="primary command-submit"><span>执行</span></button></form>':"")+
+    (showCommand?'<form class="command-bar" id="command"><input name="query" placeholder="例如：只看学习日程" aria-label="自然语言操作" required><button class="primary command-submit"><span>执行</span></button></form>':"")+
     '<nav class="nav mobile-nav" aria-label="当前模块">'+nav()+'</nav></div>';
 }
 const dayControl = (key,action) => button("‹",action,"-1")+ '<strong>'+esc(shortDay(key))+'</strong>'+button("›",action,"1");
@@ -637,6 +659,213 @@ function noteEditor() {
     '</div><div class="note-links toolbar">'+button("关联记录","note-backlinks",noteDraft.id)+button("删除备忘录","remove-note",noteDraft.id,"danger")+'</div></form>';
 }
 
+function finishNote() {
+  noteDraft=noteBaseline=null;
+  goto(noteReturn);
+}
+
+const financeCategoryMap = () => new Map(data.financeCategories.map(category=>[category.id,category]));
+const financePath = (categories,key) => categoryAncestors(categories,key).reverse().map(category=>category.name).join(" / ");
+const financeMonthEntries = () => data.financeEntries.filter(entry=>entry.date.slice(0,7)===financeMonth);
+const financeWritable = () => mode!=="home" || homeFinance;
+const financeAvailability = () => financeWritable()?"":'<p class="panel">'+financeUpgrade+' <a href="./tailscale-setup.md">家中连接教程</a></p>';
+
+function financeMonthControl() {
+  return '<div class="finance-month"><button type="button" data-action="finance-month-step" data-id="-1" aria-label="上个月">‹</button>'+
+    '<input type="month" id="finance-month" data-change="finance-month" aria-label="月份" value="'+financeMonth+'" ' +
+    'min="0001-01" max="9999-12" pattern="[0-9]{4}-[0-9]{2}" placeholder="YYYY-MM">'+
+    '<button type="button" data-action="finance-month-step" data-id="1" aria-label="下个月">›</button></div>';
+}
+
+function changeFinanceMonth(month,focus) {
+  if (!isFinanceMonth(month)) throw new Error("月份格式为 YYYY-MM");
+  financeMonth=month;
+  render();
+  app.querySelector(focus)?.focus();
+}
+
+function financeBadge(category) {
+  const color=hex(category.color)||"#646477";
+  return '<span class="finance-icon" style="--folder-color:'+color+'">'+(icon(category.icon)||icon("folder-open"))+'</span>';
+}
+
+function financeLedger() {
+  const categories=financeCategoryMap(), entries=financeMonthEntries();
+  const {expense,income}=financeTotals(entries,categories);
+  const amounts=[["income","收入",income],["expense","支出",expense],["net","结余",income-expense]];
+  const rows=entries.filter(entry=>!financeFilter||entry.kind===financeFilter)
+    .sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).map(entry=>{
+      const category=categories.get(entry.categoryId), linked=eventNotes(entry);
+      const amount=(entry.kind==="expense"?"−":"+")+formatAmount(entry.amount);
+      return '<li class="finance-row">'+(category?financeBadge(category):"")+'<div class="finance-row-label">'+
+        button(entry.title||"未命名流水","finance-edit-entry",entry.id,"plain")+'<p class="muted"><time datetime="'+esc(entry.date)+'">'+
+        esc(entry.date)+'</time> · '+esc(financePath(categories,entry.categoryId))+'</p></div><div class="finance-row-actions">'+
+        (linked.length?button("备忘录","finance-notes",entry.id,"quiet"):"")+'<strong class="finance-number finance-'+esc(entry.kind)+'">'+amount+'</strong></div></li>';
+    }).join("");
+  return '<section class="finance-view stack"><div class="row space">'+title("收支流水")+financeMonthControl()+'</div>'+financeAvailability()+
+    '<dl class="finance-summary">'+amounts.map(([kind,label,amount])=>'<div><dt>'+label+'</dt><dd class="finance-number finance-'+kind+'">'+formatAmount(amount)+'</dd></div>').join("")+'</dl>'+
+    '<div class="row space"><div class="row" role="group" aria-label="流水筛选">'+[["","全部"],...Object.entries(financeKinds)].map(([kind,label])=>
+      '<button type="button" data-action="finance-filter" data-id="'+kind+'" aria-pressed="'+(financeFilter===kind)+'"'+(financeFilter===kind?' class="selected"':"")+'>'+label+'</button>').join("")+
+    '</div>'+(financeWritable()?button("＋ 记一笔","finance-new-entry","","primary"):"")+'</div>'+
+    (rows?'<ul class="finance-list" aria-label="流水明细">'+rows+'</ul>':'<p class="empty">'+(financeFilter?"本月没有"+financeKinds[financeFilter]+"记录。":"本月还没有收支记录。")+'</p>')+'</section>';
+}
+
+function financeCategoryView() {
+  const group=([kind,label])=>{
+    const rows=categoryTree(data.financeCategories,kind).map(({category,depth})=>
+      '<li class="finance-row finance-folder" style="--depth:'+Math.min(depth,5)+'">'+financeBadge(category)+
+      '<div class="finance-row-label">'+button(category.name,"finance-edit-category",category.id,"plain")+'</div>'+
+      (financeWritable()?button("＋ 子分类","finance-subcategory",category.id,"quiet"):"")+'</li>').join("");
+    return '<section class="finance-group stack"><div class="row space"><h2>'+label+'分类</h2>'+
+      (financeWritable()?button("＋ 新建分类","finance-new-category",kind,"quiet"):"")+'</div>'+
+      (rows?'<ul class="finance-list" aria-label="'+label+'分类">'+rows+'</ul>':'<p class="empty">暂无分类。</p>')+'</section>';
+  };
+  return '<section class="finance-view stack">'+title("收支分类")+financeAvailability()+
+    '<div class="finance-groups">'+Object.entries(financeKinds).map(group).join("")+'</div></section>';
+}
+
+function financeBudgetView() {
+  const {amounts}=financeTotals(financeMonthEntries(),financeCategoryMap());
+  const budgets=new Map(data.financeBudgets.map(budget=>[budget.id,budget.amount]));
+  const group=([kind,label])=>{
+    const rows=categoryTree(data.financeCategories,kind).map(({category,depth})=>{
+      const monthly=budgets.get(budgetId(category.id,financeMonth)), amount=monthly??budgets.get(budgetId(category.id,""));
+      const used=amounts.get(category.id)||0n;
+      const goal=amount===undefined?null:BigInt(amount), income=kind==="income";
+      const difference=goal===null?0n:goal-used;
+      const status=goal===null?"未设置预算":difference>0n?(income?"距目标 ":"剩余 ")+formatAmount(difference):
+        income?"已达目标":difference<0n?"超支 "+formatAmount(-difference):"已用完";
+      const progress=goal===null?"":'<progress max="100" value="'+(used>=goal?100:used*100n/goal)+'" aria-label="'+esc(category.name+label+"预算进度")+'"></progress>';
+      return '<li class="finance-budget-row finance-folder" style="--depth:'+Math.min(depth,5)+'">'+financeBadge(category)+
+        '<div class="finance-row-label"><strong>'+esc(category.name)+'</strong><p class="muted">已'+label+' '+formatAmount(used)+
+        (goal===null?"":' / '+formatAmount(goal)+(monthly===undefined?" · 默认":" · 本月"))+'</p>'+progress+'</div><div class="finance-budget-status">'+
+        '<span class="muted '+(!income&&difference<0n?"danger":"")+'">'+status+'</span>'+
+        (financeWritable()?button(goal===null?"设置预算":"调整预算","finance-edit-budget",category.id,"quiet"):"")+'</div></li>';
+    }).join("");
+    return '<section class="stack"><h2>'+label+'预算</h2>'+(rows?'<ul class="finance-list" aria-label="'+label+'预算">'+rows+'</ul>':'<p class="empty">暂无分类。</p>')+'</section>';
+  };
+  return '<section class="finance-view stack"><div class="row space">'+title("月度预算")+financeMonthControl()+'</div>'+financeAvailability()+
+    '<p class="muted">各文件夹的实际金额包含所有子分类。本月预算优先于默认月预算。</p>'+
+    '<div class="finance-groups">'+Object.entries(financeKinds).map(group).join("")+'</div></section>';
+}
+
+function financeCategoryChoices(kind,excluded="") {
+  const categories=financeCategoryMap();
+  return categoryTree(data.financeCategories,kind).flatMap(({category})=>categoryAncestors(categories,category.id).some(item=>item.id===excluded)?[]:
+    [[category.id,financePath(categories,category.id)]]);
+}
+
+function financeDialog(kind,name,body,extra="") {
+  if (!financeWritable()) throw new Error(financeUpgrade);
+  dialog(dialogForm(kind,name,body+'<p class="finance-error" role="alert" data-finance-error hidden></p>',extra));
+}
+
+function financeEntryEditor(item) {
+  const today=civilToday(), kind=item?.kind||financeFilter||"expense";
+  const date=item?.date||(today.startsWith(financeMonth)?today:financeMonth+"-01");
+  options.set("finance-entry",item);
+  financeDialog("finance-entry",item?"编辑收支":"记一笔",
+    '<div class="form-grid">'+select("kind","收支类型",Object.entries(financeKinds),kind)+field("date","日期",date,"date","required")+'</div>'+
+    field("title","标题",item?.title,"text","required maxlength=120")+
+    '<label>分类<select required name="categoryId" data-finance-category>'+financeEntryChoices(kind,item?.categoryId)+'</select></label>'+
+    field("amount","金额",item?formatAmount(item.amount,{group:false}):"","text",'required maxlength="120" inputmode="decimal" placeholder="例如 120＋30×2"')+
+    '<details class="finance-calculator"><summary>计算器</summary><div class="finance-keypad" role="group" aria-label="四则运算按键">'+
+    ["7","8","9","÷","4","5","6","×","1","2","3","−","0",".","⌫","+","清空","＝"].map(key=>button(key,"finance-calc",key,key==="＝"?"primary":"")).join("")+
+    '</div></details>'+linksField(item||{})+'<details><summary>高级设置</summary><label>备注<textarea name="memo" maxlength="2000">'+
+    esc(item?.memo)+'</textarea></label></details>',item?button("删除流水","finance-delete-entry",item.id,"danger"):"");
+  const amount=editor.querySelector('[name="amount"]');
+  amount.setSelectionRange(amount.value.length,amount.value.length);
+}
+
+function financeEntryChoices(kind,value) {
+  const choices=financeCategoryChoices(kind);
+  return '<option value="">'+(choices.length?"请选择分类":"请先在分类页新建分类")+'</option>'+
+    choices.map(([key,name])=>'<option value="'+esc(key)+'"'+selected(key===value)+'>'+esc(name)+'</option>').join("");
+}
+
+function financeCategoryEditor(kind,item,parentId="") {
+  options.set("finance-category",{kind,item});
+  financeDialog("finance-category",item?"编辑分类":"新建"+financeKinds[kind]+"分类",
+    field("name","分类名称",item?.name,"text","required maxlength=60")+
+    select("parentId","上级文件夹",[["","顶层文件夹"],...financeCategoryChoices(kind,item?.id)],item?.parentId??parentId)+
+    iconField(item||{icon:"folder-open"})+tagColourField(item||{color:kind==="income"?"#277853":"#7958b2"},"分类颜色"),
+    item?button("删除分类","finance-delete-category",item.id,"danger"):"");
+}
+
+function financeBudgetEditor(category) {
+  options.set("finance-budget",{category,month:financeMonth});
+  const amount=month=>{
+    const budget=get("financeBudgets",budgetId(category.id,month));
+    return budget?formatAmount(budget.amount,{group:false}):"";
+  };
+  financeDialog("finance-budget","设置月度预算",'<p>'+esc(financePath(financeCategoryMap(),category.id))+'</p>'+
+    field("defaultAmount","默认月预算",amount(""),"text","maxlength=120 inputmode=decimal")+
+    field("monthAmount",financeMonth+" 月预算",amount(financeMonth),"text","maxlength=120 inputmode=decimal")+
+    '<p class="muted">本月留空时沿用默认值。清空对应字段可移除该项预算设置。</p>');
+}
+
+function financeFeedback(form,message="") {
+  const feedback=form?.querySelector("[data-finance-error]");
+  if (!feedback) return false;
+  feedback.textContent=message;
+  feedback.hidden=!message;
+  if (message) feedback.scrollIntoView({block:"nearest"});
+  return true;
+}
+
+function financeCalculate(key,form) {
+  const amount=form.elements.amount;
+  if (key==="清空") amount.value="";
+  else if (key==="＝") amount.value=formatAmount(amountFromExpression(amount.value,{allowZero:true}),{group:false});
+  else {
+    const {selectionStart:start,selectionEnd:end}=amount;
+    const erase=key==="⌫", from=erase&&start===end?Math.max(0,start-1):start;
+    if (erase||amount.value.length-(end-from)<amount.maxLength) amount.setRangeText(erase?"":key,from,end,"end");
+  }
+  financeFeedback(form);
+}
+
+async function financeSave(kind, fields, value) {
+  if (!financeWritable()) throw new Error(financeUpgrade);
+  const base=options.get("dialog-baseline");
+  const save=(collection,entry)=>commit(next=>saveRecord(next,collection,entry),{base,finance:true});
+  if (kind==="finance-entry") {
+    const item=options.get(kind), title=value.title.trim(), amount=amountFromExpression(value.amount);
+    if (!title) throw new Error("请输入流水标题");
+    await save("financeEntries",{id:item?.id||id(),kind:value.kind,title,date:value.date,amount,
+      categoryId:value.categoryId,notes:fields.getAll("notes"),memo:value.memo.trim()});
+    financeMonth=value.date.slice(0,7);
+    if (financeFilter && financeFilter!==value.kind) financeFilter="";
+  } else if (kind==="finance-category") {
+    const {item,kind:direction}=options.get(kind), name=value.name.trim();
+    if (!name) throw new Error("请输入分类名称");
+    await save("financeCategories",{id:item?.id||id(),kind:direction,name,parentId:value.parentId,icon:value.icon,color:hex(value.color)});
+  } else {
+    const {category,month}=options.get(kind);
+    const limits=[["",value.defaultAmount],[month,value.monthAmount]].map(([month,input])=>({id:budgetId(category.id,month),
+      categoryId:category.id,month,amount:input.trim()?amountFromExpression(input,{allowZero:true}):null}));
+    await commit(next=>{
+      for (const limit of limits) {
+        if (limit.amount===null) next.financeBudgets=next.financeBudgets.filter(budget=>budget.id!==limit.id);
+        else saveRecord(next,"financeBudgets",limit);
+      }
+    },{base,finance:true});
+  }
+  editor.close();
+  if (page!=="note-editor") render();
+}
+
+async function financeDelete(collection,key) {
+  if (!financeWritable()) throw new Error(financeUpgrade);
+  const category=collection==="financeCategories";
+  if (category&&(data.financeCategories.some(item=>item.parentId===key)||data.financeEntries.some(item=>item.categoryId===key)||
+      data.financeBudgets.some(item=>item.categoryId===key))) throw new Error("请先移走子分类和流水，并清除该分类的预算。");
+  if (!confirm(category?"删除这个空分类？":"删除这笔流水？")) return;
+  await commit(next=>{next[collection]=next[collection].filter(item=>item.id!==key);},{base:options.get("dialog-baseline"),finance:true});
+  editor.close();
+  if (page!=="note-editor") render();
+}
+
 function guideContent() {
   return '<div class="settings-doc">'+esc(guide.replace(/^#{1,3} /gm,"").replaceAll("`",""))+
     '</div><p><a href="./tailscale-setup.md" target="_blank" rel="noopener">打开完整教程</a></p>';
@@ -765,7 +994,8 @@ function templates() {
     (data.templates.length?"":'<p class="empty">可以先排好一天，再把它存为模板。</p>')+'</div>';
 }
 
-const views={today,plans,calendar,notes,"note-editor":noteEditor,settings,tags,sources,export:exportView,review,templates,"template-edit":templateView};
+const views={today,plans,calendar,notes,"note-editor":noteEditor,settings,tags,sources,export:exportView,review,templates,"template-edit":templateView,
+  finance:financeLedger,"finance-categories":financeCategoryView,"finance-budgets":financeBudgetView};
 function render() {
   backgroundRenderPending=false;
   if (booting) {
@@ -1470,6 +1700,26 @@ const clicks = {
   modules:()=>{moduleMenu=!moduleMenu;render();if(moduleMenu) app.querySelector(".module-menu button")?.focus();},
   page:goto,
   back:goto,
+  "finance-month-step":key=>{
+    const [year,month]=financeMonth.split("-").map(Number);
+    const offset=(year-1)*12+month-1+Number(key);
+    if (offset<0 || offset>=9999*12) return;
+    const next=String(Math.floor(offset/12)+1).padStart(4,"0")+"-"+String(offset%12+1).padStart(2,"0");
+    changeFinanceMonth(next,'[data-action="finance-month-step"][data-id="'+key+'"]');
+  },
+  "finance-filter":key=>{
+    financeFilter=key;render();app.querySelector('[data-action="finance-filter"][aria-pressed=true]')?.focus();
+  },
+  "finance-new-entry":()=>financeEntryEditor(),
+  "finance-edit-entry":key=>{const item=get("financeEntries",key);if(item) financeEntryEditor(item);},
+  "finance-delete-entry":key=>financeDelete("financeEntries",key),
+  "finance-new-category":kind=>financeCategoryEditor(kind),
+  "finance-edit-category":key=>{const item=get("financeCategories",key);if(item) financeCategoryEditor(item.kind,item);},
+  "finance-subcategory":key=>{const item=get("financeCategories",key);if(item) financeCategoryEditor(item.kind,null,key);},
+  "finance-delete-category":key=>financeDelete("financeCategories",key),
+  "finance-edit-budget":key=>{const item=get("financeCategories",key);if(item) financeBudgetEditor(item);},
+  "finance-calc":(key,target)=>financeCalculate(key,target.form),
+  "finance-notes":key=>openLinkedNotes(get("financeEntries",key)),
   "toggle-today-priority":()=>{
     prefs.showBelowTodayThreshold=!prefs.showBelowTodayThreshold;
     savePrefs();render();app.querySelector('[data-action="toggle-today-priority"]')?.focus();
@@ -1569,30 +1819,27 @@ const clicks = {
     if (get("notes",key)&&confirm("删除备忘录并解除关联？")) {
       await commit(next=>{
         next.notes=next.notes.filter(item=>item.id!==key);
-        for (const item of [...next.events,...next.plans]) if(item.notes) item.notes=item.notes.filter(k=>k!==key);
+        for (const item of [...next.events,...next.plans,...next.financeEntries]) if(item.notes) item.notes=item.notes.filter(k=>k!==key);
       });
-      noteDraft=null;goto("notes");
+      finishNote();
     }
   },
   "edit-note":key=>{
     if (editor.open) editor.close();
+    noteReturn=financePages.has(page)?page:"notes";
     noteDraft=get("notes",key)||{id:id(),title:"",body:""};noteBaseline=data;module="notes";goto("note-editor");
   },
-  "event-notes":key=>{
-    const notes=eventNotes(get("events",key));
-    if (notes.length===1) return clicks["edit-note"](notes[0].id);
-    if (notes.length) dialog(title("关联备忘录")+'<div class="small-stack">'+
-      notes.map(note=>button(noteName(note),"edit-note",note.id)).join("")+'</div><div class="submit-bar">'+button("关闭","close-dialog")+'</div>');
-  },
+  "event-notes":key=>openLinkedNotes(get("events",key)),
   "close-note":()=>{
     const title=$("#note-form").elements.title.value;
     const changed=title!==(noteDraft.title||"")||$("#note-body").innerHTML!==cleanNote(noteDraft.body||"");
-    if (!changed||confirm("放弃本次编辑？")) {noteDraft=noteBaseline=null;goto("notes");}
+    if (!changed||confirm("放弃本次编辑？")) finishNote();
   },
   "format-note":key=>["heading","paragraph"].includes(key)?formatNote("formatBlock",key==="heading"?"h2":"p"):formatNote(key),
   "note-backlinks":key=>{
     const find=(items,action)=>items.filter(i=>i.notes?.includes(key)).map(i=>button(i.title,action,i.id));
-    dialog(title("关联记录")+'<div class="toolbar">'+([...find(data.events,"edit-event"),...find(data.plans,"edit-plan")].join("")||"暂未关联")+'</div>'+button("关闭","close-dialog"));
+    const records=[...find(data.events,"edit-event"),...find(data.plans,"edit-plan"),...find(data.financeEntries,"finance-edit-entry")];
+    dialog(title("关联记录")+'<div class="toolbar">'+(records.join("")||"暂未关联")+'</div>'+button("关闭","close-dialog"));
   },
   "edit-tag":key=>{
     const item=get("tags",key)||{id:id(),name:"",tone:"study",month:true};
@@ -1665,11 +1912,19 @@ const clicks = {
   "copy-link":async value=>{await navigator.clipboard.writeText(value);notice("已复制订阅链接");},
   "revoke-subscription":async value=>{if(confirm("吊销这个订阅链接？")){await api("/api/subscriptions/revoke",{body:{id:value}});editor.close();notice("链接已吊销");}},
 };
+function openLinkedNotes(item) {
+  const notes=eventNotes(item);
+  if (notes.length===1) return clicks["edit-note"](notes[0].id);
+  if (notes.length) dialog(title("关联备忘录")+'<div class="small-stack">'+
+    notes.map(note=>button(noteName(note),"edit-note",note.id)).join("")+'</div><div class="submit-bar">'+button("关闭","close-dialog")+'</div>');
+}
 document.addEventListener("click",async event=>{
   const target=event.target.closest("[data-action]");
   if (!target) return;
   const action=clicks[target.dataset.action];
-  try { await action?.(target.dataset.id,target); } catch (error) {notice(error.message);}
+  try { await action?.(target.dataset.id,target); } catch (error) {
+    if (!target.dataset.action.startsWith("finance-") || !financeFeedback(target.form,error.message)) notice(error.message);
+  }
 });
 document.addEventListener("pointerdown",event=>{
   if (event.target.closest('[data-action="format-note"]')) event.preventDefault();
@@ -1772,6 +2027,7 @@ app.addEventListener("keydown",async event=>{
   try { await movePlan(handle.dataset.id,other.dataset.planRow,after); } catch (error) { notice(error.message); }
 });
 document.addEventListener("input",event=>{
+  if (event.target.form?.dataset.form?.startsWith("finance-")) financeFeedback(event.target.form);
   if (event.target.id==="note-search") $("#note-rows").innerHTML=noteRows(event.target.value);
   if (event.target.closest("#export-form")) showExportCount();
   if (event.target.name==="priority") setPriorityColour(event.target);
@@ -1793,7 +2049,11 @@ document.addEventListener("input",event=>{
 document.addEventListener("change",async event=>{
   const target=event.target, action=target.dataset.change;
   try {
-    if (target.hasAttribute("data-complete")) {
+    if (action==="finance-month") {
+      changeFinanceMonth(target.value,"#finance-month");
+    } else if (target.form?.dataset.form==="finance-entry" && target.name==="kind") {
+      target.form.querySelector("[data-finance-category]").innerHTML=financeEntryChoices(target.value);
+    } else if (target.hasAttribute("data-complete")) {
       const entry=get("events",target.dataset.complete);
       await setItem("events",{...entry,completedAt:target.checked?timestamp():null});
       render();
@@ -1858,10 +2118,12 @@ document.addEventListener("change",async event=>{
       await updateIcs(await target.files[0].text(),"file:"+target.files[0].name);
     } else if (target.id==="restore"&&target.files[0]&&confirm("恢复备份会替换当前会话的数据。继续？")) {
       const loaded=normalize(JSON.parse(await target.files[0].text()));
+      validateFinance(loaded);
       await commit(next=>Object.assign(next,loaded),{merge:false});
       render();notice("已恢复备份");
     }
   } catch (error) {
+    if (action==="finance-month") target.value=financeMonth;
     if (target.hasAttribute("data-complete")||target.hasAttribute("data-plan-done")) target.checked=!target.checked;
     if (action==="slot") target.value=activeSlot;
     if (action==="source-ignore-conflicts") target.checked=Boolean(get("tags",target.value)?.ignoreConflicts);
@@ -1873,10 +2135,12 @@ function selectedTags(fields) {
 }
 async function saveForm(form, fields, value) {
   const kind=form.dataset.form;
+  if (kind.startsWith("finance-")) return financeSave(kind,fields,value);
   if(kind==="archive-new") return saveNewArchive(value.name,newData());
   if(kind==="archive-rename") return renameArchive(value.name,options.get("archive-rename"));
   if(kind==="archive-merge") {
     const merged=mergeArchives(data,await mergeSource(value.source),value.preference==="other");
+    validateFinance(merged.data);
     const signature=canonicalJSON({slot:activeSlot,revision,name:value.name,source:value.source,preference:value.preference,data:merged.data});
     if (signature===options.get("merge-preview")) return saveNewArchive(value.name,merged.data);
     options.set("merge-preview",signature);
@@ -1973,7 +2237,7 @@ document.addEventListener("submit",async event=>{
     if (form.id==="note-form") {
       const body=$("#note-body"), text=body.innerText.trim().split("\n")[0];
       await setItem("notes",{...noteDraft,title:values.title.trim()||text.slice(0,70),
-        body:cleanNote(body.innerHTML),updated:timestamp()},noteBaseline); noteDraft=noteBaseline=null;goto("notes");
+        body:cleanNote(body.innerHTML),updated:timestamp()},noteBaseline);finishNote();
     }
     if (form.id==="feed-form") await refreshFeed({id:id(),name:values.name||"订阅日历",url:values.url.trim()});
     if (form.id==="export-form") {
@@ -1988,7 +2252,7 @@ document.addEventListener("submit",async event=>{
       } else download(writeIcs(list,timeZone()),"text/calendar;charset=utf-8","personal-planner.ics");
     }
     if (form.id==="command") command(values.query.trim());
-  } catch (error) {notice(error.message);}
+  } catch (error) {if (!financeFeedback(form,error.message)) notice(error.message);}
   finally {delete form.dataset.submitting;}
 });
 

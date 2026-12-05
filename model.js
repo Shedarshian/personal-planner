@@ -1,3 +1,5 @@
+import {newFinance} from "./finance.js?v=0.11.0";
+
 export const id = () => crypto.randomUUID();
 const formatters=new Map();
 function zoneParts(date,zone) {
@@ -54,7 +56,7 @@ export const overlap = (a, b) => a.start===b.start || (a.start<b.end && b.start<
 export const defaultNames = {study:"学习", work:"工作", life:"生活", exercise:"运动", routine:"日常", rest:"游玩"};
 
 export function newData() {
-  return {events:[], plans:[], notes:[], templates:[], feeds:[],
+  return {events:[], plans:[], notes:[], templates:[], feeds:[], ...newFinance(),
     tags:Object.entries(defaultNames).map(([id, name]) => ({id, name, tone:id, month:id !== "routine"}))};
 }
 
